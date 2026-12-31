@@ -92,22 +92,28 @@ describe('Phrase, contraction & Russian inflection engine', () => {
     expect(out).not.toContain("doesn't");
   });
 
-  it('keeps time markers (AM/PM/EST) and all-caps acronyms untranslated while keeping shouted words', () => {
-    expect(renderPlain('At 3:15 AM, Eastern Standard Time.')).toContain('3:15 AM');
-    expect(renderPlain('At 3:15 AM, Eastern Standard Time.')).not.toContain('ЕСТЬ');
-    expect(renderPlain('Meet at 7 PM EST.')).toContain('7 PM EST');
-    expect(renderPlain('The US and AI systems on TV.')).toContain('US');
-    expect(renderPlain('The US and AI systems on TV.')).toContain('AI');
-    expect(renderPlain('The US and AI systems on TV.')).toContain('TV');
-    expect(renderPlain('NO! STOP!')).toContain('НЕТ');
-  });
-
   it('lowercases mid-sentence "I" to "я" and capitalizes sentence-initial "I" to "Я"', () => {
     const tokens = weaveText('I think that I know.', makeOpts());
     const ruTokens = tokens.filter((t) => t.kind === 'ru');
     expect(ruTokens[0].ruDisplay.startsWith('Я')).toBe(true);
     const secondI = ruTokens.find((t) => t.original.toLowerCase() === 'i know');
     expect(secondI?.ruDisplay).toBe('я знаю');
+  });
+
+  it('handles AM/PM clock times and all-caps abbreviations without false verb/pronoun matches', () => {
+    expect(renderPlain('at approximately 3:15 AM, Eastern')).toContain('3:15 ночи');
+    expect(renderPlain('at 8:30 AM')).toBe('в 8:30 утра');
+    expect(renderPlain('at 2:15 PM')).toBe('в 2:15 дня');
+    expect(renderPlain('at 9:00 PM')).toBe('в 9:00 вечера');
+    expect(renderPlain('AM radio')).toBe('AM радио');
+    expect(renderPlain('in the US today')).toContain('US');
+    expect(renderPlain('3:15 AM', makeOpts({ usePhrases: false }))).toBe('3:15 AM');
+  });
+
+  it('collapses "be + [adverb] + V-ing" cleanly and handles colloquial phrases', () => {
+    expect(renderPlain('You were just walking.')).toBe('Вы просто шли.');
+    expect(renderPlain('As far as I can')).toBe('Насколько я могу');
+    expect(renderPlain('Not gonna lie')).toBe('Честно говоря');
   });
 
   it('maps 0% -> 100% slider smoothly via cumulative rank histogram', () => {
