@@ -1,0 +1,10054 @@
+[
+ {
+  "rank": 1,
+  "ru": "и",
+  "ruStress": "и",
+  "pos": "conj",
+  "gloss": "and",
+  "en": [
+   "and"
+  ]
+ },
+ {
+  "rank": 2,
+  "ru": "в",
+  "ruStress": "в",
+  "pos": "prep",
+  "gloss": "in, into",
+  "en": [
+   "in",
+   "into"
+  ]
+ },
+ {
+  "rank": 3,
+  "ru": "не",
+  "ruStress": "не",
+  "pos": "part",
+  "gloss": "not",
+  "en": [
+   "not"
+  ]
+ },
+ {
+  "rank": 4,
+  "ru": "он",
+  "ruStress": "он",
+  "pos": "pron",
+  "gloss": "he",
+  "en": [
+   "he"
+  ]
+ },
+ {
+  "rank": 5,
+  "ru": "на",
+  "ruStress": "на",
+  "pos": "prep",
+  "gloss": "on, onto, at",
+  "en": [
+   "on",
+   "upon"
+  ]
+ },
+ {
+  "rank": 6,
+  "ru": "я",
+  "ruStress": "я",
+  "pos": "pron",
+  "gloss": "I",
+  "en": [
+   "i"
+  ]
+ },
+ {
+  "rank": 7,
+  "ru": "что",
+  "ruStress": "что",
+  "pos": "conj",
+  "gloss": "that, what",
+  "en": [
+   "what"
+  ]
+ },
+ {
+  "rank": 8,
+  "ru": "быть",
+  "ruStress": "быть",
+  "pos": "verb",
+  "gloss": "to be",
+  "en": [
+   "be",
+   "am",
+   "is",
+   "are",
+   "was",
+   "were",
+   "been"
+  ]
+ },
+ {
+  "rank": 9,
+  "ru": "с",
+  "ruStress": "с",
+  "pos": "prep",
+  "gloss": "with, from",
+  "en": [
+   "with"
+  ]
+ },
+ {
+  "rank": 10,
+  "ru": "а",
+  "ruStress": "а",
+  "pos": "conj",
+  "gloss": "and, while, whereas",
+  "en": []
+ },
+ {
+  "rank": 11,
+  "ru": "весь",
+  "ruStress": "весь",
+  "pos": "det",
+  "gloss": "all, whole",
+  "en": [
+   "all",
+   "entire",
+   "whole"
+  ]
+ },
+ {
+  "rank": 12,
+  "ru": "это",
+  "ruStress": "э́то",
+  "pos": "pron",
+  "gloss": "this, it",
+  "en": [
+   "this"
+  ]
+ },
+ {
+  "rank": 13,
+  "ru": "как",
+  "ruStress": "как",
+  "pos": "adv",
+  "gloss": "how, as, like",
+  "en": [
+   "how"
+  ]
+ },
+ {
+  "rank": 14,
+  "ru": "она",
+  "ruStress": "она́",
+  "pos": "pron",
+  "gloss": "she",
+  "en": [
+   "she"
+  ]
+ },
+ {
+  "rank": 15,
+  "ru": "по",
+  "ruStress": "по",
+  "pos": "prep",
+  "gloss": "along, by, according to",
+  "en": [
+   "along"
+  ]
+ },
+ {
+  "rank": 16,
+  "ru": "но",
+  "ruStress": "но",
+  "pos": "conj",
+  "gloss": "but",
+  "en": [
+   "but"
+  ]
+ },
+ {
+  "rank": 17,
+  "ru": "они",
+  "ruStress": "они́",
+  "pos": "pron",
+  "gloss": "they",
+  "en": [
+   "they"
+  ]
+ },
+ {
+  "rank": 18,
+  "ru": "к",
+  "ruStress": "к",
+  "pos": "prep",
+  "gloss": "to, toward",
+  "en": [
+   "toward",
+   "towards"
+  ]
+ },
+ {
+  "rank": 19,
+  "ru": "у",
+  "ruStress": "у",
+  "pos": "prep",
+  "gloss": "at, by, with (has)",
+  "en": []
+ },
+ {
+  "rank": 20,
+  "ru": "ты",
+  "ruStress": "ты",
+  "pos": "pron",
+  "gloss": "you (sg. informal)",
+  "en": []
+ },
+ {
+  "rank": 21,
+  "ru": "из",
+  "ruStress": "из",
+  "pos": "prep",
+  "gloss": "from, out of",
+  "en": [
+   "from"
+  ]
+ },
+ {
+  "rank": 22,
+  "ru": "мы",
+  "ruStress": "мы",
+  "pos": "pron",
+  "gloss": "we",
+  "en": [
+   "we"
+  ]
+ },
+ {
+  "rank": 23,
+  "ru": "за",
+  "ruStress": "за",
+  "pos": "prep",
+  "gloss": "behind, for, beyond",
+  "en": [
+   "behind"
+  ]
+ },
+ {
+  "rank": 24,
+  "ru": "вы",
+  "ruStress": "вы",
+  "pos": "pron",
+  "gloss": "you (pl. / formal)",
+  "en": [
+   "you"
+  ]
+ },
+ {
+  "rank": 25,
+  "ru": "так",
+  "ruStress": "так",
+  "pos": "adv",
+  "gloss": "so, thus, like that",
+  "en": [
+   "so",
+   "thus"
+  ]
+ },
+ {
+  "rank": 26,
+  "ru": "же",
+  "ruStress": "же",
+  "pos": "part",
+  "gloss": "indeed, very (emphatic)",
+  "en": []
+ },
+ {
+  "rank": 27,
+  "ru": "от",
+  "ruStress": "от",
+  "pos": "prep",
+  "gloss": "from, away from",
+  "en": []
+ },
+ {
+  "rank": 28,
+  "ru": "сказать",
+  "ruStress": "сказа́ть",
+  "pos": "verb",
+  "gloss": "to say, tell",
+  "en": [
+   "say",
+   "said"
+  ]
+ },
+ {
+  "rank": 29,
+  "ru": "этот",
+  "ruStress": "э́тот",
+  "pos": "det",
+  "gloss": "this",
+  "en": []
+ },
+ {
+  "rank": 30,
+  "ru": "который",
+  "ruStress": "кото́рый",
+  "pos": "pron",
+  "gloss": "which, who",
+  "en": [
+   "which"
+  ]
+ },
+ {
+  "rank": 31,
+  "ru": "мочь",
+  "ruStress": "мочь",
+  "pos": "verb",
+  "gloss": "can, to be able",
+  "en": [
+   "can",
+   "could"
+  ]
+ },
+ {
+  "rank": 32,
+  "ru": "человек",
+  "ruStress": "челове́к",
+  "pos": "noun",
+  "gloss": "person, human",
+  "en": [
+   "person",
+   "human"
+  ]
+ },
+ {
+  "rank": 33,
+  "ru": "о",
+  "ruStress": "о",
+  "pos": "prep",
+  "gloss": "about, of",
+  "en": [
+   "about"
+  ]
+ },
+ {
+  "rank": 34,
+  "ru": "один",
+  "ruStress": "оди́н",
+  "pos": "num",
+  "gloss": "one",
+  "en": [
+   "one"
+  ]
+ },
+ {
+  "rank": 35,
+  "ru": "ещё",
+  "ruStress": "ещё",
+  "pos": "adv",
+  "gloss": "still, yet, more",
+  "en": [
+   "still",
+   "yet"
+  ]
+ },
+ {
+  "rank": 36,
+  "ru": "бы",
+  "ruStress": "бы",
+  "pos": "part",
+  "gloss": "would (conditional)",
+  "en": [
+   "would"
+  ]
+ },
+ {
+  "rank": 37,
+  "ru": "такой",
+  "ruStress": "тако́й",
+  "pos": "det",
+  "gloss": "such",
+  "en": [
+   "such"
+  ]
+ },
+ {
+  "rank": 38,
+  "ru": "только",
+  "ruStress": "то́лько",
+  "pos": "adv",
+  "gloss": "only, just",
+  "en": [
+   "only"
+  ]
+ },
+ {
+  "rank": 39,
+  "ru": "себя",
+  "ruStress": "себя́",
+  "pos": "pron",
+  "gloss": "oneself",
+  "en": [
+   "himself",
+   "herself",
+   "itself",
+   "myself",
+   "yourself",
+   "ourselves",
+   "themselves"
+  ]
+ },
+ {
+  "rank": 40,
+  "ru": "свой",
+  "ruStress": "свой",
+  "pos": "det",
+  "gloss": "one's own",
+  "en": [
+   "own"
+  ]
+ },
+ {
+  "rank": 41,
+  "ru": "какой",
+  "ruStress": "како́й",
+  "pos": "det",
+  "gloss": "what kind of, which",
+  "en": []
+ },
+ {
+  "rank": 42,
+  "ru": "когда",
+  "ruStress": "когда́",
+  "pos": "conj",
+  "gloss": "when",
+  "en": [
+   "when"
+  ]
+ },
+ {
+  "rank": 43,
+  "ru": "уже",
+  "ruStress": "уже́",
+  "pos": "adv",
+  "gloss": "already",
+  "en": [
+   "already"
+  ]
+ },
+ {
+  "rank": 44,
+  "ru": "для",
+  "ruStress": "для",
+  "pos": "prep",
+  "gloss": "for",
+  "en": [
+   "for"
+  ]
+ },
+ {
+  "rank": 45,
+  "ru": "вот",
+  "ruStress": "вот",
+  "pos": "part",
+  "gloss": "here is, there is",
+  "en": []
+ },
+ {
+  "rank": 46,
+  "ru": "кто",
+  "ruStress": "кто",
+  "pos": "pron",
+  "gloss": "who",
+  "en": [
+   "who"
+  ]
+ },
+ {
+  "rank": 47,
+  "ru": "да",
+  "ruStress": "да",
+  "pos": "part",
+  "gloss": "yes",
+  "en": [
+   "yes"
+  ]
+ },
+ {
+  "rank": 48,
+  "ru": "говорить",
+  "ruStress": "говори́ть",
+  "pos": "verb",
+  "gloss": "to speak, talk",
+  "en": [
+   "speak",
+   "talk"
+  ]
+ },
+ {
+  "rank": 49,
+  "ru": "год",
+  "ruStress": "год",
+  "pos": "noun",
+  "gloss": "year",
+  "en": [
+   "year"
+  ]
+ },
+ {
+  "rank": 50,
+  "ru": "знать",
+  "ruStress": "знать",
+  "pos": "verb",
+  "gloss": "to know",
+  "en": [
+   "know"
+  ]
+ },
+ {
+  "rank": 51,
+  "ru": "мой",
+  "ruStress": "мой",
+  "pos": "det",
+  "gloss": "my, mine",
+  "en": [
+   "my",
+   "mine"
+  ]
+ },
+ {
+  "rank": 52,
+  "ru": "его",
+  "ruStress": "его́",
+  "pos": "det",
+  "gloss": "his",
+  "en": [
+   "his"
+  ]
+ },
+ {
+  "rank": 53,
+  "ru": "её",
+  "ruStress": "её",
+  "pos": "det",
+  "gloss": "her, hers",
+  "en": [
+   "her",
+   "hers"
+  ]
+ },
+ {
+  "rank": 54,
+  "ru": "их",
+  "ruStress": "их",
+  "pos": "det",
+  "gloss": "their, theirs",
+  "en": [
+   "their",
+   "theirs"
+  ]
+ },
+ {
+  "rank": 55,
+  "ru": "до",
+  "ruStress": "до",
+  "pos": "prep",
+  "gloss": "to, until, before",
+  "en": [
+   "until",
+   "till"
+  ]
+ },
+ {
+  "rank": 56,
+  "ru": "или",
+  "ruStress": "и́ли",
+  "pos": "conj",
+  "gloss": "or",
+  "en": [
+   "or"
+  ]
+ },
+ {
+  "rank": 57,
+  "ru": "если",
+  "ruStress": "е́сли",
+  "pos": "conj",
+  "gloss": "if",
+  "en": [
+   "if"
+  ]
+ },
+ {
+  "rank": 58,
+  "ru": "время",
+  "ruStress": "вре́мя",
+  "pos": "noun",
+  "gloss": "time",
+  "en": [
+   "time"
+  ]
+ },
+ {
+  "rank": 59,
+  "ru": "рука",
+  "ruStress": "рука́",
+  "pos": "noun",
+  "gloss": "hand, arm",
+  "en": [
+   "hand"
+  ]
+ },
+ {
+  "rank": 60,
+  "ru": "нет",
+  "ruStress": "нет",
+  "pos": "part",
+  "gloss": "no, there is not",
+  "en": [
+   "no"
+  ]
+ },
+ {
+  "rank": 61,
+  "ru": "самый",
+  "ruStress": "са́мый",
+  "pos": "det",
+  "gloss": "the most, very",
+  "en": [
+   "most"
+  ]
+ },
+ {
+  "rank": 62,
+  "ru": "ни",
+  "ruStress": "ни",
+  "pos": "part",
+  "gloss": "neither, nor",
+  "en": [
+   "neither",
+   "nor"
+  ]
+ },
+ {
+  "rank": 63,
+  "ru": "стать",
+  "ruStress": "стать",
+  "pos": "verb",
+  "gloss": "to become, begin",
+  "en": [
+   "become"
+  ]
+ },
+ {
+  "rank": 64,
+  "ru": "большой",
+  "ruStress": "большо́й",
+  "pos": "adj",
+  "gloss": "big, large",
+  "en": [
+   "big",
+   "large"
+  ]
+ },
+ {
+  "rank": 65,
+  "ru": "даже",
+  "ruStress": "да́же",
+  "pos": "part",
+  "gloss": "even",
+  "en": [
+   "even"
+  ]
+ },
+ {
+  "rank": 66,
+  "ru": "другой",
+  "ruStress": "друго́й",
+  "pos": "adj",
+  "gloss": "other, another",
+  "en": [
+   "other",
+   "another"
+  ]
+ },
+ {
+  "rank": 67,
+  "ru": "наш",
+  "ruStress": "наш",
+  "pos": "det",
+  "gloss": "our, ours",
+  "en": [
+   "our",
+   "ours"
+  ]
+ },
+ {
+  "rank": 68,
+  "ru": "свои",
+  "ruStress": "свои́",
+  "pos": "det",
+  "gloss": "one's own (pl.)",
+  "en": []
+ },
+ {
+  "rank": 69,
+  "ru": "ну",
+  "ruStress": "ну",
+  "pos": "intj",
+  "gloss": "well, come on",
+  "en": []
+ },
+ {
+  "rank": 70,
+  "ru": "под",
+  "ruStress": "под",
+  "pos": "prep",
+  "gloss": "under",
+  "en": [
+   "under",
+   "beneath"
+  ]
+ },
+ {
+  "rank": 71,
+  "ru": "где",
+  "ruStress": "где",
+  "pos": "adv",
+  "gloss": "where",
+  "en": [
+   "where"
+  ]
+ },
+ {
+  "rank": 72,
+  "ru": "дело",
+  "ruStress": "де́ло",
+  "pos": "noun",
+  "gloss": "matter, business, affair",
+  "en": [
+   "matter",
+   "affair",
+   "business"
+  ]
+ },
+ {
+  "rank": 73,
+  "ru": "есть",
+  "ruStress": "есть",
+  "pos": "verb",
+  "gloss": "to eat; there is",
+  "en": [
+   "eat"
+  ]
+ },
+ {
+  "rank": 74,
+  "ru": "сам",
+  "ruStress": "сам",
+  "pos": "det",
+  "gloss": "oneself, very",
+  "en": []
+ },
+ {
+  "rank": 75,
+  "ru": "раз",
+  "ruStress": "раз",
+  "pos": "noun",
+  "gloss": "once, one time",
+  "en": [
+   "once"
+  ]
+ },
+ {
+  "rank": 76,
+  "ru": "чтобы",
+  "ruStress": "что́бы",
+  "pos": "conj",
+  "gloss": "in order to, so that",
+  "en": []
+ },
+ {
+  "rank": 77,
+  "ru": "два",
+  "ruStress": "два",
+  "pos": "num",
+  "gloss": "two",
+  "en": [
+   "two"
+  ]
+ },
+ {
+  "rank": 78,
+  "ru": "там",
+  "ruStress": "там",
+  "pos": "adv",
+  "gloss": "there",
+  "en": [
+   "there"
+  ]
+ },
+ {
+  "rank": 79,
+  "ru": "чем",
+  "ruStress": "чем",
+  "pos": "conj",
+  "gloss": "than",
+  "en": [
+   "than"
+  ]
+ },
+ {
+  "rank": 80,
+  "ru": "глаз",
+  "ruStress": "глаз",
+  "pos": "noun",
+  "gloss": "eye",
+  "en": [
+   "eye"
+  ]
+ },
+ {
+  "rank": 81,
+  "ru": "жизнь",
+  "ruStress": "жизнь",
+  "pos": "noun",
+  "gloss": "life",
+  "en": [
+   "life"
+  ]
+ },
+ {
+  "rank": 82,
+  "ru": "первый",
+  "ruStress": "пе́рвый",
+  "pos": "adj",
+  "gloss": "first",
+  "en": [
+   "first"
+  ]
+ },
+ {
+  "rank": 83,
+  "ru": "день",
+  "ruStress": "день",
+  "pos": "noun",
+  "gloss": "day",
+  "en": [
+   "day"
+  ]
+ },
+ {
+  "rank": 84,
+  "ru": "тут",
+  "ruStress": "тут",
+  "pos": "adv",
+  "gloss": "here",
+  "en": []
+ },
+ {
+  "rank": 85,
+  "ru": "во",
+  "ruStress": "во",
+  "pos": "prep",
+  "gloss": "in (before consonant cluster)",
+  "en": []
+ },
+ {
+  "rank": 86,
+  "ru": "ничто",
+  "ruStress": "ничто́",
+  "pos": "pron",
+  "gloss": "nothing",
+  "en": [
+   "nothing"
+  ]
+ },
+ {
+  "rank": 87,
+  "ru": "потом",
+  "ruStress": "пото́м",
+  "pos": "adv",
+  "gloss": "then, afterward",
+  "en": [
+   "then",
+   "afterward",
+   "afterwards"
+  ]
+ },
+ {
+  "rank": 88,
+  "ru": "очень",
+  "ruStress": "о́чень",
+  "pos": "adv",
+  "gloss": "very",
+  "en": [
+   "very"
+  ]
+ },
+ {
+  "rank": 89,
+  "ru": "со",
+  "ruStress": "со",
+  "pos": "prep",
+  "gloss": "with (variant)",
+  "en": []
+ },
+ {
+  "rank": 90,
+  "ru": "хотеть",
+  "ruStress": "хоте́ть",
+  "pos": "verb",
+  "gloss": "to want",
+  "en": [
+   "want"
+  ]
+ },
+ {
+  "rank": 91,
+  "ru": "ли",
+  "ruStress": "ли",
+  "pos": "part",
+  "gloss": "whether (question particle)",
+  "en": [
+   "whether"
+  ]
+ },
+ {
+  "rank": 92,
+  "ru": "при",
+  "ruStress": "при",
+  "pos": "prep",
+  "gloss": "at, during, in presence of",
+  "en": []
+ },
+ {
+  "rank": 93,
+  "ru": "голова",
+  "ruStress": "голова́",
+  "pos": "noun",
+  "gloss": "head",
+  "en": [
+   "head"
+  ]
+ },
+ {
+  "rank": 94,
+  "ru": "надо",
+  "ruStress": "на́до",
+  "pos": "adv",
+  "gloss": "necessary, must",
+  "en": [
+   "must"
+  ]
+ },
+ {
+  "rank": 95,
+  "ru": "без",
+  "ruStress": "без",
+  "pos": "prep",
+  "gloss": "without",
+  "en": [
+   "without"
+  ]
+ },
+ {
+  "rank": 96,
+  "ru": "видеть",
+  "ruStress": "ви́деть",
+  "pos": "verb",
+  "gloss": "to see",
+  "en": [
+   "see"
+  ]
+ },
+ {
+  "rank": 97,
+  "ru": "идти",
+  "ruStress": "идти́",
+  "pos": "verb",
+  "gloss": "to go, walk (on foot)",
+  "en": [
+   "go",
+   "walk"
+  ]
+ },
+ {
+  "rank": 98,
+  "ru": "теперь",
+  "ruStress": "тепе́рь",
+  "pos": "adv",
+  "gloss": "now",
+  "en": [
+   "now"
+  ]
+ },
+ {
+  "rank": 99,
+  "ru": "тоже",
+  "ruStress": "то́же",
+  "pos": "adv",
+  "gloss": "also, too",
+  "en": [
+   "also",
+   "too"
+  ]
+ },
+ {
+  "rank": 100,
+  "ru": "стоять",
+  "ruStress": "стоя́ть",
+  "pos": "verb",
+  "gloss": "to stand",
+  "en": [
+   "stand"
+  ]
+ },
+ {
+  "rank": 101,
+  "ru": "друг",
+  "ruStress": "друг",
+  "pos": "noun",
+  "gloss": "friend",
+  "en": [
+   "friend"
+  ]
+ },
+ {
+  "rank": 102,
+  "ru": "дом",
+  "ruStress": "дом",
+  "pos": "noun",
+  "gloss": "house, home",
+  "en": [
+   "house",
+   "home"
+  ]
+ },
+ {
+  "rank": 103,
+  "ru": "сейчас",
+  "ruStress": "сейча́с",
+  "pos": "adv",
+  "gloss": "now, right now",
+  "en": []
+ },
+ {
+  "rank": 104,
+  "ru": "можно",
+  "ruStress": "мо́жно",
+  "pos": "adv",
+  "gloss": "possible, may",
+  "en": [
+   "may"
+  ]
+ },
+ {
+  "rank": 105,
+  "ru": "после",
+  "ruStress": "по́сле",
+  "pos": "prep",
+  "gloss": "after",
+  "en": [
+   "after"
+  ]
+ },
+ {
+  "rank": 106,
+  "ru": "слово",
+  "ruStress": "сло́во",
+  "pos": "noun",
+  "gloss": "word",
+  "en": [
+   "word"
+  ]
+ },
+ {
+  "rank": 107,
+  "ru": "здесь",
+  "ruStress": "здесь",
+  "pos": "adv",
+  "gloss": "here",
+  "en": [
+   "here"
+  ]
+ },
+ {
+  "rank": 108,
+  "ru": "думать",
+  "ruStress": "ду́мать",
+  "pos": "verb",
+  "gloss": "to think",
+  "en": [
+   "think"
+  ]
+ },
+ {
+  "rank": 109,
+  "ru": "место",
+  "ruStress": "ме́сто",
+  "pos": "noun",
+  "gloss": "place, seat",
+  "en": [
+   "place"
+  ]
+ },
+ {
+  "rank": 110,
+  "ru": "спросить",
+  "ruStress": "спроси́ть",
+  "pos": "verb",
+  "gloss": "to ask",
+  "en": [
+   "ask"
+  ]
+ },
+ {
+  "rank": 111,
+  "ru": "через",
+  "ruStress": "че́рез",
+  "pos": "prep",
+  "gloss": "through, across",
+  "en": [
+   "through",
+   "across"
+  ]
+ },
+ {
+  "rank": 112,
+  "ru": "лицо",
+  "ruStress": "лицо́",
+  "pos": "noun",
+  "gloss": "face",
+  "en": [
+   "face"
+  ]
+ },
+ {
+  "rank": 113,
+  "ru": "тогда",
+  "ruStress": "тогда́",
+  "pos": "adv",
+  "gloss": "then (at that time)",
+  "en": []
+ },
+ {
+  "rank": 114,
+  "ru": "ведь",
+  "ruStress": "ведь",
+  "pos": "part",
+  "gloss": "after all, you know",
+  "en": []
+ },
+ {
+  "rank": 115,
+  "ru": "хороший",
+  "ruStress": "хоро́ший",
+  "pos": "adj",
+  "gloss": "good",
+  "en": [
+   "good"
+  ]
+ },
+ {
+  "rank": 116,
+  "ru": "каждый",
+  "ruStress": "ка́ждый",
+  "pos": "det",
+  "gloss": "every, each",
+  "en": [
+   "every",
+   "each"
+  ]
+ },
+ {
+  "rank": 117,
+  "ru": "новый",
+  "ruStress": "но́вый",
+  "pos": "adj",
+  "gloss": "new",
+  "en": [
+   "new"
+  ]
+ },
+ {
+  "rank": 118,
+  "ru": "жить",
+  "ruStress": "жить",
+  "pos": "verb",
+  "gloss": "to live",
+  "en": [
+   "live"
+  ]
+ },
+ {
+  "rank": 119,
+  "ru": "должен",
+  "ruStress": "до́лжен",
+  "pos": "adj",
+  "gloss": "must, obliged, should",
+  "en": [
+   "should"
+  ]
+ },
+ {
+  "rank": 120,
+  "ru": "смотреть",
+  "ruStress": "смотре́ть",
+  "pos": "verb",
+  "gloss": "to look, watch",
+  "en": [
+   "look",
+   "watch"
+  ]
+ },
+ {
+  "rank": 121,
+  "ru": "почему",
+  "ruStress": "почему́",
+  "pos": "adv",
+  "gloss": "why",
+  "en": [
+   "why"
+  ]
+ },
+ {
+  "rank": 122,
+  "ru": "потому",
+  "ruStress": "потому́",
+  "pos": "adv",
+  "gloss": "because",
+  "en": [
+   "because"
+  ]
+ },
+ {
+  "rank": 123,
+  "ru": "сторона",
+  "ruStress": "сторона́",
+  "pos": "noun",
+  "gloss": "side",
+  "en": [
+   "side"
+  ]
+ },
+ {
+  "rank": 124,
+  "ru": "просто",
+  "ruStress": "про́сто",
+  "pos": "adv",
+  "gloss": "simply, just",
+  "en": [
+   "simply"
+  ]
+ },
+ {
+  "rank": 125,
+  "ru": "нога",
+  "ruStress": "нога́",
+  "pos": "noun",
+  "gloss": "leg, foot",
+  "en": [
+   "leg",
+   "foot"
+  ]
+ },
+ {
+  "rank": 126,
+  "ru": "сидеть",
+  "ruStress": "сиде́ть",
+  "pos": "verb",
+  "gloss": "to sit",
+  "en": [
+   "sit"
+  ]
+ },
+ {
+  "rank": 127,
+  "ru": "понять",
+  "ruStress": "поня́ть",
+  "pos": "verb",
+  "gloss": "to understand",
+  "en": [
+   "understand"
+  ]
+ },
+ {
+  "rank": 128,
+  "ru": "иметь",
+  "ruStress": "име́ть",
+  "pos": "verb",
+  "gloss": "to have",
+  "en": [
+   "have"
+  ]
+ },
+ {
+  "rank": 129,
+  "ru": "конечно",
+  "ruStress": "коне́чно",
+  "pos": "adv",
+  "gloss": "of course, certainly",
+  "en": [
+   "certainly"
+  ]
+ },
+ {
+  "rank": 130,
+  "ru": "делать",
+  "ruStress": "де́лать",
+  "pos": "verb",
+  "gloss": "to do, make",
+  "en": [
+   "do",
+   "make"
+  ]
+ },
+ {
+  "rank": 131,
+  "ru": "вдруг",
+  "ruStress": "вдруг",
+  "pos": "adv",
+  "gloss": "suddenly",
+  "en": [
+   "suddenly"
+  ]
+ },
+ {
+  "rank": 132,
+  "ru": "над",
+  "ruStress": "над",
+  "pos": "prep",
+  "gloss": "over, above",
+  "en": [
+   "over",
+   "above"
+  ]
+ },
+ {
+  "rank": 133,
+  "ru": "взять",
+  "ruStress": "взять",
+  "pos": "verb",
+  "gloss": "to take",
+  "en": [
+   "take"
+  ]
+ },
+ {
+  "rank": 134,
+  "ru": "никто",
+  "ruStress": "никто́",
+  "pos": "pron",
+  "gloss": "nobody, no one",
+  "en": [
+   "nobody"
+  ]
+ },
+ {
+  "rank": 135,
+  "ru": "сделать",
+  "ruStress": "сде́лать",
+  "pos": "verb",
+  "gloss": "to make, do (perf.)",
+  "en": []
+ },
+ {
+  "rank": 136,
+  "ru": "дверь",
+  "ruStress": "дверь",
+  "pos": "noun",
+  "gloss": "door",
+  "en": [
+   "door"
+  ]
+ },
+ {
+  "rank": 137,
+  "ru": "перед",
+  "ruStress": "пе́ред",
+  "pos": "prep",
+  "gloss": "in front of, before",
+  "en": [
+   "before"
+  ]
+ },
+ {
+  "rank": 138,
+  "ru": "нужно",
+  "ruStress": "ну́жно",
+  "pos": "adv",
+  "gloss": "needed, necessary",
+  "en": [
+   "necessary"
+  ]
+ },
+ {
+  "rank": 139,
+  "ru": "понимать",
+  "ruStress": "понима́ть",
+  "pos": "verb",
+  "gloss": "to understand (impf.)",
+  "en": []
+ },
+ {
+  "rank": 140,
+  "ru": "казаться",
+  "ruStress": "каза́ться",
+  "pos": "verb",
+  "gloss": "to seem, appear",
+  "en": [
+   "seem",
+   "appear"
+  ]
+ },
+ {
+  "rank": 141,
+  "ru": "работа",
+  "ruStress": "рабо́та",
+  "pos": "noun",
+  "gloss": "work, job",
+  "en": [
+   "work",
+   "job"
+  ]
+ },
+ {
+  "rank": 142,
+  "ru": "три",
+  "ruStress": "три",
+  "pos": "num",
+  "gloss": "three",
+  "en": [
+   "three"
+  ]
+ },
+ {
+  "rank": 143,
+  "ru": "ваш",
+  "ruStress": "ваш",
+  "pos": "det",
+  "gloss": "your, yours (pl./formal)",
+  "en": [
+   "your",
+   "yours"
+  ]
+ },
+ {
+  "rank": 144,
+  "ru": "уж",
+  "ruStress": "уж",
+  "pos": "part",
+  "gloss": "really, already (colloq.)",
+  "en": []
+ },
+ {
+  "rank": 145,
+  "ru": "земля",
+  "ruStress": "земля́",
+  "pos": "noun",
+  "gloss": "earth, ground, land",
+  "en": [
+   "earth",
+   "ground",
+   "land"
+  ]
+ },
+ {
+  "rank": 146,
+  "ru": "конец",
+  "ruStress": "коне́ц",
+  "pos": "noun",
+  "gloss": "end",
+  "en": [
+   "end"
+  ]
+ },
+ {
+  "rank": 147,
+  "ru": "несколько",
+  "ruStress": "не́сколько",
+  "pos": "det",
+  "gloss": "several, a few",
+  "en": [
+   "several"
+  ]
+ },
+ {
+  "rank": 148,
+  "ru": "час",
+  "ruStress": "час",
+  "pos": "noun",
+  "gloss": "hour",
+  "en": [
+   "hour"
+  ]
+ },
+ {
+  "rank": 149,
+  "ru": "голос",
+  "ruStress": "го́лос",
+  "pos": "noun",
+  "gloss": "voice",
+  "en": [
+   "voice"
+  ]
+ },
+ {
+  "rank": 150,
+  "ru": "город",
+  "ruStress": "го́род",
+  "pos": "noun",
+  "gloss": "city, town",
+  "en": [
+   "city",
+   "town"
+  ]
+ },
+ {
+  "rank": 151,
+  "ru": "последний",
+  "ruStress": "после́дний",
+  "pos": "adj",
+  "gloss": "last, final",
+  "en": [
+   "last",
+   "final"
+  ]
+ },
+ {
+  "rank": 152,
+  "ru": "пока",
+  "ruStress": "пока́",
+  "pos": "adv",
+  "gloss": "while, for now",
+  "en": [
+   "while"
+  ]
+ },
+ {
+  "rank": 153,
+  "ru": "хорошо",
+  "ruStress": "хорошо́",
+  "pos": "adv",
+  "gloss": "well, good",
+  "en": [
+   "well"
+  ]
+ },
+ {
+  "rank": 154,
+  "ru": "дать",
+  "ruStress": "да́ть",
+  "pos": "verb",
+  "gloss": "to give",
+  "en": [
+   "give"
+  ]
+ },
+ {
+  "rank": 155,
+  "ru": "вода",
+  "ruStress": "вода́",
+  "pos": "noun",
+  "gloss": "water",
+  "en": [
+   "water"
+  ]
+ },
+ {
+  "rank": 156,
+  "ru": "более",
+  "ruStress": "бо́лее",
+  "pos": "adv",
+  "gloss": "more",
+  "en": [
+   "more"
+  ]
+ },
+ {
+  "rank": 157,
+  "ru": "хотя",
+  "ruStress": "хотя́",
+  "pos": "conj",
+  "gloss": "although, though",
+  "en": [
+   "although",
+   "though"
+  ]
+ },
+ {
+  "rank": 158,
+  "ru": "всегда",
+  "ruStress": "всегда́",
+  "pos": "adv",
+  "gloss": "always",
+  "en": [
+   "always"
+  ]
+ },
+ {
+  "rank": 159,
+  "ru": "второй",
+  "ruStress": "второ́й",
+  "pos": "adj",
+  "gloss": "second",
+  "en": [
+   "second"
+  ]
+ },
+ {
+  "rank": 160,
+  "ru": "куда",
+  "ruStress": "куда́",
+  "pos": "adv",
+  "gloss": "where to",
+  "en": []
+ },
+ {
+  "rank": 161,
+  "ru": "пойти",
+  "ruStress": "пойти́",
+  "pos": "verb",
+  "gloss": "to go (start going)",
+  "en": []
+ },
+ {
+  "rank": 162,
+  "ru": "стол",
+  "ruStress": "стол",
+  "pos": "noun",
+  "gloss": "table",
+  "en": [
+   "table"
+  ]
+ },
+ {
+  "rank": 163,
+  "ru": "мир",
+  "ruStress": "мир",
+  "pos": "noun",
+  "gloss": "world, peace",
+  "en": [
+   "world",
+   "peace"
+  ]
+ },
+ {
+  "rank": 164,
+  "ru": "тело",
+  "ruStress": "те́ло",
+  "pos": "noun",
+  "gloss": "body",
+  "en": [
+   "body"
+  ]
+ },
+ {
+  "rank": 165,
+  "ru": "между",
+  "ruStress": "ме́жду",
+  "pos": "prep",
+  "gloss": "between, among",
+  "en": [
+   "between",
+   "among"
+  ]
+ },
+ {
+  "rank": 166,
+  "ru": "общий",
+  "ruStress": "о́бщий",
+  "pos": "adj",
+  "gloss": "general, common",
+  "en": [
+   "general",
+   "common"
+  ]
+ },
+ {
+  "rank": 167,
+  "ru": "сила",
+  "ruStress": "си́ла",
+  "pos": "noun",
+  "gloss": "strength, force, power",
+  "en": [
+   "strength",
+   "force",
+   "power"
+  ]
+ },
+ {
+  "rank": 168,
+  "ru": "ночь",
+  "ruStress": "ночь",
+  "pos": "noun",
+  "gloss": "night",
+  "en": [
+   "night"
+  ]
+ },
+ {
+  "rank": 169,
+  "ru": "душа",
+  "ruStress": "душа́",
+  "pos": "noun",
+  "gloss": "soul, spirit",
+  "en": [
+   "soul",
+   "spirit"
+  ]
+ },
+ {
+  "rank": 170,
+  "ru": "отец",
+  "ruStress": "оте́ц",
+  "pos": "noun",
+  "gloss": "father",
+  "en": [
+   "father"
+  ]
+ },
+ {
+  "rank": 171,
+  "ru": "женщина",
+  "ruStress": "же́нщина",
+  "pos": "noun",
+  "gloss": "woman",
+  "en": [
+   "woman"
+  ]
+ },
+ {
+  "rank": 172,
+  "ru": "мать",
+  "ruStress": "мать",
+  "pos": "noun",
+  "gloss": "mother",
+  "en": [
+   "mother"
+  ]
+ },
+ {
+  "rank": 173,
+  "ru": "ответить",
+  "ruStress": "отве́тить",
+  "pos": "verb",
+  "gloss": "to answer, reply",
+  "en": [
+   "answer",
+   "reply"
+  ]
+ },
+ {
+  "rank": 174,
+  "ru": "маленький",
+  "ruStress": "ма́ленький",
+  "pos": "adj",
+  "gloss": "small, little",
+  "en": [
+   "small",
+   "little"
+  ]
+ },
+ {
+  "rank": 175,
+  "ru": "любовь",
+  "ruStress": "любо́вь",
+  "pos": "noun",
+  "gloss": "love",
+  "en": [
+   "love"
+  ]
+ },
+ {
+  "rank": 176,
+  "ru": "книга",
+  "ruStress": "кни́га",
+  "pos": "noun",
+  "gloss": "book",
+  "en": [
+   "book"
+  ]
+ },
+ {
+  "rank": 177,
+  "ru": "как-то",
+  "ruStress": "ка́к-то",
+  "pos": "adv",
+  "gloss": "somehow",
+  "en": [
+   "somehow"
+  ]
+ },
+ {
+  "rank": 178,
+  "ru": "выйти",
+  "ruStress": "вы́йти",
+  "pos": "verb",
+  "gloss": "to go out, exit",
+  "en": [
+   "exit"
+  ]
+ },
+ {
+  "rank": 179,
+  "ru": "страна",
+  "ruStress": "страна́",
+  "pos": "noun",
+  "gloss": "country",
+  "en": [
+   "country"
+  ]
+ },
+ {
+  "rank": 180,
+  "ru": "часть",
+  "ruStress": "часть",
+  "pos": "noun",
+  "gloss": "part",
+  "en": [
+   "part"
+  ]
+ },
+ {
+  "rank": 181,
+  "ru": "старый",
+  "ruStress": "ста́рый",
+  "pos": "adj",
+  "gloss": "old",
+  "en": [
+   "old"
+  ]
+ },
+ {
+  "rank": 182,
+  "ru": "вопрос",
+  "ruStress": "вопро́с",
+  "pos": "noun",
+  "gloss": "question",
+  "en": [
+   "question"
+  ]
+ },
+ {
+  "rank": 183,
+  "ru": "опять",
+  "ruStress": "опя́ть",
+  "pos": "adv",
+  "gloss": "again",
+  "en": [
+   "again"
+  ]
+ },
+ {
+  "rank": 184,
+  "ru": "найти",
+  "ruStress": "найти́",
+  "pos": "verb",
+  "gloss": "to find",
+  "en": [
+   "find"
+  ]
+ },
+ {
+  "rank": 185,
+  "ru": "случай",
+  "ruStress": "слу́чай",
+  "pos": "noun",
+  "gloss": "case, occasion, event",
+  "en": [
+   "case",
+   "occasion"
+  ]
+ },
+ {
+  "rank": 186,
+  "ru": "далеко",
+  "ruStress": "далеко́",
+  "pos": "adv",
+  "gloss": "far, distant",
+  "en": [
+   "far"
+  ]
+ },
+ {
+  "rank": 187,
+  "ru": "правда",
+  "ruStress": "пра́вда",
+  "pos": "noun",
+  "gloss": "truth",
+  "en": [
+   "truth"
+  ]
+ },
+ {
+  "rank": 188,
+  "ru": "нужный",
+  "ruStress": "ну́жный",
+  "pos": "adj",
+  "gloss": "needed, necessary",
+  "en": []
+ },
+ {
+  "rank": 189,
+  "ru": "начать",
+  "ruStress": "нача́ть",
+  "pos": "verb",
+  "gloss": "to begin, start",
+  "en": [
+   "begin",
+   "start"
+  ]
+ },
+ {
+  "rank": 190,
+  "ru": "подумать",
+  "ruStress": "поду́мать",
+  "pos": "verb",
+  "gloss": "to think (a bit)",
+  "en": []
+ },
+ {
+  "rank": 191,
+  "ru": "ребёнок",
+  "ruStress": "ребёнок",
+  "pos": "noun",
+  "gloss": "child",
+  "en": [
+   "child"
+  ]
+ },
+ {
+  "rank": 192,
+  "ru": "увидеть",
+  "ruStress": "уви́деть",
+  "pos": "verb",
+  "gloss": "to see (catch sight of)",
+  "en": []
+ },
+ {
+  "rank": 193,
+  "ru": "молодой",
+  "ruStress": "молодо́й",
+  "pos": "adj",
+  "gloss": "young",
+  "en": [
+   "young"
+  ]
+ },
+ {
+  "rank": 194,
+  "ru": "нельзя",
+  "ruStress": "нельзя́",
+  "pos": "adv",
+  "gloss": "impossible, forbidden",
+  "en": [
+   "impossible"
+  ]
+ },
+ {
+  "rank": 195,
+  "ru": "вечер",
+  "ruStress": "ве́чер",
+  "pos": "noun",
+  "gloss": "evening",
+  "en": [
+   "evening"
+  ]
+ },
+ {
+  "rank": 196,
+  "ru": "бог",
+  "ruStress": "бог",
+  "pos": "noun",
+  "gloss": "god",
+  "en": [
+   "god"
+  ]
+ },
+ {
+  "rank": 197,
+  "ru": "сегодня",
+  "ruStress": "сего́дня",
+  "pos": "adv",
+  "gloss": "today",
+  "en": [
+   "today"
+  ]
+ },
+ {
+  "rank": 198,
+  "ru": "начаться",
+  "ruStress": "нача́ться",
+  "pos": "verb",
+  "gloss": "to begin (intr.)",
+  "en": []
+ },
+ {
+  "rank": 199,
+  "ru": "люди",
+  "ruStress": "лю́ди",
+  "pos": "noun",
+  "gloss": "people",
+  "en": [
+   "people"
+  ]
+ },
+ {
+  "rank": 200,
+  "ru": "небо",
+  "ruStress": "не́бо",
+  "pos": "noun",
+  "gloss": "sky, heaven",
+  "en": [
+   "sky",
+   "heaven"
+  ]
+ },
+ {
+  "rank": 201,
+  "ru": "много",
+  "ruStress": "мно́го",
+  "pos": "adv",
+  "gloss": "much, many, a lot",
+  "en": [
+   "much",
+   "many"
+  ]
+ },
+ {
+  "rank": 202,
+  "ru": "остаться",
+  "ruStress": "оста́ться",
+  "pos": "verb",
+  "gloss": "to stay, remain",
+  "en": [
+   "stay",
+   "remain"
+  ]
+ },
+ {
+  "rank": 203,
+  "ru": "посмотреть",
+  "ruStress": "посмотре́ть",
+  "pos": "verb",
+  "gloss": "to take a look",
+  "en": []
+ },
+ {
+  "rank": 204,
+  "ru": "утро",
+  "ruStress": "у́тро",
+  "pos": "noun",
+  "gloss": "morning",
+  "en": [
+   "morning"
+  ]
+ },
+ {
+  "rank": 205,
+  "ru": "быстро",
+  "ruStress": "бы́стро",
+  "pos": "adv",
+  "gloss": "quickly, fast",
+  "en": [
+   "quickly",
+   "fast"
+  ]
+ },
+ {
+  "rank": 206,
+  "ru": "тотчас",
+  "ruStress": "то́тчас",
+  "pos": "adv",
+  "gloss": "immediately",
+  "en": [
+   "immediately"
+  ]
+ },
+ {
+  "rank": 207,
+  "ru": "высокий",
+  "ruStress": "высо́кий",
+  "pos": "adj",
+  "gloss": "high, tall",
+  "en": [
+   "high",
+   "tall"
+  ]
+ },
+ {
+  "rank": 208,
+  "ru": "комната",
+  "ruStress": "ко́мната",
+  "pos": "noun",
+  "gloss": "room",
+  "en": [
+   "room"
+  ]
+ },
+ {
+  "rank": 209,
+  "ru": "окно",
+  "ruStress": "окно́",
+  "pos": "noun",
+  "gloss": "window",
+  "en": [
+   "window"
+  ]
+ },
+ {
+  "rank": 210,
+  "ru": "свет",
+  "ruStress": "свет",
+  "pos": "noun",
+  "gloss": "light",
+  "en": [
+   "light"
+  ]
+ },
+ {
+  "rank": 211,
+  "ru": "почти",
+  "ruStress": "почти́",
+  "pos": "adv",
+  "gloss": "almost, nearly",
+  "en": [
+   "almost",
+   "nearly"
+  ]
+ },
+ {
+  "rank": 212,
+  "ru": "назад",
+  "ruStress": "наза́д",
+  "pos": "adv",
+  "gloss": "back, ago",
+  "en": [
+   "back",
+   "ago"
+  ]
+ },
+ {
+  "rank": 213,
+  "ru": "дорога",
+  "ruStress": "доро́га",
+  "pos": "noun",
+  "gloss": "road, way",
+  "en": [
+   "road",
+   "way"
+  ]
+ },
+ {
+  "rank": 214,
+  "ru": "сердце",
+  "ruStress": "се́рдце",
+  "pos": "noun",
+  "gloss": "heart",
+  "en": [
+   "heart"
+  ]
+ },
+ {
+  "rank": 215,
+  "ru": "дети",
+  "ruStress": "де́ти",
+  "pos": "noun",
+  "gloss": "children",
+  "en": [
+   "children"
+  ]
+ },
+ {
+  "rank": 216,
+  "ru": "машина",
+  "ruStress": "маши́на",
+  "pos": "noun",
+  "gloss": "car, machine",
+  "en": [
+   "car",
+   "machine"
+  ]
+ },
+ {
+  "rank": 217,
+  "ru": "разговор",
+  "ruStress": "разгово́р",
+  "pos": "noun",
+  "gloss": "conversation",
+  "en": [
+   "conversation"
+  ]
+ },
+ {
+  "rank": 218,
+  "ru": "муж",
+  "ruStress": "муж",
+  "pos": "noun",
+  "gloss": "husband",
+  "en": [
+   "husband"
+  ]
+ },
+ {
+  "rank": 219,
+  "ru": "жена",
+  "ruStress": "жена́",
+  "pos": "noun",
+  "gloss": "wife",
+  "en": [
+   "wife"
+  ]
+ },
+ {
+  "rank": 220,
+  "ru": "сын",
+  "ruStress": "сын",
+  "pos": "noun",
+  "gloss": "son",
+  "en": [
+   "son"
+  ]
+ },
+ {
+  "rank": 221,
+  "ru": "дочь",
+  "ruStress": "дочь",
+  "pos": "noun",
+  "gloss": "daughter",
+  "en": [
+   "daughter"
+  ]
+ },
+ {
+  "rank": 222,
+  "ru": "брат",
+  "ruStress": "брат",
+  "pos": "noun",
+  "gloss": "brother",
+  "en": [
+   "brother"
+  ]
+ },
+ {
+  "rank": 223,
+  "ru": "сестра",
+  "ruStress": "сестра́",
+  "pos": "noun",
+  "gloss": "sister",
+  "en": [
+   "sister"
+  ]
+ },
+ {
+  "rank": 224,
+  "ru": "семья",
+  "ruStress": "семья́",
+  "pos": "noun",
+  "gloss": "family",
+  "en": [
+   "family"
+  ]
+ },
+ {
+  "rank": 225,
+  "ru": "мужчина",
+  "ruStress": "мужчи́на",
+  "pos": "noun",
+  "gloss": "man",
+  "en": [
+   "man"
+  ]
+ },
+ {
+  "rank": 226,
+  "ru": "мальчик",
+  "ruStress": "ма́льчик",
+  "pos": "noun",
+  "gloss": "boy",
+  "en": [
+   "boy"
+  ]
+ },
+ {
+  "rank": 227,
+  "ru": "девочка",
+  "ruStress": "де́вочка",
+  "pos": "noun",
+  "gloss": "girl",
+  "en": [
+   "girl"
+  ]
+ },
+ {
+  "rank": 228,
+  "ru": "девушка",
+  "ruStress": "де́вушка",
+  "pos": "noun",
+  "gloss": "young woman, girl",
+  "en": []
+ },
+ {
+  "rank": 229,
+  "ru": "старик",
+  "ruStress": "стари́к",
+  "pos": "noun",
+  "gloss": "old man",
+  "en": []
+ },
+ {
+  "rank": 230,
+  "ru": "имя",
+  "ruStress": "и́мя",
+  "pos": "noun",
+  "gloss": "name",
+  "en": [
+   "name"
+  ]
+ },
+ {
+  "rank": 231,
+  "ru": "мысль",
+  "ruStress": "мысль",
+  "pos": "noun",
+  "gloss": "thought",
+  "en": [
+   "thought"
+  ]
+ },
+ {
+  "rank": 232,
+  "ru": "чувство",
+  "ruStress": "чу́вство",
+  "pos": "noun",
+  "gloss": "feeling",
+  "en": [
+   "feeling"
+  ]
+ },
+ {
+  "rank": 233,
+  "ru": "чувствовать",
+  "ruStress": "чу́вствовать",
+  "pos": "verb",
+  "gloss": "to feel",
+  "en": [
+   "feel"
+  ]
+ },
+ {
+  "rank": 234,
+  "ru": "слышать",
+  "ruStress": "слы́шать",
+  "pos": "verb",
+  "gloss": "to hear",
+  "en": [
+   "hear"
+  ]
+ },
+ {
+  "rank": 235,
+  "ru": "слушать",
+  "ruStress": "слу́шать",
+  "pos": "verb",
+  "gloss": "to listen",
+  "en": [
+   "listen"
+  ]
+ },
+ {
+  "rank": 236,
+  "ru": "любить",
+  "ruStress": "люби́ть",
+  "pos": "verb",
+  "gloss": "to love",
+  "en": []
+ },
+ {
+  "rank": 237,
+  "ru": "помнить",
+  "ruStress": "по́мнить",
+  "pos": "verb",
+  "gloss": "to remember",
+  "en": [
+   "remember"
+  ]
+ },
+ {
+  "rank": 238,
+  "ru": "забыть",
+  "ruStress": "забы́ть",
+  "pos": "verb",
+  "gloss": "to forget",
+  "en": [
+   "forget"
+  ]
+ },
+ {
+  "rank": 239,
+  "ru": "ждать",
+  "ruStress": "ждать",
+  "pos": "verb",
+  "gloss": "to wait",
+  "en": [
+   "wait"
+  ]
+ },
+ {
+  "rank": 240,
+  "ru": "писать",
+  "ruStress": "писа́ть",
+  "pos": "verb",
+  "gloss": "to write",
+  "en": [
+   "write"
+  ]
+ },
+ {
+  "rank": 241,
+  "ru": "читать",
+  "ruStress": "чита́ть",
+  "pos": "verb",
+  "gloss": "to read",
+  "en": [
+   "read"
+  ]
+ },
+ {
+  "rank": 242,
+  "ru": "открыть",
+  "ruStress": "откры́ть",
+  "pos": "verb",
+  "gloss": "to open",
+  "en": [
+   "open"
+  ]
+ },
+ {
+  "rank": 243,
+  "ru": "закрыть",
+  "ruStress": "закры́ть",
+  "pos": "verb",
+  "gloss": "to close, shut",
+  "en": [
+   "close",
+   "shut"
+  ]
+ },
+ {
+  "rank": 244,
+  "ru": "встать",
+  "ruStress": "встать",
+  "pos": "verb",
+  "gloss": "to stand up, rise",
+  "en": [
+   "rise"
+  ]
+ },
+ {
+  "rank": 245,
+  "ru": "сесть",
+  "ruStress": "сесть",
+  "pos": "verb",
+  "gloss": "to sit down",
+  "en": []
+ },
+ {
+  "rank": 246,
+  "ru": "лечь",
+  "ruStress": "лечь",
+  "pos": "verb",
+  "gloss": "to lie down",
+  "en": [
+   "lie"
+  ]
+ },
+ {
+  "rank": 247,
+  "ru": "спать",
+  "ruStress": "спать",
+  "pos": "verb",
+  "gloss": "to sleep",
+  "en": [
+   "sleep"
+  ]
+ },
+ {
+  "rank": 248,
+  "ru": "пить",
+  "ruStress": "пить",
+  "pos": "verb",
+  "gloss": "to drink",
+  "en": [
+   "drink"
+  ]
+ },
+ {
+  "rank": 249,
+  "ru": "работать",
+  "ruStress": "рабо́тать",
+  "pos": "verb",
+  "gloss": "to work",
+  "en": []
+ },
+ {
+  "rank": 250,
+  "ru": "играть",
+  "ruStress": "игра́ть",
+  "pos": "verb",
+  "gloss": "to play",
+  "en": [
+   "play"
+  ]
+ },
+ {
+  "rank": 251,
+  "ru": "помочь",
+  "ruStress": "помо́чь",
+  "pos": "verb",
+  "gloss": "to help",
+  "en": [
+   "help"
+  ]
+ },
+ {
+  "rank": 252,
+  "ru": "бояться",
+  "ruStress": "боя́ться",
+  "pos": "verb",
+  "gloss": "to fear, be afraid",
+  "en": [
+   "fear",
+   "afraid"
+  ]
+ },
+ {
+  "rank": 253,
+  "ru": "верить",
+  "ruStress": "ве́рить",
+  "pos": "verb",
+  "gloss": "to believe",
+  "en": [
+   "believe"
+  ]
+ },
+ {
+  "rank": 254,
+  "ru": "получить",
+  "ruStress": "получи́ть",
+  "pos": "verb",
+  "gloss": "to receive, get",
+  "en": [
+   "receive",
+   "get"
+  ]
+ },
+ {
+  "rank": 255,
+  "ru": "вернуться",
+  "ruStress": "верну́ться",
+  "pos": "verb",
+  "gloss": "to return",
+  "en": [
+   "return"
+  ]
+ },
+ {
+  "rank": 256,
+  "ru": "остановиться",
+  "ruStress": "останови́ться",
+  "pos": "verb",
+  "gloss": "to stop",
+  "en": [
+   "stop"
+  ]
+ },
+ {
+  "rank": 257,
+  "ru": "пройти",
+  "ruStress": "пройти́",
+  "pos": "verb",
+  "gloss": "to pass, go by",
+  "en": [
+   "pass"
+  ]
+ },
+ {
+  "rank": 258,
+  "ru": "прийти",
+  "ruStress": "прийти́",
+  "pos": "verb",
+  "gloss": "to come, arrive",
+  "en": [
+   "come",
+   "arrive"
+  ]
+ },
+ {
+  "rank": 259,
+  "ru": "уйти",
+  "ruStress": "уйти́",
+  "pos": "verb",
+  "gloss": "to leave, go away",
+  "en": [
+   "leave"
+  ]
+ },
+ {
+  "rank": 260,
+  "ru": "войти",
+  "ruStress": "войти́",
+  "pos": "verb",
+  "gloss": "to enter",
+  "en": [
+   "enter"
+  ]
+ },
+ {
+  "rank": 261,
+  "ru": "поднять",
+  "ruStress": "подня́ть",
+  "pos": "verb",
+  "gloss": "to lift, raise",
+  "en": [
+   "lift",
+   "raise"
+  ]
+ },
+ {
+  "rank": 262,
+  "ru": "положить",
+  "ruStress": "положи́ть",
+  "pos": "verb",
+  "gloss": "to put, lay down",
+  "en": [
+   "put"
+  ]
+ },
+ {
+  "rank": 263,
+  "ru": "держать",
+  "ruStress": "держа́ть",
+  "pos": "verb",
+  "gloss": "to hold, keep",
+  "en": [
+   "hold",
+   "keep"
+  ]
+ },
+ {
+  "rank": 264,
+  "ru": "бежать",
+  "ruStress": "бежа́ть",
+  "pos": "verb",
+  "gloss": "to run",
+  "en": [
+   "run"
+  ]
+ },
+ {
+  "rank": 265,
+  "ru": "лететь",
+  "ruStress": "лете́ть",
+  "pos": "verb",
+  "gloss": "to fly",
+  "en": [
+   "fly"
+  ]
+ },
+ {
+  "rank": 266,
+  "ru": "ехать",
+  "ruStress": "е́хать",
+  "pos": "verb",
+  "gloss": "to ride, drive",
+  "en": [
+   "ride",
+   "drive"
+  ]
+ },
+ {
+  "rank": 267,
+  "ru": "нести",
+  "ruStress": "нести́",
+  "pos": "verb",
+  "gloss": "to carry",
+  "en": [
+   "carry"
+  ]
+ },
+ {
+  "rank": 268,
+  "ru": "вести",
+  "ruStress": "вести́",
+  "pos": "verb",
+  "gloss": "to lead",
+  "en": [
+   "lead"
+  ]
+ },
+ {
+  "rank": 269,
+  "ru": "убить",
+  "ruStress": "уби́ть",
+  "pos": "verb",
+  "gloss": "to kill",
+  "en": [
+   "kill"
+  ]
+ },
+ {
+  "rank": 270,
+  "ru": "умереть",
+  "ruStress": "умере́ть",
+  "pos": "verb",
+  "gloss": "to die",
+  "en": [
+   "die"
+  ]
+ },
+ {
+  "rank": 271,
+  "ru": "потерять",
+  "ruStress": "потеря́ть",
+  "pos": "verb",
+  "gloss": "to lose",
+  "en": [
+   "lose"
+  ]
+ },
+ {
+  "rank": 272,
+  "ru": "появиться",
+  "ruStress": "появи́ться",
+  "pos": "verb",
+  "gloss": "to appear",
+  "en": []
+ },
+ {
+  "rank": 273,
+  "ru": "решить",
+  "ruStress": "реши́ть",
+  "pos": "verb",
+  "gloss": "to decide, solve",
+  "en": [
+   "decide",
+   "solve"
+  ]
+ },
+ {
+  "rank": 274,
+  "ru": "показывать",
+  "ruStress": "пока́зывать",
+  "pos": "verb",
+  "gloss": "to show",
+  "en": [
+   "show"
+  ]
+ },
+ {
+  "rank": 275,
+  "ru": "искать",
+  "ruStress": "иска́ть",
+  "pos": "verb",
+  "gloss": "to look for, search",
+  "en": [
+   "search"
+  ]
+ },
+ {
+  "rank": 276,
+  "ru": "платить",
+  "ruStress": "плати́ть",
+  "pos": "verb",
+  "gloss": "to pay",
+  "en": [
+   "pay"
+  ]
+ },
+ {
+  "rank": 277,
+  "ru": "купить",
+  "ruStress": "купи́ть",
+  "pos": "verb",
+  "gloss": "to buy",
+  "en": [
+   "buy"
+  ]
+ },
+ {
+  "rank": 278,
+  "ru": "продать",
+  "ruStress": "прода́ть",
+  "pos": "verb",
+  "gloss": "to sell",
+  "en": [
+   "sell"
+  ]
+ },
+ {
+  "rank": 279,
+  "ru": "учиться",
+  "ruStress": "учи́ться",
+  "pos": "verb",
+  "gloss": "to learn, study",
+  "en": [
+   "learn",
+   "study"
+  ]
+ },
+ {
+  "rank": 280,
+  "ru": "учить",
+  "ruStress": "учи́ть",
+  "pos": "verb",
+  "gloss": "to teach",
+  "en": [
+   "teach"
+  ]
+ },
+ {
+  "rank": 281,
+  "ru": "попробовать",
+  "ruStress": "попро́бовать",
+  "pos": "verb",
+  "gloss": "to try, taste",
+  "en": [
+   "try"
+  ]
+ },
+ {
+  "rank": 282,
+  "ru": "звонить",
+  "ruStress": "звони́ть",
+  "pos": "verb",
+  "gloss": "to call, ring",
+  "en": [
+   "call",
+   "ring"
+  ]
+ },
+ {
+  "rank": 283,
+  "ru": "плакать",
+  "ruStress": "пла́кать",
+  "pos": "verb",
+  "gloss": "to cry, weep",
+  "en": [
+   "cry",
+   "weep"
+  ]
+ },
+ {
+  "rank": 284,
+  "ru": "смеяться",
+  "ruStress": "смея́ться",
+  "pos": "verb",
+  "gloss": "to laugh",
+  "en": [
+   "laugh"
+  ]
+ },
+ {
+  "rank": 285,
+  "ru": "улыбнуться",
+  "ruStress": "улыбну́ться",
+  "pos": "verb",
+  "gloss": "to smile",
+  "en": [
+   "smile"
+  ]
+ },
+ {
+  "rank": 286,
+  "ru": "кричать",
+  "ruStress": "крича́ть",
+  "pos": "verb",
+  "gloss": "to shout, scream",
+  "en": [
+   "shout",
+   "scream"
+  ]
+ },
+ {
+  "rank": 287,
+  "ru": "молчать",
+  "ruStress": "молча́ть",
+  "pos": "verb",
+  "gloss": "to be silent",
+  "en": []
+ },
+ {
+  "rank": 288,
+  "ru": "дышать",
+  "ruStress": "дыша́ть",
+  "pos": "verb",
+  "gloss": "to breathe",
+  "en": [
+   "breathe"
+  ]
+ },
+ {
+  "rank": 289,
+  "ru": "петь",
+  "ruStress": "петь",
+  "pos": "verb",
+  "gloss": "to sing",
+  "en": [
+   "sing"
+  ]
+ },
+ {
+  "rank": 290,
+  "ru": "танцевать",
+  "ruStress": "танцева́ть",
+  "pos": "verb",
+  "gloss": "to dance",
+  "en": [
+   "dance"
+  ]
+ },
+ {
+  "rank": 291,
+  "ru": "падать",
+  "ruStress": "пада́ть",
+  "pos": "verb",
+  "gloss": "to fall",
+  "en": [
+   "fall"
+  ]
+ },
+ {
+  "rank": 292,
+  "ru": "бросить",
+  "ruStress": "бро́сить",
+  "pos": "verb",
+  "gloss": "to throw",
+  "en": [
+   "throw"
+  ]
+ },
+ {
+  "rank": 293,
+  "ru": "тянуть",
+  "ruStress": "тяну́ть",
+  "pos": "verb",
+  "gloss": "to pull",
+  "en": [
+   "pull"
+  ]
+ },
+ {
+  "rank": 294,
+  "ru": "толкать",
+  "ruStress": "толка́ть",
+  "pos": "verb",
+  "gloss": "to push",
+  "en": [
+   "push"
+  ]
+ },
+ {
+  "rank": 295,
+  "ru": "ломать",
+  "ruStress": "лома́ть",
+  "pos": "verb",
+  "gloss": "to break",
+  "en": [
+   "break"
+  ]
+ },
+ {
+  "rank": 296,
+  "ru": "чинить",
+  "ruStress": "чини́ть",
+  "pos": "verb",
+  "gloss": "to fix, repair",
+  "en": [
+   "fix",
+   "repair"
+  ]
+ },
+ {
+  "rank": 297,
+  "ru": "строить",
+  "ruStress": "стро́ить",
+  "pos": "verb",
+  "gloss": "to build",
+  "en": [
+   "build"
+  ]
+ },
+ {
+  "rank": 298,
+  "ru": "создать",
+  "ruStress": "созда́ть",
+  "pos": "verb",
+  "gloss": "to create",
+  "en": [
+   "create"
+  ]
+ },
+ {
+  "rank": 299,
+  "ru": "менять",
+  "ruStress": "меня́ть",
+  "pos": "verb",
+  "gloss": "to change",
+  "en": [
+   "change"
+  ]
+ },
+ {
+  "rank": 300,
+  "ru": "выбрать",
+  "ruStress": "вы́брать",
+  "pos": "verb",
+  "gloss": "to choose",
+  "en": [
+   "choose"
+  ]
+ },
+ {
+  "rank": 301,
+  "ru": "называть",
+  "ruStress": "называ́ть",
+  "pos": "verb",
+  "gloss": "to name, call",
+  "en": []
+ },
+ {
+  "rank": 302,
+  "ru": "объяснить",
+  "ruStress": "объясни́ть",
+  "pos": "verb",
+  "gloss": "to explain",
+  "en": [
+   "explain"
+  ]
+ },
+ {
+  "rank": 303,
+  "ru": "продолжать",
+  "ruStress": "продолжа́ть",
+  "pos": "verb",
+  "gloss": "to continue",
+  "en": [
+   "continue"
+  ]
+ },
+ {
+  "rank": 304,
+  "ru": "белый",
+  "ruStress": "бе́лый",
+  "pos": "adj",
+  "gloss": "white",
+  "en": [
+   "white"
+  ]
+ },
+ {
+  "rank": 305,
+  "ru": "чёрный",
+  "ruStress": "чёрный",
+  "pos": "adj",
+  "gloss": "black",
+  "en": [
+   "black"
+  ]
+ },
+ {
+  "rank": 306,
+  "ru": "красный",
+  "ruStress": "кра́сный",
+  "pos": "adj",
+  "gloss": "red",
+  "en": [
+   "red"
+  ]
+ },
+ {
+  "rank": 307,
+  "ru": "синий",
+  "ruStress": "си́ний",
+  "pos": "adj",
+  "gloss": "dark blue",
+  "en": [
+   "blue"
+  ]
+ },
+ {
+  "rank": 308,
+  "ru": "зелёный",
+  "ruStress": "зелёный",
+  "pos": "adj",
+  "gloss": "green",
+  "en": [
+   "green"
+  ]
+ },
+ {
+  "rank": 309,
+  "ru": "жёлтый",
+  "ruStress": "жёлтый",
+  "pos": "adj",
+  "gloss": "yellow",
+  "en": [
+   "yellow"
+  ]
+ },
+ {
+  "rank": 310,
+  "ru": "серый",
+  "ruStress": "се́рый",
+  "pos": "adj",
+  "gloss": "gray, grey",
+  "en": [
+   "gray",
+   "grey"
+  ]
+ },
+ {
+  "rank": 311,
+  "ru": "золотой",
+  "ruStress": "золото́й",
+  "pos": "adj",
+  "gloss": "gold, golden",
+  "en": [
+   "gold",
+   "golden"
+  ]
+ },
+ {
+  "rank": 312,
+  "ru": "тёмный",
+  "ruStress": "тёмный",
+  "pos": "adj",
+  "gloss": "dark",
+  "en": [
+   "dark"
+  ]
+ },
+ {
+  "rank": 313,
+  "ru": "светлый",
+  "ruStress": "све́тлый",
+  "pos": "adj",
+  "gloss": "bright, light",
+  "en": [
+   "bright"
+  ]
+ },
+ {
+  "rank": 314,
+  "ru": "длинный",
+  "ruStress": "дли́нный",
+  "pos": "adj",
+  "gloss": "long",
+  "en": [
+   "long"
+  ]
+ },
+ {
+  "rank": 315,
+  "ru": "короткий",
+  "ruStress": "коро́ткий",
+  "pos": "adj",
+  "gloss": "short",
+  "en": [
+   "short"
+  ]
+ },
+ {
+  "rank": 316,
+  "ru": "широкий",
+  "ruStress": "широ́кий",
+  "pos": "adj",
+  "gloss": "wide, broad",
+  "en": [
+   "wide",
+   "broad"
+  ]
+ },
+ {
+  "rank": 317,
+  "ru": "узкий",
+  "ruStress": "у́зкий",
+  "pos": "adj",
+  "gloss": "narrow",
+  "en": [
+   "narrow"
+  ]
+ },
+ {
+  "rank": 318,
+  "ru": "глубокий",
+  "ruStress": "глубо́кий",
+  "pos": "adj",
+  "gloss": "deep",
+  "en": [
+   "deep"
+  ]
+ },
+ {
+  "rank": 319,
+  "ru": "толстый",
+  "ruStress": "то́лстый",
+  "pos": "adj",
+  "gloss": "thick, fat",
+  "en": [
+   "thick",
+   "fat"
+  ]
+ },
+ {
+  "rank": 320,
+  "ru": "тонкий",
+  "ruStress": "то́нкий",
+  "pos": "adj",
+  "gloss": "thin, fine",
+  "en": [
+   "thin"
+  ]
+ },
+ {
+  "rank": 321,
+  "ru": "тяжёлый",
+  "ruStress": "тяжёлый",
+  "pos": "adj",
+  "gloss": "heavy, hard",
+  "en": [
+   "heavy"
+  ]
+ },
+ {
+  "rank": 322,
+  "ru": "лёгкий",
+  "ruStress": "лёгкий",
+  "pos": "adj",
+  "gloss": "light, easy",
+  "en": [
+   "easy"
+  ]
+ },
+ {
+  "rank": 323,
+  "ru": "сильный",
+  "ruStress": "си́льный",
+  "pos": "adj",
+  "gloss": "strong",
+  "en": [
+   "strong"
+  ]
+ },
+ {
+  "rank": 324,
+  "ru": "слабый",
+  "ruStress": "сла́бый",
+  "pos": "adj",
+  "gloss": "weak",
+  "en": [
+   "weak"
+  ]
+ },
+ {
+  "rank": 325,
+  "ru": "плохой",
+  "ruStress": "плохо́й",
+  "pos": "adj",
+  "gloss": "bad",
+  "en": [
+   "bad"
+  ]
+ },
+ {
+  "rank": 326,
+  "ru": "красивый",
+  "ruStress": "краси́вый",
+  "pos": "adj",
+  "gloss": "beautiful, pretty",
+  "en": [
+   "beautiful",
+   "pretty"
+  ]
+ },
+ {
+  "rank": 327,
+  "ru": "умный",
+  "ruStress": "у́мный",
+  "pos": "adj",
+  "gloss": "smart, clever",
+  "en": [
+   "smart",
+   "clever"
+  ]
+ },
+ {
+  "rank": 328,
+  "ru": "глупый",
+  "ruStress": "глу́пый",
+  "pos": "adj",
+  "gloss": "stupid, foolish",
+  "en": [
+   "stupid",
+   "foolish"
+  ]
+ },
+ {
+  "rank": 329,
+  "ru": "весёлый",
+  "ruStress": "весёлый",
+  "pos": "adj",
+  "gloss": "cheerful, merry",
+  "en": [
+   "cheerful",
+   "merry"
+  ]
+ },
+ {
+  "rank": 330,
+  "ru": "грустный",
+  "ruStress": "гру́стный",
+  "pos": "adj",
+  "gloss": "sad",
+  "en": [
+   "sad"
+  ]
+ },
+ {
+  "rank": 331,
+  "ru": "счастливый",
+  "ruStress": "счастли́вый",
+  "pos": "adj",
+  "gloss": "happy, lucky",
+  "en": [
+   "happy",
+   "lucky"
+  ]
+ },
+ {
+  "rank": 332,
+  "ru": "странный",
+  "ruStress": "стра́нный",
+  "pos": "adj",
+  "gloss": "strange, odd",
+  "en": [
+   "strange",
+   "odd"
+  ]
+ },
+ {
+  "rank": 333,
+  "ru": "страшный",
+  "ruStress": "стра́шный",
+  "pos": "adj",
+  "gloss": "scary, terrible",
+  "en": [
+   "scary",
+   "terrible"
+  ]
+ },
+ {
+  "rank": 334,
+  "ru": "важный",
+  "ruStress": "ва́жный",
+  "pos": "adj",
+  "gloss": "important",
+  "en": [
+   "important"
+  ]
+ },
+ {
+  "rank": 335,
+  "ru": "главный",
+  "ruStress": "гла́вный",
+  "pos": "adj",
+  "gloss": "main, chief",
+  "en": [
+   "main",
+   "chief"
+  ]
+ },
+ {
+  "rank": 336,
+  "ru": "простой",
+  "ruStress": "просто́й",
+  "pos": "adj",
+  "gloss": "simple",
+  "en": [
+   "simple"
+  ]
+ },
+ {
+  "rank": 337,
+  "ru": "трудный",
+  "ruStress": "тру́дный",
+  "pos": "adj",
+  "gloss": "difficult, hard",
+  "en": [
+   "difficult",
+   "hard"
+  ]
+ },
+ {
+  "rank": 338,
+  "ru": "понятный",
+  "ruStress": "поня́тный",
+  "pos": "adj",
+  "gloss": "clear, understandable",
+  "en": [
+   "clear"
+  ]
+ },
+ {
+  "rank": 339,
+  "ru": "правый",
+  "ruStress": "пра́вый",
+  "pos": "adj",
+  "gloss": "right",
+  "en": [
+   "right"
+  ]
+ },
+ {
+  "rank": 340,
+  "ru": "левый",
+  "ruStress": "ле́вый",
+  "pos": "adj",
+  "gloss": "left",
+  "en": [
+   "left"
+  ]
+ },
+ {
+  "rank": 341,
+  "ru": "полный",
+  "ruStress": "по́лный",
+  "pos": "adj",
+  "gloss": "full",
+  "en": [
+   "full"
+  ]
+ },
+ {
+  "rank": 342,
+  "ru": "пустой",
+  "ruStress": "пусто́й",
+  "pos": "adj",
+  "gloss": "empty",
+  "en": [
+   "empty"
+  ]
+ },
+ {
+  "rank": 343,
+  "ru": "тёплый",
+  "ruStress": "тёплый",
+  "pos": "adj",
+  "gloss": "warm",
+  "en": [
+   "warm"
+  ]
+ },
+ {
+  "rank": 344,
+  "ru": "горячий",
+  "ruStress": "горя́чий",
+  "pos": "adj",
+  "gloss": "hot",
+  "en": [
+   "hot"
+  ]
+ },
+ {
+  "rank": 345,
+  "ru": "холодный",
+  "ruStress": "холо́дный",
+  "pos": "adj",
+  "gloss": "cold",
+  "en": [
+   "cold"
+  ]
+ },
+ {
+  "rank": 346,
+  "ru": "сухой",
+  "ruStress": "сухо́й",
+  "pos": "adj",
+  "gloss": "dry",
+  "en": [
+   "dry"
+  ]
+ },
+ {
+  "rank": 347,
+  "ru": "мокрый",
+  "ruStress": "мо́крый",
+  "pos": "adj",
+  "gloss": "wet",
+  "en": [
+   "wet"
+  ]
+ },
+ {
+  "rank": 348,
+  "ru": "чистый",
+  "ruStress": "чи́стый",
+  "pos": "adj",
+  "gloss": "clean, pure",
+  "en": [
+   "clean",
+   "pure"
+  ]
+ },
+ {
+  "rank": 349,
+  "ru": "грязный",
+  "ruStress": "гря́зный",
+  "pos": "adj",
+  "gloss": "dirty",
+  "en": [
+   "dirty"
+  ]
+ },
+ {
+  "rank": 350,
+  "ru": "тихий",
+  "ruStress": "ти́хий",
+  "pos": "adj",
+  "gloss": "quiet, calm",
+  "en": [
+   "quiet",
+   "calm"
+  ]
+ },
+ {
+  "rank": 351,
+  "ru": "громкий",
+  "ruStress": "гро́мкий",
+  "pos": "adj",
+  "gloss": "loud",
+  "en": [
+   "loud"
+  ]
+ },
+ {
+  "rank": 352,
+  "ru": "быстрый",
+  "ruStress": "бы́стрый",
+  "pos": "adj",
+  "gloss": "fast, quick",
+  "en": []
+ },
+ {
+  "rank": 353,
+  "ru": "медленный",
+  "ruStress": "ме́дленный",
+  "pos": "adj",
+  "gloss": "slow",
+  "en": [
+   "slow"
+  ]
+ },
+ {
+  "rank": 354,
+  "ru": "богатый",
+  "ruStress": "бога́тый",
+  "pos": "adj",
+  "gloss": "rich",
+  "en": [
+   "rich"
+  ]
+ },
+ {
+  "rank": 355,
+  "ru": "бедный",
+  "ruStress": "бе́дный",
+  "pos": "adj",
+  "gloss": "poor",
+  "en": [
+   "poor"
+  ]
+ },
+ {
+  "rank": 356,
+  "ru": "живой",
+  "ruStress": "живо́й",
+  "pos": "adj",
+  "gloss": "alive, living",
+  "en": [
+   "alive"
+  ]
+ },
+ {
+  "rank": 357,
+  "ru": "мёртвый",
+  "ruStress": "мёртвый",
+  "pos": "adj",
+  "gloss": "dead",
+  "en": [
+   "dead"
+  ]
+ },
+ {
+  "rank": 358,
+  "ru": "здоровый",
+  "ruStress": "здоро́вый",
+  "pos": "adj",
+  "gloss": "healthy",
+  "en": [
+   "healthy"
+  ]
+ },
+ {
+  "rank": 359,
+  "ru": "больной",
+  "ruStress": "больно́й",
+  "pos": "adj",
+  "gloss": "sick, ill",
+  "en": [
+   "sick",
+   "ill"
+  ]
+ },
+ {
+  "rank": 360,
+  "ru": "голодный",
+  "ruStress": "голо́дный",
+  "pos": "adj",
+  "gloss": "hungry",
+  "en": [
+   "hungry"
+  ]
+ },
+ {
+  "rank": 361,
+  "ru": "усталый",
+  "ruStress": "уста́лый",
+  "pos": "adj",
+  "gloss": "tired",
+  "en": [
+   "tired"
+  ]
+ },
+ {
+  "rank": 362,
+  "ru": "свободный",
+  "ruStress": "свобо́дный",
+  "pos": "adj",
+  "gloss": "free",
+  "en": [
+   "free"
+  ]
+ },
+ {
+  "rank": 363,
+  "ru": "занятый",
+  "ruStress": "за́нятый",
+  "pos": "adj",
+  "gloss": "busy",
+  "en": [
+   "busy"
+  ]
+ },
+ {
+  "rank": 364,
+  "ru": "готовый",
+  "ruStress": "гото́вый",
+  "pos": "adj",
+  "gloss": "ready",
+  "en": [
+   "ready"
+  ]
+ },
+ {
+  "rank": 365,
+  "ru": "открытый",
+  "ruStress": "откры́тый",
+  "pos": "adj",
+  "gloss": "open (adj.)",
+  "en": []
+ },
+ {
+  "rank": 366,
+  "ru": "закрытый",
+  "ruStress": "закры́тый",
+  "pos": "adj",
+  "gloss": "closed (adj.)",
+  "en": []
+ },
+ {
+  "rank": 367,
+  "ru": "настоящий",
+  "ruStress": "настоя́щий",
+  "pos": "adj",
+  "gloss": "real, true, genuine",
+  "en": [
+   "real",
+   "genuine"
+  ]
+ },
+ {
+  "rank": 368,
+  "ru": "возможный",
+  "ruStress": "возмо́жный",
+  "pos": "adj",
+  "gloss": "possible",
+  "en": [
+   "possible"
+  ]
+ },
+ {
+  "rank": 369,
+  "ru": "известный",
+  "ruStress": "изве́стный",
+  "pos": "adj",
+  "gloss": "famous, known",
+  "en": [
+   "famous"
+  ]
+ },
+ {
+  "rank": 370,
+  "ru": "близкий",
+  "ruStress": "бли́зкий",
+  "pos": "adj",
+  "gloss": "near, close",
+  "en": [
+   "near"
+  ]
+ },
+ {
+  "rank": 371,
+  "ru": "далёкий",
+  "ruStress": "далёкий",
+  "pos": "adj",
+  "gloss": "distant, far",
+  "en": [
+   "distant"
+  ]
+ },
+ {
+  "rank": 372,
+  "ru": "родной",
+  "ruStress": "родно́й",
+  "pos": "adj",
+  "gloss": "native, dear",
+  "en": [
+   "native"
+  ]
+ },
+ {
+  "rank": 373,
+  "ru": "чужой",
+  "ruStress": "чужо́й",
+  "pos": "adj",
+  "gloss": "foreign, stranger's",
+  "en": [
+   "foreign"
+  ]
+ },
+ {
+  "rank": 374,
+  "ru": "целый",
+  "ruStress": "це́лый",
+  "pos": "adj",
+  "gloss": "whole, entire",
+  "en": []
+ },
+ {
+  "rank": 375,
+  "ru": "особый",
+  "ruStress": "осо́бый",
+  "pos": "adj",
+  "gloss": "special",
+  "en": [
+   "special"
+  ]
+ },
+ {
+  "rank": 376,
+  "ru": "обычный",
+  "ruStress": "обы́чный",
+  "pos": "adj",
+  "gloss": "ordinary, usual",
+  "en": [
+   "ordinary",
+   "usual"
+  ]
+ },
+ {
+  "rank": 377,
+  "ru": "разный",
+  "ruStress": "ра́зный",
+  "pos": "adj",
+  "gloss": "different, various",
+  "en": [
+   "different",
+   "various"
+  ]
+ },
+ {
+  "rank": 378,
+  "ru": "одинаковый",
+  "ruStress": "одина́ковый",
+  "pos": "adj",
+  "gloss": "same, identical",
+  "en": [
+   "same",
+   "identical"
+  ]
+ },
+ {
+  "rank": 379,
+  "ru": "прямой",
+  "ruStress": "прямо́й",
+  "pos": "adj",
+  "gloss": "straight, direct",
+  "en": [
+   "straight",
+   "direct"
+  ]
+ },
+ {
+  "rank": 380,
+  "ru": "кривой",
+  "ruStress": "криво́й",
+  "pos": "adj",
+  "gloss": "crooked",
+  "en": [
+   "crooked"
+  ]
+ },
+ {
+  "rank": 381,
+  "ru": "мягкий",
+  "ruStress": "мя́гкий",
+  "pos": "adj",
+  "gloss": "soft",
+  "en": [
+   "soft"
+  ]
+ },
+ {
+  "rank": 382,
+  "ru": "твёрдый",
+  "ruStress": "твёрдый",
+  "pos": "adj",
+  "gloss": "hard, firm",
+  "en": [
+   "firm"
+  ]
+ },
+ {
+  "rank": 383,
+  "ru": "острый",
+  "ruStress": "о́стрый",
+  "pos": "adj",
+  "gloss": "sharp",
+  "en": [
+   "sharp"
+  ]
+ },
+ {
+  "rank": 384,
+  "ru": "тупой",
+  "ruStress": "тупо́й",
+  "pos": "adj",
+  "gloss": "dull, blunt",
+  "en": [
+   "dull",
+   "blunt"
+  ]
+ },
+ {
+  "rank": 385,
+  "ru": "сладкий",
+  "ruStress": "сла́дкий",
+  "pos": "adj",
+  "gloss": "sweet",
+  "en": [
+   "sweet"
+  ]
+ },
+ {
+  "rank": 386,
+  "ru": "горький",
+  "ruStress": "го́рький",
+  "pos": "adj",
+  "gloss": "bitter",
+  "en": [
+   "bitter"
+  ]
+ },
+ {
+  "rank": 387,
+  "ru": "свежий",
+  "ruStress": "све́жий",
+  "pos": "adj",
+  "gloss": "fresh",
+  "en": [
+   "fresh"
+  ]
+ },
+ {
+  "rank": 388,
+  "ru": "нежный",
+  "ruStress": "не́жный",
+  "pos": "adj",
+  "gloss": "gentle, tender",
+  "en": [
+   "gentle",
+   "tender"
+  ]
+ },
+ {
+  "rank": 389,
+  "ru": "добрый",
+  "ruStress": "до́брый",
+  "pos": "adj",
+  "gloss": "kind, good-hearted",
+  "en": [
+   "kind"
+  ]
+ },
+ {
+  "rank": 390,
+  "ru": "злой",
+  "ruStress": "злой",
+  "pos": "adj",
+  "gloss": "evil, angry",
+  "en": [
+   "evil",
+   "angry"
+  ]
+ },
+ {
+  "rank": 391,
+  "ru": "смелый",
+  "ruStress": "сме́лый",
+  "pos": "adj",
+  "gloss": "brave, bold",
+  "en": [
+   "brave",
+   "bold"
+  ]
+ },
+ {
+  "rank": 392,
+  "ru": "гордый",
+  "ruStress": "го́рдый",
+  "pos": "adj",
+  "gloss": "proud",
+  "en": [
+   "proud"
+  ]
+ },
+ {
+  "rank": 393,
+  "ru": "скромный",
+  "ruStress": "скро́мный",
+  "pos": "adj",
+  "gloss": "modest, humble",
+  "en": [
+   "modest",
+   "humble"
+  ]
+ },
+ {
+  "rank": 394,
+  "ru": "честный",
+  "ruStress": "че́стный",
+  "pos": "adj",
+  "gloss": "honest",
+  "en": [
+   "honest"
+  ]
+ },
+ {
+  "rank": 395,
+  "ru": "верный",
+  "ruStress": "ве́рный",
+  "pos": "adj",
+  "gloss": "faithful, true",
+  "en": [
+   "faithful"
+  ]
+ },
+ {
+  "rank": 396,
+  "ru": "ранний",
+  "ruStress": "ра́нний",
+  "pos": "adj",
+  "gloss": "early",
+  "en": [
+   "early"
+  ]
+ },
+ {
+  "rank": 397,
+  "ru": "поздний",
+  "ruStress": "по́здний",
+  "pos": "adj",
+  "gloss": "late",
+  "en": [
+   "late"
+  ]
+ },
+ {
+  "rank": 398,
+  "ru": "вечный",
+  "ruStress": "ве́чный",
+  "pos": "adj",
+  "gloss": "eternal",
+  "en": [
+   "eternal"
+  ]
+ },
+ {
+  "rank": 399,
+  "ru": "человеческий",
+  "ruStress": "челове́ческий",
+  "pos": "adj",
+  "gloss": "human (adj.)",
+  "en": []
+ },
+ {
+  "rank": 400,
+  "ru": "русский",
+  "ruStress": "ру́сский",
+  "pos": "adj",
+  "gloss": "Russian",
+  "en": [
+   "russian"
+  ]
+ },
+ {
+  "rank": 401,
+  "ru": "английский",
+  "ruStress": "англи́йский",
+  "pos": "adj",
+  "gloss": "English",
+  "en": [
+   "english"
+  ]
+ },
+ {
+  "rank": 402,
+  "ru": "дорогой",
+  "ruStress": "дорого́й",
+  "pos": "adj",
+  "gloss": "dear, expensive",
+  "en": [
+   "dear",
+   "expensive"
+  ]
+ },
+ {
+  "rank": 403,
+  "ru": "дешёвый",
+  "ruStress": "дешёвый",
+  "pos": "adj",
+  "gloss": "cheap",
+  "en": [
+   "cheap"
+  ]
+ },
+ {
+  "rank": 404,
+  "ru": "четыре",
+  "ruStress": "четы́ре",
+  "pos": "num",
+  "gloss": "four",
+  "en": [
+   "four"
+  ]
+ },
+ {
+  "rank": 405,
+  "ru": "пять",
+  "ruStress": "пять",
+  "pos": "num",
+  "gloss": "five",
+  "en": [
+   "five"
+  ]
+ },
+ {
+  "rank": 406,
+  "ru": "шесть",
+  "ruStress": "шесть",
+  "pos": "num",
+  "gloss": "six",
+  "en": [
+   "six"
+  ]
+ },
+ {
+  "rank": 407,
+  "ru": "семь",
+  "ruStress": "семь",
+  "pos": "num",
+  "gloss": "seven",
+  "en": [
+   "seven"
+  ]
+ },
+ {
+  "rank": 408,
+  "ru": "восемь",
+  "ruStress": "во́семь",
+  "pos": "num",
+  "gloss": "eight",
+  "en": [
+   "eight"
+  ]
+ },
+ {
+  "rank": 409,
+  "ru": "девять",
+  "ruStress": "де́вять",
+  "pos": "num",
+  "gloss": "nine",
+  "en": [
+   "nine"
+  ]
+ },
+ {
+  "rank": 410,
+  "ru": "десять",
+  "ruStress": "де́сять",
+  "pos": "num",
+  "gloss": "ten",
+  "en": [
+   "ten"
+  ]
+ },
+ {
+  "rank": 411,
+  "ru": "сто",
+  "ruStress": "сто",
+  "pos": "num",
+  "gloss": "hundred",
+  "en": [
+   "hundred"
+  ]
+ },
+ {
+  "rank": 412,
+  "ru": "тысяча",
+  "ruStress": "ты́сяча",
+  "pos": "num",
+  "gloss": "thousand",
+  "en": [
+   "thousand"
+  ]
+ },
+ {
+  "rank": 413,
+  "ru": "миллион",
+  "ruStress": "миллио́н",
+  "pos": "num",
+  "gloss": "million",
+  "en": [
+   "million"
+  ]
+ },
+ {
+  "rank": 414,
+  "ru": "ноль",
+  "ruStress": "ноль",
+  "pos": "num",
+  "gloss": "zero",
+  "en": [
+   "zero"
+  ]
+ },
+ {
+  "rank": 415,
+  "ru": "половина",
+  "ruStress": "полови́на",
+  "pos": "noun",
+  "gloss": "half",
+  "en": [
+   "half"
+  ]
+ },
+ {
+  "rank": 416,
+  "ru": "треть",
+  "ruStress": "треть",
+  "pos": "noun",
+  "gloss": "third (fraction)",
+  "en": [
+   "third"
+  ]
+ },
+ {
+  "rank": 417,
+  "ru": "секунда",
+  "ruStress": "секу́нда",
+  "pos": "noun",
+  "gloss": "second (time)",
+  "en": []
+ },
+ {
+  "rank": 418,
+  "ru": "минута",
+  "ruStress": "мину́та",
+  "pos": "noun",
+  "gloss": "minute",
+  "en": [
+   "minute"
+  ]
+ },
+ {
+  "rank": 419,
+  "ru": "неделя",
+  "ruStress": "неде́ля",
+  "pos": "noun",
+  "gloss": "week",
+  "en": [
+   "week"
+  ]
+ },
+ {
+  "rank": 420,
+  "ru": "месяц",
+  "ruStress": "ме́сяц",
+  "pos": "noun",
+  "gloss": "month",
+  "en": [
+   "month"
+  ]
+ },
+ {
+  "rank": 421,
+  "ru": "век",
+  "ruStress": "век",
+  "pos": "noun",
+  "gloss": "century, age",
+  "en": [
+   "century",
+   "age"
+  ]
+ },
+ {
+  "rank": 422,
+  "ru": "весна",
+  "ruStress": "весна́",
+  "pos": "noun",
+  "gloss": "spring",
+  "en": [
+   "spring"
+  ]
+ },
+ {
+  "rank": 423,
+  "ru": "лето",
+  "ruStress": "ле́то",
+  "pos": "noun",
+  "gloss": "summer",
+  "en": [
+   "summer"
+  ]
+ },
+ {
+  "rank": 424,
+  "ru": "осень",
+  "ruStress": "о́сень",
+  "pos": "noun",
+  "gloss": "autumn, fall",
+  "en": [
+   "autumn"
+  ]
+ },
+ {
+  "rank": 425,
+  "ru": "зима",
+  "ruStress": "зима́",
+  "pos": "noun",
+  "gloss": "winter",
+  "en": [
+   "winter"
+  ]
+ },
+ {
+  "rank": 426,
+  "ru": "понедельник",
+  "ruStress": "понеде́льник",
+  "pos": "noun",
+  "gloss": "Monday",
+  "en": [
+   "monday"
+  ]
+ },
+ {
+  "rank": 427,
+  "ru": "вторник",
+  "ruStress": "вто́рник",
+  "pos": "noun",
+  "gloss": "Tuesday",
+  "en": [
+   "tuesday"
+  ]
+ },
+ {
+  "rank": 428,
+  "ru": "среда",
+  "ruStress": "среда́",
+  "pos": "noun",
+  "gloss": "Wednesday",
+  "en": [
+   "wednesday"
+  ]
+ },
+ {
+  "rank": 429,
+  "ru": "четверг",
+  "ruStress": "четве́рг",
+  "pos": "noun",
+  "gloss": "Thursday",
+  "en": [
+   "thursday"
+  ]
+ },
+ {
+  "rank": 430,
+  "ru": "пятница",
+  "ruStress": "пя́тница",
+  "pos": "noun",
+  "gloss": "Friday",
+  "en": [
+   "friday"
+  ]
+ },
+ {
+  "rank": 431,
+  "ru": "суббота",
+  "ruStress": "суббо́та",
+  "pos": "noun",
+  "gloss": "Saturday",
+  "en": [
+   "saturday"
+  ]
+ },
+ {
+  "rank": 432,
+  "ru": "воскресенье",
+  "ruStress": "воскресе́нье",
+  "pos": "noun",
+  "gloss": "Sunday",
+  "en": [
+   "sunday"
+  ]
+ },
+ {
+  "rank": 433,
+  "ru": "вчера",
+  "ruStress": "вчера́",
+  "pos": "adv",
+  "gloss": "yesterday",
+  "en": [
+   "yesterday"
+  ]
+ },
+ {
+  "rank": 434,
+  "ru": "завтра",
+  "ruStress": "за́втра",
+  "pos": "adv",
+  "gloss": "tomorrow",
+  "en": [
+   "tomorrow"
+  ]
+ },
+ {
+  "rank": 435,
+  "ru": "иногда",
+  "ruStress": "иногда́",
+  "pos": "adv",
+  "gloss": "sometimes",
+  "en": [
+   "sometimes"
+  ]
+ },
+ {
+  "rank": 436,
+  "ru": "часто",
+  "ruStress": "ча́сто",
+  "pos": "adv",
+  "gloss": "often",
+  "en": [
+   "often"
+  ]
+ },
+ {
+  "rank": 437,
+  "ru": "редко",
+  "ruStress": "ре́дко",
+  "pos": "adv",
+  "gloss": "rarely, seldom",
+  "en": [
+   "rarely",
+   "seldom"
+  ]
+ },
+ {
+  "rank": 438,
+  "ru": "никогда",
+  "ruStress": "никогда́",
+  "pos": "adv",
+  "gloss": "never",
+  "en": [
+   "never"
+  ]
+ },
+ {
+  "rank": 439,
+  "ru": "скоро",
+  "ruStress": "ско́ро",
+  "pos": "adv",
+  "gloss": "soon",
+  "en": [
+   "soon"
+  ]
+ },
+ {
+  "rank": 440,
+  "ru": "рано",
+  "ruStress": "ра́но",
+  "pos": "adv",
+  "gloss": "early (adv.)",
+  "en": []
+ },
+ {
+  "rank": 441,
+  "ru": "поздно",
+  "ruStress": "по́здно",
+  "pos": "adv",
+  "gloss": "late (adv.)",
+  "en": []
+ },
+ {
+  "rank": 442,
+  "ru": "долго",
+  "ruStress": "до́лго",
+  "pos": "adv",
+  "gloss": "for a long time",
+  "en": []
+ },
+ {
+  "rank": 443,
+  "ru": "сразу",
+  "ruStress": "сра́зу",
+  "pos": "adv",
+  "gloss": "at once, right away",
+  "en": []
+ },
+ {
+  "rank": 444,
+  "ru": "снова",
+  "ruStress": "сно́ва",
+  "pos": "adv",
+  "gloss": "again, anew",
+  "en": [
+   "anew"
+  ]
+ },
+ {
+  "rank": 445,
+  "ru": "вместе",
+  "ruStress": "вме́сте",
+  "pos": "adv",
+  "gloss": "together",
+  "en": [
+   "together"
+  ]
+ },
+ {
+  "rank": 446,
+  "ru": "отдельно",
+  "ruStress": "отде́льно",
+  "pos": "adv",
+  "gloss": "separately",
+  "en": [
+   "separately"
+  ]
+ },
+ {
+  "rank": 447,
+  "ru": "вокруг",
+  "ruStress": "вокру́г",
+  "pos": "prep",
+  "gloss": "around",
+  "en": [
+   "around"
+  ]
+ },
+ {
+  "rank": 448,
+  "ru": "рядом",
+  "ruStress": "ря́дом",
+  "pos": "adv",
+  "gloss": "next to, beside",
+  "en": [
+   "beside"
+  ]
+ },
+ {
+  "rank": 449,
+  "ru": "вверх",
+  "ruStress": "вверх",
+  "pos": "adv",
+  "gloss": "up, upward",
+  "en": [
+   "up",
+   "upward"
+  ]
+ },
+ {
+  "rank": 450,
+  "ru": "вниз",
+  "ruStress": "вниз",
+  "pos": "adv",
+  "gloss": "down, downward",
+  "en": [
+   "down",
+   "downward"
+  ]
+ },
+ {
+  "rank": 451,
+  "ru": "вперёд",
+  "ruStress": "вперёд",
+  "pos": "adv",
+  "gloss": "forward, ahead",
+  "en": [
+   "forward",
+   "ahead"
+  ]
+ },
+ {
+  "rank": 452,
+  "ru": "внутри",
+  "ruStress": "вну́три",
+  "pos": "adv",
+  "gloss": "inside",
+  "en": [
+   "inside"
+  ]
+ },
+ {
+  "rank": 453,
+  "ru": "снаружи",
+  "ruStress": "снару́жи",
+  "pos": "adv",
+  "gloss": "outside",
+  "en": [
+   "outside"
+  ]
+ },
+ {
+  "rank": 454,
+  "ru": "дальше",
+  "ruStress": "да́льше",
+  "pos": "adv",
+  "gloss": "further, farther",
+  "en": [
+   "further",
+   "farther"
+  ]
+ },
+ {
+  "rank": 455,
+  "ru": "ближе",
+  "ruStress": "бли́же",
+  "pos": "adv",
+  "gloss": "closer, nearer",
+  "en": [
+   "closer"
+  ]
+ },
+ {
+  "rank": 456,
+  "ru": "север",
+  "ruStress": "се́вер",
+  "pos": "noun",
+  "gloss": "north",
+  "en": [
+   "north"
+  ]
+ },
+ {
+  "rank": 457,
+  "ru": "юг",
+  "ruStress": "юг",
+  "pos": "noun",
+  "gloss": "south",
+  "en": [
+   "south"
+  ]
+ },
+ {
+  "rank": 458,
+  "ru": "восток",
+  "ruStress": "восто́к",
+  "pos": "noun",
+  "gloss": "east",
+  "en": [
+   "east"
+  ]
+ },
+ {
+  "rank": 459,
+  "ru": "запад",
+  "ruStress": "за́пад",
+  "pos": "noun",
+  "gloss": "west",
+  "en": [
+   "west"
+  ]
+ },
+ {
+  "rank": 460,
+  "ru": "солнце",
+  "ruStress": "со́лнце",
+  "pos": "noun",
+  "gloss": "sun",
+  "en": [
+   "sun"
+  ]
+ },
+ {
+  "rank": 461,
+  "ru": "луна",
+  "ruStress": "луна́",
+  "pos": "noun",
+  "gloss": "moon",
+  "en": [
+   "moon"
+  ]
+ },
+ {
+  "rank": 462,
+  "ru": "звезда",
+  "ruStress": "звезда́",
+  "pos": "noun",
+  "gloss": "star",
+  "en": [
+   "star"
+  ]
+ },
+ {
+  "rank": 463,
+  "ru": "ветер",
+  "ruStress": "ве́тер",
+  "pos": "noun",
+  "gloss": "wind",
+  "en": [
+   "wind"
+  ]
+ },
+ {
+  "rank": 464,
+  "ru": "дождь",
+  "ruStress": "дождь",
+  "pos": "noun",
+  "gloss": "rain",
+  "en": [
+   "rain"
+  ]
+ },
+ {
+  "rank": 465,
+  "ru": "снег",
+  "ruStress": "снег",
+  "pos": "noun",
+  "gloss": "snow",
+  "en": [
+   "snow"
+  ]
+ },
+ {
+  "rank": 466,
+  "ru": "туча",
+  "ruStress": "ту́ча",
+  "pos": "noun",
+  "gloss": "cloud (storm)",
+  "en": [
+   "cloud"
+  ]
+ },
+ {
+  "rank": 467,
+  "ru": "огонь",
+  "ruStress": "ого́нь",
+  "pos": "noun",
+  "gloss": "fire",
+  "en": [
+   "fire"
+  ]
+ },
+ {
+  "rank": 468,
+  "ru": "воздух",
+  "ruStress": "во́здух",
+  "pos": "noun",
+  "gloss": "air",
+  "en": [
+   "air"
+  ]
+ },
+ {
+  "rank": 469,
+  "ru": "море",
+  "ruStress": "мо́ре",
+  "pos": "noun",
+  "gloss": "sea",
+  "en": [
+   "sea"
+  ]
+ },
+ {
+  "rank": 470,
+  "ru": "океан",
+  "ruStress": "океа́н",
+  "pos": "noun",
+  "gloss": "ocean",
+  "en": [
+   "ocean"
+  ]
+ },
+ {
+  "rank": 471,
+  "ru": "река",
+  "ruStress": "река́",
+  "pos": "noun",
+  "gloss": "river",
+  "en": [
+   "river"
+  ]
+ },
+ {
+  "rank": 472,
+  "ru": "озеро",
+  "ruStress": "о́зеро",
+  "pos": "noun",
+  "gloss": "lake",
+  "en": [
+   "lake"
+  ]
+ },
+ {
+  "rank": 473,
+  "ru": "гора",
+  "ruStress": "гора́",
+  "pos": "noun",
+  "gloss": "mountain",
+  "en": [
+   "mountain"
+  ]
+ },
+ {
+  "rank": 474,
+  "ru": "лес",
+  "ruStress": "лес",
+  "pos": "noun",
+  "gloss": "forest, woods",
+  "en": [
+   "forest",
+   "wood",
+   "woods"
+  ]
+ },
+ {
+  "rank": 475,
+  "ru": "поле",
+  "ruStress": "по́ле",
+  "pos": "noun",
+  "gloss": "field",
+  "en": [
+   "field"
+  ]
+ },
+ {
+  "rank": 476,
+  "ru": "сад",
+  "ruStress": "сад",
+  "pos": "noun",
+  "gloss": "garden",
+  "en": [
+   "garden"
+  ]
+ },
+ {
+  "rank": 477,
+  "ru": "парк",
+  "ruStress": "парк",
+  "pos": "noun",
+  "gloss": "park",
+  "en": [
+   "park"
+  ]
+ },
+ {
+  "rank": 478,
+  "ru": "дерево",
+  "ruStress": "де́рево",
+  "pos": "noun",
+  "gloss": "tree",
+  "en": [
+   "tree"
+  ]
+ },
+ {
+  "rank": 479,
+  "ru": "цветок",
+  "ruStress": "цвето́к",
+  "pos": "noun",
+  "gloss": "flower",
+  "en": [
+   "flower"
+  ]
+ },
+ {
+  "rank": 480,
+  "ru": "трава",
+  "ruStress": "трава́",
+  "pos": "noun",
+  "gloss": "grass",
+  "en": [
+   "grass"
+  ]
+ },
+ {
+  "rank": 481,
+  "ru": "лист",
+  "ruStress": "лист",
+  "pos": "noun",
+  "gloss": "leaf, sheet",
+  "en": [
+   "leaf",
+   "sheet"
+  ]
+ },
+ {
+  "rank": 482,
+  "ru": "камень",
+  "ruStress": "ка́мень",
+  "pos": "noun",
+  "gloss": "stone, rock",
+  "en": [
+   "stone",
+   "rock"
+  ]
+ },
+ {
+  "rank": 483,
+  "ru": "песок",
+  "ruStress": "песо́к",
+  "pos": "noun",
+  "gloss": "sand",
+  "en": [
+   "sand"
+  ]
+ },
+ {
+  "rank": 484,
+  "ru": "берег",
+  "ruStress": "бе́рег",
+  "pos": "noun",
+  "gloss": "shore, bank",
+  "en": [
+   "shore",
+   "bank"
+  ]
+ },
+ {
+  "rank": 485,
+  "ru": "остров",
+  "ruStress": "о́стров",
+  "pos": "noun",
+  "gloss": "island",
+  "en": [
+   "island"
+  ]
+ },
+ {
+  "rank": 486,
+  "ru": "дорожка",
+  "ruStress": "доро́жка",
+  "pos": "noun",
+  "gloss": "path",
+  "en": [
+   "path"
+  ]
+ },
+ {
+  "rank": 487,
+  "ru": "погода",
+  "ruStress": "пого́да",
+  "pos": "noun",
+  "gloss": "weather",
+  "en": [
+   "weather"
+  ]
+ },
+ {
+  "rank": 488,
+  "ru": "туман",
+  "ruStress": "тума́н",
+  "pos": "noun",
+  "gloss": "fog, mist",
+  "en": [
+   "fog",
+   "mist"
+  ]
+ },
+ {
+  "rank": 489,
+  "ru": "лёд",
+  "ruStress": "лёд",
+  "pos": "noun",
+  "gloss": "ice",
+  "en": [
+   "ice"
+  ]
+ },
+ {
+  "rank": 490,
+  "ru": "дым",
+  "ruStress": "дым",
+  "pos": "noun",
+  "gloss": "smoke",
+  "en": [
+   "smoke"
+  ]
+ },
+ {
+  "rank": 491,
+  "ru": "пыль",
+  "ruStress": "пыль",
+  "pos": "noun",
+  "gloss": "dust",
+  "en": [
+   "dust"
+  ]
+ },
+ {
+  "rank": 492,
+  "ru": "тень",
+  "ruStress": "тень",
+  "pos": "noun",
+  "gloss": "shadow, shade",
+  "en": [
+   "shadow",
+   "shade"
+  ]
+ },
+ {
+  "rank": 493,
+  "ru": "звук",
+  "ruStress": "звук",
+  "pos": "noun",
+  "gloss": "sound",
+  "en": [
+   "sound"
+  ]
+ },
+ {
+  "rank": 494,
+  "ru": "тишина",
+  "ruStress": "тишина́",
+  "pos": "noun",
+  "gloss": "silence",
+  "en": [
+   "silence"
+  ]
+ },
+ {
+  "rank": 495,
+  "ru": "темнота",
+  "ruStress": "темнота́",
+  "pos": "noun",
+  "gloss": "darkness",
+  "en": [
+   "darkness"
+  ]
+ },
+ {
+  "rank": 496,
+  "ru": "шум",
+  "ruStress": "шум",
+  "pos": "noun",
+  "gloss": "noise",
+  "en": [
+   "noise"
+  ]
+ },
+ {
+  "rank": 497,
+  "ru": "запах",
+  "ruStress": "за́пах",
+  "pos": "noun",
+  "gloss": "smell, scent",
+  "en": [
+   "smell",
+   "scent"
+  ]
+ },
+ {
+  "rank": 498,
+  "ru": "вкус",
+  "ruStress": "вкус",
+  "pos": "noun",
+  "gloss": "taste",
+  "en": [
+   "taste"
+  ]
+ },
+ {
+  "rank": 499,
+  "ru": "цвет",
+  "ruStress": "цвет",
+  "pos": "noun",
+  "gloss": "color",
+  "en": [
+   "color",
+   "colour"
+  ]
+ },
+ {
+  "rank": 500,
+  "ru": "форма",
+  "ruStress": "фо́рма",
+  "pos": "noun",
+  "gloss": "shape, form",
+  "en": [
+   "shape",
+   "form"
+  ]
+ },
+ {
+  "rank": 501,
+  "ru": "размер",
+  "ruStress": "разме́р",
+  "pos": "noun",
+  "gloss": "size",
+  "en": [
+   "size"
+  ]
+ },
+ {
+  "rank": 502,
+  "ru": "природа",
+  "ruStress": "приро́да",
+  "pos": "noun",
+  "gloss": "nature",
+  "en": [
+   "nature"
+  ]
+ },
+ {
+  "rank": 503,
+  "ru": "планета",
+  "ruStress": "плане́та",
+  "pos": "noun",
+  "gloss": "planet",
+  "en": [
+   "planet"
+  ]
+ },
+ {
+  "rank": 504,
+  "ru": "животное",
+  "ruStress": "живо́тное",
+  "pos": "noun",
+  "gloss": "animal",
+  "en": [
+   "animal"
+  ]
+ },
+ {
+  "rank": 505,
+  "ru": "собака",
+  "ruStress": "соба́ка",
+  "pos": "noun",
+  "gloss": "dog",
+  "en": [
+   "dog"
+  ]
+ },
+ {
+  "rank": 506,
+  "ru": "кошка",
+  "ruStress": "ко́шка",
+  "pos": "noun",
+  "gloss": "cat",
+  "en": [
+   "cat"
+  ]
+ },
+ {
+  "rank": 507,
+  "ru": "лошадь",
+  "ruStress": "ло́шадь",
+  "pos": "noun",
+  "gloss": "horse",
+  "en": [
+   "horse"
+  ]
+ },
+ {
+  "rank": 508,
+  "ru": "корова",
+  "ruStress": "коро́ва",
+  "pos": "noun",
+  "gloss": "cow",
+  "en": [
+   "cow"
+  ]
+ },
+ {
+  "rank": 509,
+  "ru": "птица",
+  "ruStress": "пти́ца",
+  "pos": "noun",
+  "gloss": "bird",
+  "en": [
+   "bird"
+  ]
+ },
+ {
+  "rank": 510,
+  "ru": "рыба",
+  "ruStress": "ры́ба",
+  "pos": "noun",
+  "gloss": "fish",
+  "en": [
+   "fish"
+  ]
+ },
+ {
+  "rank": 511,
+  "ru": "волк",
+  "ruStress": "волк",
+  "pos": "noun",
+  "gloss": "wolf",
+  "en": [
+   "wolf"
+  ]
+ },
+ {
+  "rank": 512,
+  "ru": "медведь",
+  "ruStress": "медве́дь",
+  "pos": "noun",
+  "gloss": "bear",
+  "en": [
+   "bear"
+  ]
+ },
+ {
+  "rank": 513,
+  "ru": "лев",
+  "ruStress": "лев",
+  "pos": "noun",
+  "gloss": "lion",
+  "en": [
+   "lion"
+  ]
+ },
+ {
+  "rank": 514,
+  "ru": "заяц",
+  "ruStress": "за́яц",
+  "pos": "noun",
+  "gloss": "hare, rabbit",
+  "en": [
+   "rabbit",
+   "hare"
+  ]
+ },
+ {
+  "rank": 515,
+  "ru": "мышь",
+  "ruStress": "мышь",
+  "pos": "noun",
+  "gloss": "mouse",
+  "en": [
+   "mouse"
+  ]
+ },
+ {
+  "rank": 516,
+  "ru": "змея",
+  "ruStress": "змея́",
+  "pos": "noun",
+  "gloss": "snake",
+  "en": [
+   "snake"
+  ]
+ },
+ {
+  "rank": 517,
+  "ru": "хлеб",
+  "ruStress": "хлеб",
+  "pos": "noun",
+  "gloss": "bread",
+  "en": [
+   "bread"
+  ]
+ },
+ {
+  "rank": 518,
+  "ru": "мясо",
+  "ruStress": "мя́со",
+  "pos": "noun",
+  "gloss": "meat",
+  "en": [
+   "meat"
+  ]
+ },
+ {
+  "rank": 519,
+  "ru": "молоко",
+  "ruStress": "молоко́",
+  "pos": "noun",
+  "gloss": "milk",
+  "en": [
+   "milk"
+  ]
+ },
+ {
+  "rank": 520,
+  "ru": "сыр",
+  "ruStress": "сыр",
+  "pos": "noun",
+  "gloss": "cheese",
+  "en": [
+   "cheese"
+  ]
+ },
+ {
+  "rank": 521,
+  "ru": "масло",
+  "ruStress": "ма́сло",
+  "pos": "noun",
+  "gloss": "butter, oil",
+  "en": [
+   "butter",
+   "oil"
+  ]
+ },
+ {
+  "rank": 522,
+  "ru": "яйцо",
+  "ruStress": "яйцо́",
+  "pos": "noun",
+  "gloss": "egg",
+  "en": [
+   "egg"
+  ]
+ },
+ {
+  "rank": 523,
+  "ru": "соль",
+  "ruStress": "соль",
+  "pos": "noun",
+  "gloss": "salt",
+  "en": [
+   "salt"
+  ]
+ },
+ {
+  "rank": 524,
+  "ru": "сахар",
+  "ruStress": "са́хар",
+  "pos": "noun",
+  "gloss": "sugar",
+  "en": [
+   "sugar"
+  ]
+ },
+ {
+  "rank": 525,
+  "ru": "чай",
+  "ruStress": "чай",
+  "pos": "noun",
+  "gloss": "tea",
+  "en": [
+   "tea"
+  ]
+ },
+ {
+  "rank": 526,
+  "ru": "кофе",
+  "ruStress": "ко́фе",
+  "pos": "noun",
+  "gloss": "coffee",
+  "en": [
+   "coffee"
+  ]
+ },
+ {
+  "rank": 527,
+  "ru": "вино",
+  "ruStress": "вино́",
+  "pos": "noun",
+  "gloss": "wine",
+  "en": [
+   "wine"
+  ]
+ },
+ {
+  "rank": 528,
+  "ru": "пиво",
+  "ruStress": "пи́во",
+  "pos": "noun",
+  "gloss": "beer",
+  "en": [
+   "beer"
+  ]
+ },
+ {
+  "rank": 529,
+  "ru": "суп",
+  "ruStress": "суп",
+  "pos": "noun",
+  "gloss": "soup",
+  "en": [
+   "soup"
+  ]
+ },
+ {
+  "rank": 530,
+  "ru": "яблоко",
+  "ruStress": "я́блоко",
+  "pos": "noun",
+  "gloss": "apple",
+  "en": [
+   "apple"
+  ]
+ },
+ {
+  "rank": 531,
+  "ru": "еда",
+  "ruStress": "еда́",
+  "pos": "noun",
+  "gloss": "food, meal",
+  "en": [
+   "food",
+   "meal"
+  ]
+ },
+ {
+  "rank": 532,
+  "ru": "завтрак",
+  "ruStress": "за́втрак",
+  "pos": "noun",
+  "gloss": "breakfast",
+  "en": [
+   "breakfast"
+  ]
+ },
+ {
+  "rank": 533,
+  "ru": "обед",
+  "ruStress": "обе́д",
+  "pos": "noun",
+  "gloss": "lunch, dinner",
+  "en": [
+   "lunch",
+   "dinner"
+  ]
+ },
+ {
+  "rank": 534,
+  "ru": "ужин",
+  "ruStress": "у́жин",
+  "pos": "noun",
+  "gloss": "supper",
+  "en": [
+   "supper"
+  ]
+ },
+ {
+  "rank": 535,
+  "ru": "кухня",
+  "ruStress": "ку́хня",
+  "pos": "noun",
+  "gloss": "kitchen",
+  "en": [
+   "kitchen"
+  ]
+ },
+ {
+  "rank": 536,
+  "ru": "стена",
+  "ruStress": "стена́",
+  "pos": "noun",
+  "gloss": "wall",
+  "en": [
+   "wall"
+  ]
+ },
+ {
+  "rank": 537,
+  "ru": "пол",
+  "ruStress": "пол",
+  "pos": "noun",
+  "gloss": "floor",
+  "en": [
+   "floor"
+  ]
+ },
+ {
+  "rank": 538,
+  "ru": "потолок",
+  "ruStress": "потоло́к",
+  "pos": "noun",
+  "gloss": "ceiling",
+  "en": [
+   "ceiling"
+  ]
+ },
+ {
+  "rank": 539,
+  "ru": "крыша",
+  "ruStress": "кры́ша",
+  "pos": "noun",
+  "gloss": "roof",
+  "en": [
+   "roof"
+  ]
+ },
+ {
+  "rank": 540,
+  "ru": "лестница",
+  "ruStress": "ле́стница",
+  "pos": "noun",
+  "gloss": "stairs, ladder",
+  "en": [
+   "stairs",
+   "ladder"
+  ]
+ },
+ {
+  "rank": 541,
+  "ru": "стул",
+  "ruStress": "стул",
+  "pos": "noun",
+  "gloss": "chair",
+  "en": [
+   "chair"
+  ]
+ },
+ {
+  "rank": 542,
+  "ru": "кровать",
+  "ruStress": "крова́ть",
+  "pos": "noun",
+  "gloss": "bed",
+  "en": [
+   "bed"
+  ]
+ },
+ {
+  "rank": 543,
+  "ru": "шкаф",
+  "ruStress": "шкаф",
+  "pos": "noun",
+  "gloss": "closet, cabinet",
+  "en": [
+   "closet",
+   "cabinet"
+  ]
+ },
+ {
+  "rank": 544,
+  "ru": "зеркало",
+  "ruStress": "зе́ркало",
+  "pos": "noun",
+  "gloss": "mirror",
+  "en": [
+   "mirror"
+  ]
+ },
+ {
+  "rank": 545,
+  "ru": "лампа",
+  "ruStress": "ла́мпа",
+  "pos": "noun",
+  "gloss": "lamp",
+  "en": [
+   "lamp"
+  ]
+ },
+ {
+  "rank": 546,
+  "ru": "часы",
+  "ruStress": "часы́",
+  "pos": "noun",
+  "gloss": "clock, watch",
+  "en": [
+   "clock"
+  ]
+ },
+ {
+  "rank": 547,
+  "ru": "ключ",
+  "ruStress": "ключ",
+  "pos": "noun",
+  "gloss": "key",
+  "en": [
+   "key"
+  ]
+ },
+ {
+  "rank": 548,
+  "ru": "замок",
+  "ruStress": "замо́к",
+  "pos": "noun",
+  "gloss": "lock",
+  "en": [
+   "lock"
+  ]
+ },
+ {
+  "rank": 549,
+  "ru": "стекло",
+  "ruStress": "стекло́",
+  "pos": "noun",
+  "gloss": "glass",
+  "en": [
+   "glass"
+  ]
+ },
+ {
+  "rank": 550,
+  "ru": "чашка",
+  "ruStress": "ча́шка",
+  "pos": "noun",
+  "gloss": "cup",
+  "en": [
+   "cup"
+  ]
+ },
+ {
+  "rank": 551,
+  "ru": "тарелка",
+  "ruStress": "таре́лка",
+  "pos": "noun",
+  "gloss": "plate",
+  "en": [
+   "plate"
+  ]
+ },
+ {
+  "rank": 552,
+  "ru": "ложка",
+  "ruStress": "ло́жка",
+  "pos": "noun",
+  "gloss": "spoon",
+  "en": [
+   "spoon"
+  ]
+ },
+ {
+  "rank": 553,
+  "ru": "вилка",
+  "ruStress": "ви́лка",
+  "pos": "noun",
+  "gloss": "fork",
+  "en": [
+   "fork"
+  ]
+ },
+ {
+  "rank": 554,
+  "ru": "нож",
+  "ruStress": "нож",
+  "pos": "noun",
+  "gloss": "knife",
+  "en": [
+   "knife"
+  ]
+ },
+ {
+  "rank": 555,
+  "ru": "бутылка",
+  "ruStress": "буты́лка",
+  "pos": "noun",
+  "gloss": "bottle",
+  "en": [
+   "bottle"
+  ]
+ },
+ {
+  "rank": 556,
+  "ru": "сумка",
+  "ruStress": "су́мка",
+  "pos": "noun",
+  "gloss": "bag",
+  "en": [
+   "bag"
+  ]
+ },
+ {
+  "rank": 557,
+  "ru": "карман",
+  "ruStress": "карма́н",
+  "pos": "noun",
+  "gloss": "pocket",
+  "en": [
+   "pocket"
+  ]
+ },
+ {
+  "rank": 558,
+  "ru": "коробка",
+  "ruStress": "коро́бка",
+  "pos": "noun",
+  "gloss": "box",
+  "en": [
+   "box"
+  ]
+ },
+ {
+  "rank": 559,
+  "ru": "деньги",
+  "ruStress": "де́ньги",
+  "pos": "noun",
+  "gloss": "money",
+  "en": [
+   "money"
+  ]
+ },
+ {
+  "rank": 560,
+  "ru": "золото",
+  "ruStress": "зо́лото",
+  "pos": "noun",
+  "gloss": "gold (metal)",
+  "en": []
+ },
+ {
+  "rank": 561,
+  "ru": "серебро",
+  "ruStress": "серебро́",
+  "pos": "noun",
+  "gloss": "silver",
+  "en": [
+   "silver"
+  ]
+ },
+ {
+  "rank": 562,
+  "ru": "железо",
+  "ruStress": "желе́зо",
+  "pos": "noun",
+  "gloss": "iron",
+  "en": [
+   "iron"
+  ]
+ },
+ {
+  "rank": 563,
+  "ru": "бумага",
+  "ruStress": "бума́га",
+  "pos": "noun",
+  "gloss": "paper",
+  "en": [
+   "paper"
+  ]
+ },
+ {
+  "rank": 564,
+  "ru": "письмо",
+  "ruStress": "письмо́",
+  "pos": "noun",
+  "gloss": "letter",
+  "en": [
+   "letter"
+  ]
+ },
+ {
+  "rank": 565,
+  "ru": "газета",
+  "ruStress": "газе́та",
+  "pos": "noun",
+  "gloss": "newspaper",
+  "en": [
+   "newspaper"
+  ]
+ },
+ {
+  "rank": 566,
+  "ru": "картина",
+  "ruStress": "карти́на",
+  "pos": "noun",
+  "gloss": "picture, painting",
+  "en": [
+   "picture",
+   "painting"
+  ]
+ },
+ {
+  "rank": 567,
+  "ru": "фотография",
+  "ruStress": "фотогра́фия",
+  "pos": "noun",
+  "gloss": "photograph",
+  "en": [
+   "photograph",
+   "photo"
+  ]
+ },
+ {
+  "rank": 568,
+  "ru": "телефон",
+  "ruStress": "телефо́н",
+  "pos": "noun",
+  "gloss": "phone",
+  "en": [
+   "phone",
+   "telephone"
+  ]
+ },
+ {
+  "rank": 569,
+  "ru": "компьютер",
+  "ruStress": "компью́тер",
+  "pos": "noun",
+  "gloss": "computer",
+  "en": [
+   "computer"
+  ]
+ },
+ {
+  "rank": 570,
+  "ru": "поезд",
+  "ruStress": "по́езд",
+  "pos": "noun",
+  "gloss": "train",
+  "en": [
+   "train"
+  ]
+ },
+ {
+  "rank": 571,
+  "ru": "самолёт",
+  "ruStress": "самолёт",
+  "pos": "noun",
+  "gloss": "airplane",
+  "en": [
+   "airplane",
+   "plane"
+  ]
+ },
+ {
+  "rank": 572,
+  "ru": "корабль",
+  "ruStress": "кора́бль",
+  "pos": "noun",
+  "gloss": "ship",
+  "en": [
+   "ship"
+  ]
+ },
+ {
+  "rank": 573,
+  "ru": "лодка",
+  "ruStress": "ло́дка",
+  "pos": "noun",
+  "gloss": "boat",
+  "en": [
+   "boat"
+  ]
+ },
+ {
+  "rank": 574,
+  "ru": "улица",
+  "ruStress": "у́лица",
+  "pos": "noun",
+  "gloss": "street",
+  "en": [
+   "street"
+  ]
+ },
+ {
+  "rank": 575,
+  "ru": "площадь",
+  "ruStress": "пло́щадь",
+  "pos": "noun",
+  "gloss": "square (plaza)",
+  "en": [
+   "square"
+  ]
+ },
+ {
+  "rank": 576,
+  "ru": "мост",
+  "ruStress": "мост",
+  "pos": "noun",
+  "gloss": "bridge",
+  "en": [
+   "bridge"
+  ]
+ },
+ {
+  "rank": 577,
+  "ru": "магазин",
+  "ruStress": "магази́н",
+  "pos": "noun",
+  "gloss": "shop, store",
+  "en": [
+   "shop",
+   "store"
+  ]
+ },
+ {
+  "rank": 578,
+  "ru": "рынок",
+  "ruStress": "ры́нок",
+  "pos": "noun",
+  "gloss": "market",
+  "en": [
+   "market"
+  ]
+ },
+ {
+  "rank": 579,
+  "ru": "школа",
+  "ruStress": "шко́ла",
+  "pos": "noun",
+  "gloss": "school",
+  "en": [
+   "school"
+  ]
+ },
+ {
+  "rank": 580,
+  "ru": "больница",
+  "ruStress": "больни́ца",
+  "pos": "noun",
+  "gloss": "hospital",
+  "en": [
+   "hospital"
+  ]
+ },
+ {
+  "rank": 581,
+  "ru": "церковь",
+  "ruStress": "це́рковь",
+  "pos": "noun",
+  "gloss": "church",
+  "en": [
+   "church"
+  ]
+ },
+ {
+  "rank": 582,
+  "ru": "замок",
+  "ruStress": "за́мок",
+  "pos": "noun",
+  "gloss": "castle",
+  "en": [
+   "castle"
+  ]
+ },
+ {
+  "rank": 583,
+  "ru": "дворец",
+  "ruStress": "дворе́ц",
+  "pos": "noun",
+  "gloss": "palace",
+  "en": [
+   "palace"
+  ]
+ },
+ {
+  "rank": 584,
+  "ru": "гостиница",
+  "ruStress": "гости́ница",
+  "pos": "noun",
+  "gloss": "hotel",
+  "en": [
+   "hotel"
+  ]
+ },
+ {
+  "rank": 585,
+  "ru": "ресторан",
+  "ruStress": "рестора́н",
+  "pos": "noun",
+  "gloss": "restaurant",
+  "en": [
+   "restaurant"
+  ]
+ },
+ {
+  "rank": 586,
+  "ru": "библиотека",
+  "ruStress": "библиоте́ка",
+  "pos": "noun",
+  "gloss": "library",
+  "en": [
+   "library"
+  ]
+ },
+ {
+  "rank": 587,
+  "ru": "театр",
+  "ruStress": "теа́тр",
+  "pos": "noun",
+  "gloss": "theater",
+  "en": [
+   "theater",
+   "theatre"
+  ]
+ },
+ {
+  "rank": 588,
+  "ru": "музей",
+  "ruStress": "музе́й",
+  "pos": "noun",
+  "gloss": "museum",
+  "en": [
+   "museum"
+  ]
+ },
+ {
+  "rank": 589,
+  "ru": "тюрьма",
+  "ruStress": "тюрьма́",
+  "pos": "noun",
+  "gloss": "prison",
+  "en": [
+   "prison",
+   "jail"
+  ]
+ },
+ {
+  "rank": 590,
+  "ru": "деревня",
+  "ruStress": "дере́вня",
+  "pos": "noun",
+  "gloss": "village",
+  "en": [
+   "village"
+  ]
+ },
+ {
+  "rank": 591,
+  "ru": "квартира",
+  "ruStress": "кварти́ра",
+  "pos": "noun",
+  "gloss": "apartment",
+  "en": [
+   "apartment",
+   "flat"
+  ]
+ },
+ {
+  "rank": 592,
+  "ru": "угол",
+  "ruStress": "у́гол",
+  "pos": "noun",
+  "gloss": "corner",
+  "en": [
+   "corner"
+  ]
+ },
+ {
+  "rank": 593,
+  "ru": "одежда",
+  "ruStress": "оде́жда",
+  "pos": "noun",
+  "gloss": "clothes, clothing",
+  "en": [
+   "clothes",
+   "clothing"
+  ]
+ },
+ {
+  "rank": 594,
+  "ru": "рубашка",
+  "ruStress": "руба́шка",
+  "pos": "noun",
+  "gloss": "shirt",
+  "en": [
+   "shirt"
+  ]
+ },
+ {
+  "rank": 595,
+  "ru": "платье",
+  "ruStress": "пла́тье",
+  "pos": "noun",
+  "gloss": "dress",
+  "en": [
+   "dress"
+  ]
+ },
+ {
+  "rank": 596,
+  "ru": "пальто",
+  "ruStress": "пальто́",
+  "pos": "noun",
+  "gloss": "coat",
+  "en": [
+   "coat"
+  ]
+ },
+ {
+  "rank": 597,
+  "ru": "шляпа",
+  "ruStress": "шля́па",
+  "pos": "noun",
+  "gloss": "hat",
+  "en": [
+   "hat"
+  ]
+ },
+ {
+  "rank": 598,
+  "ru": "обувь",
+  "ruStress": "о́бувь",
+  "pos": "noun",
+  "gloss": "shoes",
+  "en": [
+   "shoe",
+   "shoes"
+  ]
+ },
+ {
+  "rank": 599,
+  "ru": "кольцо",
+  "ruStress": "кольцо́",
+  "pos": "noun",
+  "gloss": "ring",
+  "en": []
+ },
+ {
+  "rank": 600,
+  "ru": "очки",
+  "ruStress": "очки́",
+  "pos": "noun",
+  "gloss": "glasses (eyewear)",
+  "en": []
+ },
+ {
+  "rank": 601,
+  "ru": "ручка",
+  "ruStress": "ру́чка",
+  "pos": "noun",
+  "gloss": "pen",
+  "en": [
+   "pen"
+  ]
+ },
+ {
+  "rank": 602,
+  "ru": "карандаш",
+  "ruStress": "каранда́ш",
+  "pos": "noun",
+  "gloss": "pencil",
+  "en": [
+   "pencil"
+  ]
+ },
+ {
+  "rank": 603,
+  "ru": "зонт",
+  "ruStress": "зонт",
+  "pos": "noun",
+  "gloss": "umbrella",
+  "en": [
+   "umbrella"
+  ]
+ },
+ {
+  "rank": 604,
+  "ru": "ухо",
+  "ruStress": "у́хо",
+  "pos": "noun",
+  "gloss": "ear",
+  "en": [
+   "ear"
+  ]
+ },
+ {
+  "rank": 605,
+  "ru": "нос",
+  "ruStress": "нос",
+  "pos": "noun",
+  "gloss": "nose",
+  "en": [
+   "nose"
+  ]
+ },
+ {
+  "rank": 606,
+  "ru": "рот",
+  "ruStress": "рот",
+  "pos": "noun",
+  "gloss": "mouth",
+  "en": [
+   "mouth"
+  ]
+ },
+ {
+  "rank": 607,
+  "ru": "зуб",
+  "ruStress": "зуб",
+  "pos": "noun",
+  "gloss": "tooth",
+  "en": [
+   "tooth"
+  ]
+ },
+ {
+  "rank": 608,
+  "ru": "язык",
+  "ruStress": "язы́к",
+  "pos": "noun",
+  "gloss": "language, tongue",
+  "en": [
+   "language",
+   "tongue"
+  ]
+ },
+ {
+  "rank": 609,
+  "ru": "шея",
+  "ruStress": "ше́я",
+  "pos": "noun",
+  "gloss": "neck",
+  "en": [
+   "neck"
+  ]
+ },
+ {
+  "rank": 610,
+  "ru": "плечо",
+  "ruStress": "плечо́",
+  "pos": "noun",
+  "gloss": "shoulder",
+  "en": [
+   "shoulder"
+  ]
+ },
+ {
+  "rank": 611,
+  "ru": "спина",
+  "ruStress": "спина́",
+  "pos": "noun",
+  "gloss": "back (anatomy)",
+  "en": []
+ },
+ {
+  "rank": 612,
+  "ru": "грудь",
+  "ruStress": "грудь",
+  "pos": "noun",
+  "gloss": "chest, breast",
+  "en": [
+   "chest"
+  ]
+ },
+ {
+  "rank": 613,
+  "ru": "живот",
+  "ruStress": "живо́т",
+  "pos": "noun",
+  "gloss": "stomach, belly",
+  "en": [
+   "stomach",
+   "belly"
+  ]
+ },
+ {
+  "rank": 614,
+  "ru": "палец",
+  "ruStress": "па́лец",
+  "pos": "noun",
+  "gloss": "finger, toe",
+  "en": [
+   "finger"
+  ]
+ },
+ {
+  "rank": 615,
+  "ru": "волос",
+  "ruStress": "во́лос",
+  "pos": "noun",
+  "gloss": "hair",
+  "en": [
+   "hair"
+  ]
+ },
+ {
+  "rank": 616,
+  "ru": "кожа",
+  "ruStress": "ко́жа",
+  "pos": "noun",
+  "gloss": "skin",
+  "en": [
+   "skin"
+  ]
+ },
+ {
+  "rank": 617,
+  "ru": "кровь",
+  "ruStress": "кровь",
+  "pos": "noun",
+  "gloss": "blood",
+  "en": [
+   "blood"
+  ]
+ },
+ {
+  "rank": 618,
+  "ru": "кость",
+  "ruStress": "кость",
+  "pos": "noun",
+  "gloss": "bone",
+  "en": [
+   "bone"
+  ]
+ },
+ {
+  "rank": 619,
+  "ru": "слеза",
+  "ruStress": "слеза́",
+  "pos": "noun",
+  "gloss": "tear",
+  "en": [
+   "tear"
+  ]
+ },
+ {
+  "rank": 620,
+  "ru": "улыбка",
+  "ruStress": "улы́бка",
+  "pos": "noun",
+  "gloss": "smile",
+  "en": []
+ },
+ {
+  "rank": 621,
+  "ru": "сон",
+  "ruStress": "сон",
+  "pos": "noun",
+  "gloss": "dream, sleep",
+  "en": [
+   "dream"
+  ]
+ },
+ {
+  "rank": 622,
+  "ru": "ум",
+  "ruStress": "ум",
+  "pos": "noun",
+  "gloss": "mind, intellect",
+  "en": [
+   "mind"
+  ]
+ },
+ {
+  "rank": 623,
+  "ru": "память",
+  "ruStress": "па́мять",
+  "pos": "noun",
+  "gloss": "memory",
+  "en": [
+   "memory"
+  ]
+ },
+ {
+  "rank": 624,
+  "ru": "идея",
+  "ruStress": "иде́я",
+  "pos": "noun",
+  "gloss": "idea",
+  "en": [
+   "idea"
+  ]
+ },
+ {
+  "rank": 625,
+  "ru": "план",
+  "ruStress": "план",
+  "pos": "noun",
+  "gloss": "plan",
+  "en": [
+   "plan"
+  ]
+ },
+ {
+  "rank": 626,
+  "ru": "цель",
+  "ruStress": "цель",
+  "pos": "noun",
+  "gloss": "goal, purpose",
+  "en": [
+   "goal",
+   "purpose"
+  ]
+ },
+ {
+  "rank": 627,
+  "ru": "причина",
+  "ruStress": "причи́на",
+  "pos": "noun",
+  "gloss": "reason, cause",
+  "en": [
+   "reason",
+   "cause"
+  ]
+ },
+ {
+  "rank": 628,
+  "ru": "результат",
+  "ruStress": "результа́т",
+  "pos": "noun",
+  "gloss": "result",
+  "en": [
+   "result"
+  ]
+ },
+ {
+  "rank": 629,
+  "ru": "проблема",
+  "ruStress": "пробле́ма",
+  "pos": "noun",
+  "gloss": "problem",
+  "en": [
+   "problem"
+  ]
+ },
+ {
+  "rank": 630,
+  "ru": "ошибка",
+  "ruStress": "оши́бка",
+  "pos": "noun",
+  "gloss": "mistake, error",
+  "en": [
+   "mistake",
+   "error"
+  ]
+ },
+ {
+  "rank": 631,
+  "ru": "успех",
+  "ruStress": "успе́х",
+  "pos": "noun",
+  "gloss": "success",
+  "en": [
+   "success"
+  ]
+ },
+ {
+  "rank": 632,
+  "ru": "неудача",
+  "ruStress": "неуда́ча",
+  "pos": "noun",
+  "gloss": "failure",
+  "en": [
+   "failure"
+  ]
+ },
+ {
+  "rank": 633,
+  "ru": "начало",
+  "ruStress": "нача́ло",
+  "pos": "noun",
+  "gloss": "beginning",
+  "en": [
+   "beginning"
+  ]
+ },
+ {
+  "rank": 634,
+  "ru": "середина",
+  "ruStress": "середи́на",
+  "pos": "noun",
+  "gloss": "middle",
+  "en": [
+   "middle"
+  ]
+ },
+ {
+  "rank": 635,
+  "ru": "право",
+  "ruStress": "пра́во",
+  "pos": "noun",
+  "gloss": "right (legal)",
+  "en": []
+ },
+ {
+  "rank": 636,
+  "ru": "закон",
+  "ruStress": "зако́н",
+  "pos": "noun",
+  "gloss": "law",
+  "en": [
+   "law"
+  ]
+ },
+ {
+  "rank": 637,
+  "ru": "правило",
+  "ruStress": "пра́вило",
+  "pos": "noun",
+  "gloss": "rule",
+  "en": [
+   "rule"
+  ]
+ },
+ {
+  "rank": 638,
+  "ru": "порядок",
+  "ruStress": "поря́док",
+  "pos": "noun",
+  "gloss": "order",
+  "en": [
+   "order"
+  ]
+ },
+ {
+  "rank": 639,
+  "ru": "власть",
+  "ruStress": "власть",
+  "pos": "noun",
+  "gloss": "power, authority",
+  "en": [
+   "authority"
+  ]
+ },
+ {
+  "rank": 640,
+  "ru": "государство",
+  "ruStress": "госуда́рство",
+  "pos": "noun",
+  "gloss": "state, nation",
+  "en": [
+   "state",
+   "nation"
+  ]
+ },
+ {
+  "rank": 641,
+  "ru": "правительство",
+  "ruStress": "прави́тельство",
+  "pos": "noun",
+  "gloss": "government",
+  "en": [
+   "government"
+  ]
+ },
+ {
+  "rank": 642,
+  "ru": "король",
+  "ruStress": "коро́ль",
+  "pos": "noun",
+  "gloss": "king",
+  "en": [
+   "king"
+  ]
+ },
+ {
+  "rank": 643,
+  "ru": "королева",
+  "ruStress": "короле́ва",
+  "pos": "noun",
+  "gloss": "queen",
+  "en": [
+   "queen"
+  ]
+ },
+ {
+  "rank": 644,
+  "ru": "принц",
+  "ruStress": "принц",
+  "pos": "noun",
+  "gloss": "prince",
+  "en": [
+   "prince"
+  ]
+ },
+ {
+  "rank": 645,
+  "ru": "война",
+  "ruStress": "война́",
+  "pos": "noun",
+  "gloss": "war",
+  "en": [
+   "war"
+  ]
+ },
+ {
+  "rank": 646,
+  "ru": "армия",
+  "ruStress": "а́рмия",
+  "pos": "noun",
+  "gloss": "army",
+  "en": [
+   "army"
+  ]
+ },
+ {
+  "rank": 647,
+  "ru": "солдат",
+  "ruStress": "солда́т",
+  "pos": "noun",
+  "gloss": "soldier",
+  "en": [
+   "soldier"
+  ]
+ },
+ {
+  "rank": 648,
+  "ru": "враг",
+  "ruStress": "враг",
+  "pos": "noun",
+  "gloss": "enemy",
+  "en": [
+   "enemy"
+  ]
+ },
+ {
+  "rank": 649,
+  "ru": "оружие",
+  "ruStress": "ору́жие",
+  "pos": "noun",
+  "gloss": "weapon",
+  "en": [
+   "weapon"
+  ]
+ },
+ {
+  "rank": 650,
+  "ru": "победа",
+  "ruStress": "побе́да",
+  "pos": "noun",
+  "gloss": "victory",
+  "en": [
+   "victory"
+  ]
+ },
+ {
+  "rank": 651,
+  "ru": "смерть",
+  "ruStress": "смерть",
+  "pos": "noun",
+  "gloss": "death",
+  "en": [
+   "death"
+  ]
+ },
+ {
+  "rank": 652,
+  "ru": "боль",
+  "ruStress": "боль",
+  "pos": "noun",
+  "gloss": "pain",
+  "en": [
+   "pain"
+  ]
+ },
+ {
+  "rank": 653,
+  "ru": "радость",
+  "ruStress": "ра́дость",
+  "pos": "noun",
+  "gloss": "joy",
+  "en": [
+   "joy"
+  ]
+ },
+ {
+  "rank": 654,
+  "ru": "счастье",
+  "ruStress": "сча́стье",
+  "pos": "noun",
+  "gloss": "happiness",
+  "en": [
+   "happiness"
+  ]
+ },
+ {
+  "rank": 655,
+  "ru": "горе",
+  "ruStress": "го́ре",
+  "pos": "noun",
+  "gloss": "grief, sorrow",
+  "en": [
+   "grief",
+   "sorrow"
+  ]
+ },
+ {
+  "rank": 656,
+  "ru": "страх",
+  "ruStress": "страх",
+  "pos": "noun",
+  "gloss": "fear",
+  "en": []
+ },
+ {
+  "rank": 657,
+  "ru": "гнев",
+  "ruStress": "гнев",
+  "pos": "noun",
+  "gloss": "anger",
+  "en": [
+   "anger"
+  ]
+ },
+ {
+  "rank": 658,
+  "ru": "надежда",
+  "ruStress": "наде́жда",
+  "pos": "noun",
+  "gloss": "hope",
+  "en": [
+   "hope"
+  ]
+ },
+ {
+  "rank": 659,
+  "ru": "вера",
+  "ruStress": "ве́ра",
+  "pos": "noun",
+  "gloss": "faith",
+  "en": [
+   "faith"
+  ]
+ },
+ {
+  "rank": 660,
+  "ru": "тайна",
+  "ruStress": "та́йна",
+  "pos": "noun",
+  "gloss": "secret, mystery",
+  "en": [
+   "secret",
+   "mystery"
+  ]
+ },
+ {
+  "rank": 661,
+  "ru": "чудо",
+  "ruStress": "чу́до",
+  "pos": "noun",
+  "gloss": "miracle, wonder",
+  "en": [
+   "miracle",
+   "wonder"
+  ]
+ },
+ {
+  "rank": 662,
+  "ru": "история",
+  "ruStress": "исто́рия",
+  "pos": "noun",
+  "gloss": "story, history",
+  "en": [
+   "story",
+   "history"
+  ]
+ },
+ {
+  "rank": 663,
+  "ru": "сказка",
+  "ruStress": "ска́зка",
+  "pos": "noun",
+  "gloss": "fairy tale",
+  "en": [
+   "tale"
+  ]
+ },
+ {
+  "rank": 664,
+  "ru": "песня",
+  "ruStress": "пе́сня",
+  "pos": "noun",
+  "gloss": "song",
+  "en": [
+   "song"
+  ]
+ },
+ {
+  "rank": 665,
+  "ru": "музыка",
+  "ruStress": "му́зыка",
+  "pos": "noun",
+  "gloss": "music",
+  "en": [
+   "music"
+  ]
+ },
+ {
+  "rank": 666,
+  "ru": "искусство",
+  "ruStress": "иску́сство",
+  "pos": "noun",
+  "gloss": "art",
+  "en": [
+   "art"
+  ]
+ },
+ {
+  "rank": 667,
+  "ru": "наука",
+  "ruStress": "нау́ка",
+  "pos": "noun",
+  "gloss": "science",
+  "en": [
+   "science"
+  ]
+ },
+ {
+  "rank": 668,
+  "ru": "знание",
+  "ruStress": "зна́ние",
+  "pos": "noun",
+  "gloss": "knowledge",
+  "en": [
+   "knowledge"
+  ]
+ },
+ {
+  "rank": 669,
+  "ru": "опыт",
+  "ruStress": "о́пыт",
+  "pos": "noun",
+  "gloss": "experience",
+  "en": [
+   "experience"
+  ]
+ },
+ {
+  "rank": 670,
+  "ru": "урок",
+  "ruStress": "уро́к",
+  "pos": "noun",
+  "gloss": "lesson",
+  "en": [
+   "lesson"
+  ]
+ },
+ {
+  "rank": 671,
+  "ru": "ответ",
+  "ruStress": "отве́т",
+  "pos": "noun",
+  "gloss": "answer (noun)",
+  "en": []
+ },
+ {
+  "rank": 672,
+  "ru": "смысл",
+  "ruStress": "смысл",
+  "pos": "noun",
+  "gloss": "meaning, sense",
+  "en": [
+   "meaning",
+   "sense"
+  ]
+ },
+ {
+  "rank": 673,
+  "ru": "шутка",
+  "ruStress": "шу́тка",
+  "pos": "noun",
+  "gloss": "joke",
+  "en": [
+   "joke"
+  ]
+ },
+ {
+  "rank": 674,
+  "ru": "новость",
+  "ruStress": "но́вость",
+  "pos": "noun",
+  "gloss": "news",
+  "en": [
+   "news"
+  ]
+ },
+ {
+  "rank": 675,
+  "ru": "совет",
+  "ruStress": "сове́т",
+  "pos": "noun",
+  "gloss": "advice, council",
+  "en": [
+   "advice",
+   "council"
+  ]
+ },
+ {
+  "rank": 676,
+  "ru": "просьба",
+  "ruStress": "про́сьба",
+  "pos": "noun",
+  "gloss": "request",
+  "en": [
+   "request"
+  ]
+ },
+ {
+  "rank": 677,
+  "ru": "обещание",
+  "ruStress": "обеща́ние",
+  "pos": "noun",
+  "gloss": "promise",
+  "en": [
+   "promise"
+  ]
+ },
+ {
+  "rank": 678,
+  "ru": "опасность",
+  "ruStress": "опа́сность",
+  "pos": "noun",
+  "gloss": "danger",
+  "en": [
+   "danger"
+  ]
+ },
+ {
+  "rank": 679,
+  "ru": "помощь",
+  "ruStress": "по́мощь",
+  "pos": "noun",
+  "gloss": "help (noun)",
+  "en": []
+ },
+ {
+  "rank": 680,
+  "ru": "защита",
+  "ruStress": "защи́та",
+  "pos": "noun",
+  "gloss": "protection",
+  "en": [
+   "protection"
+  ]
+ },
+ {
+  "rank": 681,
+  "ru": "выбор",
+  "ruStress": "вы́бор",
+  "pos": "noun",
+  "gloss": "choice",
+  "en": [
+   "choice"
+  ]
+ },
+ {
+  "rank": 682,
+  "ru": "свобода",
+  "ruStress": "свобо́да",
+  "pos": "noun",
+  "gloss": "freedom",
+  "en": [
+   "freedom"
+  ]
+ },
+ {
+  "rank": 683,
+  "ru": "честь",
+  "ruStress": "честь",
+  "pos": "noun",
+  "gloss": "honor",
+  "en": [
+   "honor",
+   "honour"
+  ]
+ },
+ {
+  "rank": 684,
+  "ru": "слава",
+  "ruStress": "сла́ва",
+  "pos": "noun",
+  "gloss": "glory, fame",
+  "en": [
+   "glory",
+   "fame"
+  ]
+ },
+ {
+  "rank": 685,
+  "ru": "красота",
+  "ruStress": "красота́",
+  "pos": "noun",
+  "gloss": "beauty",
+  "en": [
+   "beauty"
+  ]
+ },
+ {
+  "rank": 686,
+  "ru": "судьба",
+  "ruStress": "судьба́",
+  "pos": "noun",
+  "gloss": "fate, destiny",
+  "en": [
+   "fate",
+   "destiny"
+  ]
+ },
+ {
+  "rank": 687,
+  "ru": "путь",
+  "ruStress": "путь",
+  "pos": "noun",
+  "gloss": "path, journey",
+  "en": [
+   "journey"
+  ]
+ },
+ {
+  "rank": 688,
+  "ru": "шаг",
+  "ruStress": "шаг",
+  "pos": "noun",
+  "gloss": "step",
+  "en": [
+   "step"
+  ]
+ },
+ {
+  "rank": 689,
+  "ru": "движение",
+  "ruStress": "движе́ние",
+  "pos": "noun",
+  "gloss": "movement, motion",
+  "en": [
+   "movement",
+   "motion"
+  ]
+ },
+ {
+  "rank": 690,
+  "ru": "встреча",
+  "ruStress": "встре́ча",
+  "pos": "noun",
+  "gloss": "meeting",
+  "en": [
+   "meeting"
+  ]
+ },
+ {
+  "rank": 691,
+  "ru": "подарок",
+  "ruStress": "пода́рок",
+  "pos": "noun",
+  "gloss": "gift, present",
+  "en": [
+   "gift",
+   "present"
+  ]
+ },
+ {
+  "rank": 692,
+  "ru": "праздник",
+  "ruStress": "пра́здник",
+  "pos": "noun",
+  "gloss": "holiday, celebration",
+  "en": [
+   "holiday"
+  ]
+ },
+ {
+  "rank": 693,
+  "ru": "гость",
+  "ruStress": "гость",
+  "pos": "noun",
+  "gloss": "guest",
+  "en": [
+   "guest"
+  ]
+ },
+ {
+  "rank": 694,
+  "ru": "хозяин",
+  "ruStress": "хозя́ин",
+  "pos": "noun",
+  "gloss": "host, owner, master",
+  "en": [
+   "host",
+   "owner",
+   "master"
+  ]
+ },
+ {
+  "rank": 695,
+  "ru": "сосед",
+  "ruStress": "сосе́д",
+  "pos": "noun",
+  "gloss": "neighbor",
+  "en": [
+   "neighbor",
+   "neighbour"
+  ]
+ },
+ {
+  "rank": 696,
+  "ru": "врач",
+  "ruStress": "врач",
+  "pos": "noun",
+  "gloss": "doctor",
+  "en": [
+   "doctor"
+  ]
+ },
+ {
+  "rank": 697,
+  "ru": "учитель",
+  "ruStress": "учи́тель",
+  "pos": "noun",
+  "gloss": "teacher",
+  "en": [
+   "teacher"
+  ]
+ },
+ {
+  "rank": 698,
+  "ru": "ученик",
+  "ruStress": "учени́к",
+  "pos": "noun",
+  "gloss": "student, pupil",
+  "en": [
+   "student",
+   "pupil"
+  ]
+ },
+ {
+  "rank": 699,
+  "ru": "судья",
+  "ruStress": "судья́",
+  "pos": "noun",
+  "gloss": "judge",
+  "en": [
+   "judge"
+  ]
+ },
+ {
+  "rank": 700,
+  "ru": "писатель",
+  "ruStress": "писа́тель",
+  "pos": "noun",
+  "gloss": "writer, author",
+  "en": [
+   "writer",
+   "author"
+  ]
+ },
+ {
+  "rank": 701,
+  "ru": "художник",
+  "ruStress": "худо́жник",
+  "pos": "noun",
+  "gloss": "artist, painter",
+  "en": [
+   "artist",
+   "painter"
+  ]
+ },
+ {
+  "rank": 702,
+  "ru": "герой",
+  "ruStress": "геро́й",
+  "pos": "noun",
+  "gloss": "hero",
+  "en": [
+   "hero"
+  ]
+ },
+ {
+  "rank": 703,
+  "ru": "слуга",
+  "ruStress": "слуга́",
+  "pos": "noun",
+  "gloss": "servant",
+  "en": [
+   "servant"
+  ]
+ },
+ {
+  "rank": 704,
+  "ru": "заметить",
+  "ruStress": "заме́тить",
+  "pos": "verb",
+  "gloss": "to notice",
+  "en": [
+   "notice"
+  ]
+ },
+ {
+  "rank": 705,
+  "ru": "обратиться",
+  "ruStress": "обрати́ться",
+  "pos": "verb",
+  "gloss": "to address, turn to",
+  "en": [
+   "address"
+  ]
+ },
+ {
+  "rank": 706,
+  "ru": "повернуться",
+  "ruStress": "поверну́ться",
+  "pos": "verb",
+  "gloss": "to turn around",
+  "en": [
+   "turn"
+  ]
+ },
+ {
+  "rank": 707,
+  "ru": "подходить",
+  "ruStress": "подходи́ть",
+  "pos": "verb",
+  "gloss": "to approach, suit",
+  "en": [
+   "approach"
+  ]
+ },
+ {
+  "rank": 708,
+  "ru": "уходить",
+  "ruStress": "уходи́ть",
+  "pos": "verb",
+  "gloss": "to go away, depart",
+  "en": [
+   "depart"
+  ]
+ },
+ {
+  "rank": 709,
+  "ru": "возвращаться",
+  "ruStress": "возвраща́ться",
+  "pos": "verb",
+  "gloss": "to be returning",
+  "en": []
+ },
+ {
+  "rank": 710,
+  "ru": "приносить",
+  "ruStress": "приноси́ть",
+  "pos": "verb",
+  "gloss": "to bring",
+  "en": [
+   "bring"
+  ]
+ },
+ {
+  "rank": 711,
+  "ru": "отдать",
+  "ruStress": "отда́ть",
+  "pos": "verb",
+  "gloss": "to give back, hand over",
+  "en": []
+ },
+ {
+  "rank": 712,
+  "ru": "передать",
+  "ruStress": "переда́ть",
+  "pos": "verb",
+  "gloss": "to pass on, hand",
+  "en": []
+ },
+ {
+  "rank": 713,
+  "ru": "собрать",
+  "ruStress": "собра́ть",
+  "pos": "verb",
+  "gloss": "to gather, collect",
+  "en": [
+   "gather",
+   "collect"
+  ]
+ },
+ {
+  "rank": 714,
+  "ru": "встретить",
+  "ruStress": "встре́тить",
+  "pos": "verb",
+  "gloss": "to meet",
+  "en": [
+   "meet"
+  ]
+ },
+ {
+  "rank": 715,
+  "ru": "узнать",
+  "ruStress": "узна́ть",
+  "pos": "verb",
+  "gloss": "to recognize, find out",
+  "en": [
+   "recognize"
+  ]
+ },
+ {
+  "rank": 716,
+  "ru": "представить",
+  "ruStress": "предста́вить",
+  "pos": "verb",
+  "gloss": "to imagine, introduce",
+  "en": [
+   "imagine",
+   "introduce"
+  ]
+ },
+ {
+  "rank": 717,
+  "ru": "обещать",
+  "ruStress": "обеща́ть",
+  "pos": "verb",
+  "gloss": "to promise",
+  "en": []
+ },
+ {
+  "rank": 718,
+  "ru": "предложить",
+  "ruStress": "предложи́ть",
+  "pos": "verb",
+  "gloss": "to offer, suggest",
+  "en": [
+   "offer",
+   "suggest"
+  ]
+ },
+ {
+  "rank": 719,
+  "ru": "согласиться",
+  "ruStress": "согласи́ться",
+  "pos": "verb",
+  "gloss": "to agree",
+  "en": [
+   "agree"
+  ]
+ },
+ {
+  "rank": 720,
+  "ru": "отказаться",
+  "ruStress": "отказа́ться",
+  "pos": "verb",
+  "gloss": "to refuse",
+  "en": [
+   "refuse"
+  ]
+ },
+ {
+  "rank": 721,
+  "ru": "разрешить",
+  "ruStress": "разреши́ть",
+  "pos": "verb",
+  "gloss": "to allow, permit",
+  "en": [
+   "allow",
+   "permit"
+  ]
+ },
+ {
+  "rank": 722,
+  "ru": "запретить",
+  "ruStress": "запрети́ть",
+  "pos": "verb",
+  "gloss": "to forbid",
+  "en": [
+   "forbid"
+  ]
+ },
+ {
+  "rank": 723,
+  "ru": "поздравить",
+  "ruStress": "поздра́вить",
+  "pos": "verb",
+  "gloss": "to congratulate",
+  "en": [
+   "congratulate"
+  ]
+ },
+ {
+  "rank": 724,
+  "ru": "простить",
+  "ruStress": "прости́ть",
+  "pos": "verb",
+  "gloss": "to forgive, pardon",
+  "en": [
+   "forgive",
+   "pardon"
+  ]
+ },
+ {
+  "rank": 725,
+  "ru": "извинить",
+  "ruStress": "извини́ть",
+  "pos": "verb",
+  "gloss": "to excuse",
+  "en": [
+   "excuse"
+  ]
+ },
+ {
+  "rank": 726,
+  "ru": "благодарить",
+  "ruStress": "благодари́ть",
+  "pos": "verb",
+  "gloss": "to thank",
+  "en": [
+   "thank"
+  ]
+ },
+ {
+  "rank": 727,
+  "ru": "ненавидеть",
+  "ruStress": "ненави́деть",
+  "pos": "verb",
+  "gloss": "to hate",
+  "en": [
+   "hate"
+  ]
+ },
+ {
+  "rank": 728,
+  "ru": "нравиться",
+  "ruStress": "нра́виться",
+  "pos": "verb",
+  "gloss": "to like, please",
+  "en": [
+   "like",
+   "please"
+  ]
+ },
+ {
+  "rank": 729,
+  "ru": "скучать",
+  "ruStress": "скуча́ть",
+  "pos": "verb",
+  "gloss": "to miss (someone), be bored",
+  "en": [
+   "miss"
+  ]
+ },
+ {
+  "rank": 730,
+  "ru": "радоваться",
+  "ruStress": "ра́доваться",
+  "pos": "verb",
+  "gloss": "to rejoice, be glad",
+  "en": [
+   "rejoice",
+   "glad"
+  ]
+ },
+ {
+  "rank": 731,
+  "ru": "удивиться",
+  "ruStress": "удиви́ться",
+  "pos": "verb",
+  "gloss": "to be surprised",
+  "en": [
+   "surprise"
+  ]
+ },
+ {
+  "rank": 732,
+  "ru": "испугаться",
+  "ruStress": "испуга́ться",
+  "pos": "verb",
+  "gloss": "to get scared",
+  "en": [
+   "scared"
+  ]
+ },
+ {
+  "rank": 733,
+  "ru": "успокоиться",
+  "ruStress": "успоко́иться",
+  "pos": "verb",
+  "gloss": "to calm down",
+  "en": []
+ },
+ {
+  "rank": 734,
+  "ru": "надеяться",
+  "ruStress": "наде́яться",
+  "pos": "verb",
+  "gloss": "to hope",
+  "en": []
+ },
+ {
+  "rank": 735,
+  "ru": "сомневаться",
+  "ruStress": "сомнева́ться",
+  "pos": "verb",
+  "gloss": "to doubt",
+  "en": [
+   "doubt"
+  ]
+ },
+ {
+  "rank": 736,
+  "ru": "мечтать",
+  "ruStress": "мечта́ть",
+  "pos": "verb",
+  "gloss": "to dream, daydream",
+  "en": []
+ },
+ {
+  "rank": 737,
+  "ru": "желать",
+  "ruStress": "жела́ть",
+  "pos": "verb",
+  "gloss": "to wish, desire",
+  "en": [
+   "wish",
+   "desire"
+  ]
+ },
+ {
+  "rank": 738,
+  "ru": "стараться",
+  "ruStress": "стара́ться",
+  "pos": "verb",
+  "gloss": "to strive, make effort",
+  "en": [
+   "strive"
+  ]
+ },
+ {
+  "rank": 739,
+  "ru": "смочь",
+  "ruStress": "смочь",
+  "pos": "verb",
+  "gloss": "to manage to",
+  "en": []
+ },
+ {
+  "rank": 740,
+  "ru": "успеть",
+  "ruStress": "успе́ть",
+  "pos": "verb",
+  "gloss": "to have time, succeed",
+  "en": [
+   "succeed"
+  ]
+ },
+ {
+  "rank": 741,
+  "ru": "поспешить",
+  "ruStress": "поспеши́ть",
+  "pos": "verb",
+  "gloss": "to hurry",
+  "en": [
+   "hurry"
+  ]
+ },
+ {
+  "rank": 742,
+  "ru": "отдохнуть",
+  "ruStress": "отдохну́ть",
+  "pos": "verb",
+  "gloss": "to rest",
+  "en": [
+   "rest"
+  ]
+ },
+ {
+  "rank": 743,
+  "ru": "проснуться",
+  "ruStress": "просну́ться",
+  "pos": "verb",
+  "gloss": "to wake up",
+  "en": [
+   "wake"
+  ]
+ },
+ {
+  "rank": 744,
+  "ru": "мыть",
+  "ruStress": "мыть",
+  "pos": "verb",
+  "gloss": "to wash",
+  "en": [
+   "wash"
+  ]
+ },
+ {
+  "rank": 745,
+  "ru": "одеться",
+  "ruStress": "оде́ться",
+  "pos": "verb",
+  "gloss": "to get dressed",
+  "en": []
+ },
+ {
+  "rank": 746,
+  "ru": "готовить",
+  "ruStress": "гото́вить",
+  "pos": "verb",
+  "gloss": "to cook, prepare",
+  "en": [
+   "cook",
+   "prepare"
+  ]
+ },
+ {
+  "rank": 747,
+  "ru": "резать",
+  "ruStress": "ре́зать",
+  "pos": "verb",
+  "gloss": "to cut",
+  "en": [
+   "cut"
+  ]
+ },
+ {
+  "rank": 748,
+  "ru": "шить",
+  "ruStress": "шить",
+  "pos": "verb",
+  "gloss": "to sew",
+  "en": [
+   "sew"
+  ]
+ },
+ {
+  "rank": 749,
+  "ru": "рисовать",
+  "ruStress": "рисова́ть",
+  "pos": "verb",
+  "gloss": "to draw",
+  "en": [
+   "draw"
+  ]
+ },
+ {
+  "rank": 750,
+  "ru": "считать",
+  "ruStress": "счита́ть",
+  "pos": "verb",
+  "gloss": "to count, consider",
+  "en": [
+   "count",
+   "consider"
+  ]
+ },
+ {
+  "rank": 751,
+  "ru": "измерить",
+  "ruStress": "изме́рить",
+  "pos": "verb",
+  "gloss": "to measure",
+  "en": [
+   "measure"
+  ]
+ },
+ {
+  "rank": 752,
+  "ru": "проверить",
+  "ruStress": "прове́рить",
+  "pos": "verb",
+  "gloss": "to check, verify",
+  "en": [
+   "check",
+   "verify"
+  ]
+ },
+ {
+  "rank": 753,
+  "ru": "использовать",
+  "ruStress": "испо́льзовать",
+  "pos": "verb",
+  "gloss": "to use",
+  "en": [
+   "use"
+  ]
+ },
+ {
+  "rank": 754,
+  "ru": "пользоваться",
+  "ruStress": "по́льзоваться",
+  "pos": "verb",
+  "gloss": "to make use of",
+  "en": []
+ },
+ {
+  "rank": 755,
+  "ru": "хранить",
+  "ruStress": "храни́ть",
+  "pos": "verb",
+  "gloss": "to store, preserve",
+  "en": [
+   "preserve"
+  ]
+ },
+ {
+  "rank": 756,
+  "ru": "защитить",
+  "ruStress": "защити́ть",
+  "pos": "verb",
+  "gloss": "to protect, defend",
+  "en": [
+   "protect",
+   "defend"
+  ]
+ },
+ {
+  "rank": 757,
+  "ru": "напасть",
+  "ruStress": "напа́сть",
+  "pos": "verb",
+  "gloss": "to attack",
+  "en": [
+   "attack"
+  ]
+ },
+ {
+  "rank": 758,
+  "ru": "бороться",
+  "ruStress": "боро́ться",
+  "pos": "verb",
+  "gloss": "to fight, struggle",
+  "en": [
+   "fight",
+   "struggle"
+  ]
+ },
+ {
+  "rank": 759,
+  "ru": "победить",
+  "ruStress": "победи́ть",
+  "pos": "verb",
+  "gloss": "to win, defeat",
+  "en": [
+   "win",
+   "defeat"
+  ]
+ },
+ {
+  "rank": 760,
+  "ru": "спрятать",
+  "ruStress": "спря́тать",
+  "pos": "verb",
+  "gloss": "to hide",
+  "en": [
+   "hide"
+  ]
+ },
+ {
+  "rank": 761,
+  "ru": "украсть",
+  "ruStress": "укра́сть",
+  "pos": "verb",
+  "gloss": "to steal",
+  "en": [
+   "steal"
+  ]
+ },
+ {
+  "rank": 762,
+  "ru": "ударить",
+  "ruStress": "уда́рить",
+  "pos": "verb",
+  "gloss": "to hit, strike",
+  "en": [
+   "hit",
+   "strike"
+  ]
+ },
+ {
+  "rank": 763,
+  "ru": "толкнуть",
+  "ruStress": "толкну́ть",
+  "pos": "verb",
+  "gloss": "to shove",
+  "en": [
+   "shove"
+  ]
+ },
+ {
+  "rank": 764,
+  "ru": "схватить",
+  "ruStress": "схвати́ть",
+  "pos": "verb",
+  "gloss": "to grab, seize",
+  "en": [
+   "grab",
+   "seize"
+  ]
+ },
+ {
+  "rank": 765,
+  "ru": "отпустить",
+  "ruStress": "отпусти́ть",
+  "pos": "verb",
+  "gloss": "to let go, release",
+  "en": [
+   "release"
+  ]
+ },
+ {
+  "rank": 766,
+  "ru": "связать",
+  "ruStress": "связа́ть",
+  "pos": "verb",
+  "gloss": "to tie, connect",
+  "en": [
+   "tie",
+   "connect"
+  ]
+ },
+ {
+  "rank": 767,
+  "ru": "покрыть",
+  "ruStress": "покры́ть",
+  "pos": "verb",
+  "gloss": "to cover",
+  "en": [
+   "cover"
+  ]
+ },
+ {
+  "rank": 768,
+  "ru": "зажечь",
+  "ruStress": "заже́чь",
+  "pos": "verb",
+  "gloss": "to light, kindle",
+  "en": [
+   "kindle"
+  ]
+ },
+ {
+  "rank": 769,
+  "ru": "гореть",
+  "ruStress": "горе́ть",
+  "pos": "verb",
+  "gloss": "to burn",
+  "en": [
+   "burn"
+  ]
+ },
+ {
+  "rank": 770,
+  "ru": "греть",
+  "ruStress": "греть",
+  "pos": "verb",
+  "gloss": "to warm, heat",
+  "en": [
+   "heat"
+  ]
+ },
+ {
+  "rank": 771,
+  "ru": "расти",
+  "ruStress": "расти́",
+  "pos": "verb",
+  "gloss": "to grow",
+  "en": [
+   "grow"
+  ]
+ },
+ {
+  "rank": 772,
+  "ru": "цвести",
+  "ruStress": "цвести́",
+  "pos": "verb",
+  "gloss": "to bloom",
+  "en": [
+   "bloom"
+  ]
+ },
+ {
+  "rank": 773,
+  "ru": "плавать",
+  "ruStress": "пла́вать",
+  "pos": "verb",
+  "gloss": "to swim, sail",
+  "en": [
+   "swim",
+   "sail"
+  ]
+ },
+ {
+  "rank": 774,
+  "ru": "прыгать",
+  "ruStress": "пры́гать",
+  "pos": "verb",
+  "gloss": "to jump, leap",
+  "en": [
+   "jump",
+   "leap"
+  ]
+ },
+ {
+  "rank": 775,
+  "ru": "лазить",
+  "ruStress": "ла́зить",
+  "pos": "verb",
+  "gloss": "to climb",
+  "en": [
+   "climb"
+  ]
+ },
+ {
+  "rank": 776,
+  "ru": "целовать",
+  "ruStress": "целова́ть",
+  "pos": "verb",
+  "gloss": "to kiss",
+  "en": [
+   "kiss"
+  ]
+ },
+ {
+  "rank": 777,
+  "ru": "обнять",
+  "ruStress": "обня́ть",
+  "pos": "verb",
+  "gloss": "to hug, embrace",
+  "en": [
+   "hug",
+   "embrace"
+  ]
+ },
+ {
+  "rank": 778,
+  "ru": "погладить",
+  "ruStress": "погла́дить",
+  "pos": "verb",
+  "gloss": "to stroke, pet",
+  "en": [
+   "stroke"
+  ]
+ },
+ {
+  "rank": 779,
+  "ru": "трогать",
+  "ruStress": "тро́гать",
+  "pos": "verb",
+  "gloss": "to touch",
+  "en": [
+   "touch"
+  ]
+ },
+ {
+  "rank": 780,
+  "ru": "шептать",
+  "ruStress": "шепта́ть",
+  "pos": "verb",
+  "gloss": "to whisper",
+  "en": [
+   "whisper"
+  ]
+ },
+ {
+  "rank": 781,
+  "ru": "крикнуть",
+  "ruStress": "кри́кнуть",
+  "pos": "verb",
+  "gloss": "to call out",
+  "en": []
+ },
+ {
+  "rank": 782,
+  "ru": "повторять",
+  "ruStress": "повторя́ть",
+  "pos": "verb",
+  "gloss": "to repeat",
+  "en": [
+   "repeat"
+  ]
+ },
+ {
+  "rank": 783,
+  "ru": "переводить",
+  "ruStress": "переводи́ть",
+  "pos": "verb",
+  "gloss": "to translate",
+  "en": [
+   "translate"
+  ]
+ },
+ {
+  "rank": 784,
+  "ru": "послать",
+  "ruStress": "посла́ть",
+  "pos": "verb",
+  "gloss": "to send",
+  "en": [
+   "send"
+  ]
+ },
+ {
+  "rank": 785,
+  "ru": "получать",
+  "ruStress": "получа́ть",
+  "pos": "verb",
+  "gloss": "to be receiving",
+  "en": []
+ },
+ {
+  "rank": 786,
+  "ru": "зарабатывать",
+  "ruStress": "зараба́тывать",
+  "pos": "verb",
+  "gloss": "to earn",
+  "en": [
+   "earn"
+  ]
+ },
+ {
+  "rank": 787,
+  "ru": "тратить",
+  "ruStress": "тра́тить",
+  "pos": "verb",
+  "gloss": "to spend",
+  "en": [
+   "spend"
+  ]
+ },
+ {
+  "rank": 788,
+  "ru": "делить",
+  "ruStress": "дели́ть",
+  "pos": "verb",
+  "gloss": "to share, divide",
+  "en": [
+   "share",
+   "divide"
+  ]
+ },
+ {
+  "rank": 789,
+  "ru": "добавить",
+  "ruStress": "доба́вить",
+  "pos": "verb",
+  "gloss": "to add",
+  "en": [
+   "add"
+  ]
+ },
+ {
+  "rank": 790,
+  "ru": "убрать",
+  "ruStress": "убра́ть",
+  "pos": "verb",
+  "gloss": "to remove, clean up",
+  "en": [
+   "remove"
+  ]
+ },
+ {
+  "rank": 791,
+  "ru": "ставить",
+  "ruStress": "ста́вить",
+  "pos": "verb",
+  "gloss": "to put upright, set",
+  "en": [
+   "set"
+  ]
+ },
+ {
+  "rank": 792,
+  "ru": "вешать",
+  "ruStress": "ве́шать",
+  "pos": "verb",
+  "gloss": "to hang",
+  "en": [
+   "hang"
+  ]
+ },
+ {
+  "rank": 793,
+  "ru": "светить",
+  "ruStress": "свети́ть",
+  "pos": "verb",
+  "gloss": "to shine",
+  "en": [
+   "shine"
+  ]
+ },
+ {
+  "rank": 794,
+  "ru": "звенеть",
+  "ruStress": "звене́ть",
+  "pos": "verb",
+  "gloss": "to jingle, chime",
+  "en": [
+   "chime"
+  ]
+ },
+ {
+  "rank": 795,
+  "ru": "стучать",
+  "ruStress": "стуча́ть",
+  "pos": "verb",
+  "gloss": "to knock",
+  "en": [
+   "knock"
+  ]
+ },
+ {
+  "rank": 796,
+  "ru": "касаться",
+  "ruStress": "каса́ться",
+  "pos": "verb",
+  "gloss": "to touch upon, concern",
+  "en": [
+   "concern"
+  ]
+ },
+ {
+  "rank": 797,
+  "ru": "зависеть",
+  "ruStress": "зави́сеть",
+  "pos": "verb",
+  "gloss": "to depend",
+  "en": [
+   "depend"
+  ]
+ },
+ {
+  "rank": 798,
+  "ru": "принадлежать",
+  "ruStress": "принадлежа́ть",
+  "pos": "verb",
+  "gloss": "to belong",
+  "en": [
+   "belong"
+  ]
+ },
+ {
+  "rank": 799,
+  "ru": "существовать",
+  "ruStress": "существова́ть",
+  "pos": "verb",
+  "gloss": "to exist",
+  "en": [
+   "exist"
+  ]
+ },
+ {
+  "rank": 800,
+  "ru": "происходить",
+  "ruStress": "происходи́ть",
+  "pos": "verb",
+  "gloss": "to happen, occur",
+  "en": [
+   "happen",
+   "occur"
+  ]
+ },
+ {
+  "rank": 801,
+  "ru": "случиться",
+  "ruStress": "случи́ться",
+  "pos": "verb",
+  "gloss": "to take place",
+  "en": []
+ },
+ {
+  "rank": 802,
+  "ru": "требовать",
+  "ruStress": "тре́бовать",
+  "pos": "verb",
+  "gloss": "to demand, require",
+  "en": [
+   "demand",
+   "require"
+  ]
+ },
+ {
+  "rank": 803,
+  "ru": "означать",
+  "ruStress": "означа́ть",
+  "pos": "verb",
+  "gloss": "to mean, signify",
+  "en": [
+   "signify"
+  ]
+ },
+ {
+  "rank": 804,
+  "ru": "ситуация",
+  "ruStress": "ситуа́ция",
+  "pos": "noun",
+  "gloss": "situation",
+  "en": [
+   "situation"
+  ]
+ },
+ {
+  "rank": 805,
+  "ru": "событие",
+  "ruStress": "собы́тие",
+  "pos": "noun",
+  "gloss": "event",
+  "en": [
+   "event"
+  ]
+ },
+ {
+  "rank": 806,
+  "ru": "момент",
+  "ruStress": "моме́нт",
+  "pos": "noun",
+  "gloss": "moment",
+  "en": [
+   "moment"
+  ]
+ },
+ {
+  "rank": 807,
+  "ru": "миг",
+  "ruStress": "миг",
+  "pos": "noun",
+  "gloss": "instant",
+  "en": [
+   "instant"
+  ]
+ },
+ {
+  "rank": 808,
+  "ru": "период",
+  "ruStress": "пери́од",
+  "pos": "noun",
+  "gloss": "period",
+  "en": [
+   "period"
+  ]
+ },
+ {
+  "rank": 809,
+  "ru": "прошлое",
+  "ruStress": "про́шлое",
+  "pos": "noun",
+  "gloss": "past",
+  "en": [
+   "past"
+  ]
+ },
+ {
+  "rank": 810,
+  "ru": "настоящее",
+  "ruStress": "настоя́щее",
+  "pos": "noun",
+  "gloss": "present (time)",
+  "en": []
+ },
+ {
+  "rank": 811,
+  "ru": "будущее",
+  "ruStress": "бу́дущее",
+  "pos": "noun",
+  "gloss": "future",
+  "en": [
+   "future"
+  ]
+ },
+ {
+  "rank": 812,
+  "ru": "тема",
+  "ruStress": "те́ма",
+  "pos": "noun",
+  "gloss": "topic, theme",
+  "en": [
+   "topic",
+   "theme"
+  ]
+ },
+ {
+  "rank": 813,
+  "ru": "истина",
+  "ruStress": "и́стина",
+  "pos": "noun",
+  "gloss": "truth, verity",
+  "en": []
+ },
+ {
+  "rank": 814,
+  "ru": "ложь",
+  "ruStress": "ложь",
+  "pos": "noun",
+  "gloss": "lie, falsehood",
+  "en": [
+   "falsehood"
+  ]
+ },
+ {
+  "rank": 815,
+  "ru": "практика",
+  "ruStress": "пра́ктика",
+  "pos": "noun",
+  "gloss": "practice",
+  "en": [
+   "practice"
+  ]
+ },
+ {
+  "rank": 816,
+  "ru": "способ",
+  "ruStress": "спо́соб",
+  "pos": "noun",
+  "gloss": "way, method",
+  "en": [
+   "method"
+  ]
+ },
+ {
+  "rank": 817,
+  "ru": "средство",
+  "ruStress": "сре́дство",
+  "pos": "noun",
+  "gloss": "means, tool",
+  "en": [
+   "tool"
+  ]
+ },
+ {
+  "rank": 818,
+  "ru": "качество",
+  "ruStress": "ка́чество",
+  "pos": "noun",
+  "gloss": "quality",
+  "en": [
+   "quality"
+  ]
+ },
+ {
+  "rank": 819,
+  "ru": "количество",
+  "ruStress": "коли́чество",
+  "pos": "noun",
+  "gloss": "quantity, amount",
+  "en": [
+   "quantity",
+   "amount"
+  ]
+ },
+ {
+  "rank": 820,
+  "ru": "уровень",
+  "ruStress": "у́ровень",
+  "pos": "noun",
+  "gloss": "level",
+  "en": [
+   "level"
+  ]
+ },
+ {
+  "rank": 821,
+  "ru": "степень",
+  "ruStress": "сте́пень",
+  "pos": "noun",
+  "gloss": "degree, extent",
+  "en": [
+   "degree",
+   "extent"
+  ]
+ },
+ {
+  "rank": 822,
+  "ru": "пример",
+  "ruStress": "приме́р",
+  "pos": "noun",
+  "gloss": "example",
+  "en": [
+   "example"
+  ]
+ },
+ {
+  "rank": 823,
+  "ru": "деталь",
+  "ruStress": "дета́ль",
+  "pos": "noun",
+  "gloss": "detail",
+  "en": [
+   "detail"
+  ]
+ },
+ {
+  "rank": 824,
+  "ru": "следствие",
+  "ruStress": "сле́дствие",
+  "pos": "noun",
+  "gloss": "consequence",
+  "en": [
+   "consequence"
+  ]
+ },
+ {
+  "rank": 825,
+  "ru": "доказательство",
+  "ruStress": "доказа́тельство",
+  "pos": "noun",
+  "gloss": "proof, evidence",
+  "en": [
+   "proof",
+   "evidence"
+  ]
+ },
+ {
+  "rank": 826,
+  "ru": "согласие",
+  "ruStress": "согла́сие",
+  "pos": "noun",
+  "gloss": "consent, agreement",
+  "en": [
+   "agreement"
+  ]
+ },
+ {
+  "rank": 827,
+  "ru": "спор",
+  "ruStress": "спор",
+  "pos": "noun",
+  "gloss": "argument, dispute",
+  "en": [
+   "argument",
+   "dispute"
+  ]
+ },
+ {
+  "rank": 828,
+  "ru": "договор",
+  "ruStress": "догово́р",
+  "pos": "noun",
+  "gloss": "contract, treaty",
+  "en": [
+   "contract",
+   "treaty"
+  ]
+ },
+ {
+  "rank": 829,
+  "ru": "цена",
+  "ruStress": "цена́",
+  "pos": "noun",
+  "gloss": "price",
+  "en": [
+   "price"
+  ]
+ },
+ {
+  "rank": 830,
+  "ru": "стоимость",
+  "ruStress": "сто́имость",
+  "pos": "noun",
+  "gloss": "cost, value",
+  "en": [
+   "cost",
+   "value"
+  ]
+ },
+ {
+  "rank": 831,
+  "ru": "долг",
+  "ruStress": "долг",
+  "pos": "noun",
+  "gloss": "debt, duty",
+  "en": [
+   "debt",
+   "duty"
+  ]
+ },
+ {
+  "rank": 832,
+  "ru": "польза",
+  "ruStress": "по́льза",
+  "pos": "noun",
+  "gloss": "benefit, use",
+  "en": [
+   "benefit"
+  ]
+ },
+ {
+  "rank": 833,
+  "ru": "вред",
+  "ruStress": "вред",
+  "pos": "noun",
+  "gloss": "harm, damage",
+  "en": [
+   "harm",
+   "damage"
+  ]
+ },
+ {
+  "rank": 834,
+  "ru": "трудность",
+  "ruStress": "тру́дность",
+  "pos": "noun",
+  "gloss": "difficulty",
+  "en": [
+   "difficulty"
+  ]
+ },
+ {
+  "rank": 835,
+  "ru": "возможность",
+  "ruStress": "возмо́жность",
+  "pos": "noun",
+  "gloss": "opportunity, possibility",
+  "en": [
+   "opportunity"
+  ]
+ },
+ {
+  "rank": 836,
+  "ru": "необходимость",
+  "ruStress": "необходи́мость",
+  "pos": "noun",
+  "gloss": "necessity",
+  "en": [
+   "necessity"
+  ]
+ },
+ {
+  "rank": 837,
+  "ru": "привычка",
+  "ruStress": "привы́чка",
+  "pos": "noun",
+  "gloss": "habit",
+  "en": [
+   "habit"
+  ]
+ },
+ {
+  "rank": 838,
+  "ru": "характер",
+  "ruStress": "хара́ктер",
+  "pos": "noun",
+  "gloss": "character",
+  "en": [
+   "character"
+  ]
+ },
+ {
+  "rank": 839,
+  "ru": "настроение",
+  "ruStress": "настрое́ние",
+  "pos": "noun",
+  "gloss": "mood",
+  "en": [
+   "mood"
+  ]
+ },
+ {
+  "rank": 840,
+  "ru": "состояние",
+  "ruStress": "состоя́ние",
+  "pos": "noun",
+  "gloss": "condition, state",
+  "en": [
+   "condition"
+  ]
+ },
+ {
+  "rank": 841,
+  "ru": "внимание",
+  "ruStress": "внима́ние",
+  "pos": "noun",
+  "gloss": "attention",
+  "en": [
+   "attention"
+  ]
+ },
+ {
+  "rank": 842,
+  "ru": "интерес",
+  "ruStress": "интере́с",
+  "pos": "noun",
+  "gloss": "interest",
+  "en": [
+   "interest"
+  ]
+ },
+ {
+  "rank": 843,
+  "ru": "желание",
+  "ruStress": "жела́ние",
+  "pos": "noun",
+  "gloss": "desire, wish",
+  "en": []
+ },
+ {
+  "rank": 844,
+  "ru": "удивление",
+  "ruStress": "удивле́ние",
+  "pos": "noun",
+  "gloss": "surprise (noun)",
+  "en": []
+ },
+ {
+  "rank": 845,
+  "ru": "терпение",
+  "ruStress": "терпе́ние",
+  "pos": "noun",
+  "gloss": "patience",
+  "en": [
+   "patience"
+  ]
+ },
+ {
+  "rank": 846,
+  "ru": "уважение",
+  "ruStress": "уваже́ние",
+  "pos": "noun",
+  "gloss": "respect",
+  "en": [
+   "respect"
+  ]
+ },
+ {
+  "rank": 847,
+  "ru": "доверие",
+  "ruStress": "дове́рие",
+  "pos": "noun",
+  "gloss": "trust",
+  "en": [
+   "trust"
+  ]
+ },
+ {
+  "rank": 848,
+  "ru": "дружба",
+  "ruStress": "дру́жба",
+  "pos": "noun",
+  "gloss": "friendship",
+  "en": [
+   "friendship"
+  ]
+ },
+ {
+  "rank": 849,
+  "ru": "брак",
+  "ruStress": "брак",
+  "pos": "noun",
+  "gloss": "marriage",
+  "en": [
+   "marriage"
+  ]
+ },
+ {
+  "rank": 850,
+  "ru": "свадьба",
+  "ruStress": "сва́дьба",
+  "pos": "noun",
+  "gloss": "wedding",
+  "en": [
+   "wedding"
+  ]
+ },
+ {
+  "rank": 851,
+  "ru": "рождение",
+  "ruStress": "рожде́ние",
+  "pos": "noun",
+  "gloss": "birth",
+  "en": [
+   "birth"
+  ]
+ },
+ {
+  "rank": 852,
+  "ru": "детство",
+  "ruStress": "де́тство",
+  "pos": "noun",
+  "gloss": "childhood",
+  "en": [
+   "childhood"
+  ]
+ },
+ {
+  "rank": 853,
+  "ru": "юность",
+  "ruStress": "ю́ность",
+  "pos": "noun",
+  "gloss": "youth",
+  "en": [
+   "youth"
+  ]
+ },
+ {
+  "rank": 854,
+  "ru": "старость",
+  "ruStress": "ста́рость",
+  "pos": "noun",
+  "gloss": "old age",
+  "en": []
+ },
+ {
+  "rank": 855,
+  "ru": "здоровье",
+  "ruStress": "здоро́вье",
+  "pos": "noun",
+  "gloss": "health",
+  "en": [
+   "health"
+  ]
+ },
+ {
+  "rank": 856,
+  "ru": "болезнь",
+  "ruStress": "боле́знь",
+  "pos": "noun",
+  "gloss": "illness, disease",
+  "en": [
+   "illness",
+   "disease"
+  ]
+ },
+ {
+  "rank": 857,
+  "ru": "лекарство",
+  "ruStress": "лека́рство",
+  "pos": "noun",
+  "gloss": "medicine",
+  "en": [
+   "medicine"
+  ]
+ },
+ {
+  "rank": 858,
+  "ru": "яд",
+  "ruStress": "яд",
+  "pos": "noun",
+  "gloss": "poison",
+  "en": [
+   "poison"
+  ]
+ },
+ {
+  "rank": 859,
+  "ru": "рана",
+  "ruStress": "ра́на",
+  "pos": "noun",
+  "gloss": "wound",
+  "en": [
+   "wound"
+  ]
+ },
+ {
+  "rank": 860,
+  "ru": "отдых",
+  "ruStress": "о́тдых",
+  "pos": "noun",
+  "gloss": "rest, vacation",
+  "en": [
+   "vacation"
+  ]
+ },
+ {
+  "rank": 861,
+  "ru": "игра",
+  "ruStress": "игра́",
+  "pos": "noun",
+  "gloss": "game",
+  "en": [
+   "game"
+  ]
+ },
+ {
+  "rank": 862,
+  "ru": "спорт",
+  "ruStress": "спорт",
+  "pos": "noun",
+  "gloss": "sport",
+  "en": [
+   "sport"
+  ]
+ },
+ {
+  "rank": 863,
+  "ru": "танец",
+  "ruStress": "та́нец",
+  "pos": "noun",
+  "gloss": "dance (noun)",
+  "en": []
+ },
+ {
+  "rank": 864,
+  "ru": "стих",
+  "ruStress": "стих",
+  "pos": "noun",
+  "gloss": "verse, poem",
+  "en": [
+   "poem",
+   "verse"
+  ]
+ },
+ {
+  "rank": 865,
+  "ru": "роман",
+  "ruStress": "рома́н",
+  "pos": "noun",
+  "gloss": "novel",
+  "en": [
+   "novel"
+  ]
+ },
+ {
+  "rank": 866,
+  "ru": "глава",
+  "ruStress": "глава́",
+  "pos": "noun",
+  "gloss": "chapter, head",
+  "en": [
+   "chapter"
+  ]
+ },
+ {
+  "rank": 867,
+  "ru": "страница",
+  "ruStress": "страни́ца",
+  "pos": "noun",
+  "gloss": "page",
+  "en": [
+   "page"
+  ]
+ },
+ {
+  "rank": 868,
+  "ru": "строка",
+  "ruStress": "строка́",
+  "pos": "noun",
+  "gloss": "line (of text)",
+  "en": [
+   "line"
+  ]
+ },
+ {
+  "rank": 869,
+  "ru": "фраза",
+  "ruStress": "фра́за",
+  "pos": "noun",
+  "gloss": "phrase, sentence",
+  "en": [
+   "phrase",
+   "sentence"
+  ]
+ },
+ {
+  "rank": 870,
+  "ru": "точка",
+  "ruStress": "то́чка",
+  "pos": "noun",
+  "gloss": "point, dot, period",
+  "en": [
+   "point",
+   "dot"
+  ]
+ },
+ {
+  "rank": 871,
+  "ru": "линия",
+  "ruStress": "ли́ния",
+  "pos": "noun",
+  "gloss": "line (geometric)",
+  "en": []
+ },
+ {
+  "rank": 872,
+  "ru": "круг",
+  "ruStress": "круг",
+  "pos": "noun",
+  "gloss": "circle",
+  "en": [
+   "circle"
+  ]
+ },
+ {
+  "rank": 873,
+  "ru": "край",
+  "ruStress": "край",
+  "pos": "noun",
+  "gloss": "edge, region",
+  "en": [
+   "edge"
+  ]
+ },
+ {
+  "rank": 874,
+  "ru": "центр",
+  "ruStress": "це́нтр",
+  "pos": "noun",
+  "gloss": "center",
+  "en": [
+   "center",
+   "centre"
+  ]
+ },
+ {
+  "rank": 875,
+  "ru": "поверхность",
+  "ruStress": "пове́рхность",
+  "pos": "noun",
+  "gloss": "surface",
+  "en": [
+   "surface"
+  ]
+ },
+ {
+  "rank": 876,
+  "ru": "дно",
+  "ruStress": "дно",
+  "pos": "noun",
+  "gloss": "bottom",
+  "en": [
+   "bottom"
+  ]
+ },
+ {
+  "rank": 877,
+  "ru": "верх",
+  "ruStress": "верх",
+  "pos": "noun",
+  "gloss": "top",
+  "en": [
+   "top"
+  ]
+ },
+ {
+  "rank": 878,
+  "ru": "дыра",
+  "ruStress": "дыра́",
+  "pos": "noun",
+  "gloss": "hole",
+  "en": [
+   "hole"
+  ]
+ },
+ {
+  "rank": 879,
+  "ru": "трещина",
+  "ruStress": "тре́щина",
+  "pos": "noun",
+  "gloss": "crack",
+  "en": [
+   "crack"
+  ]
+ },
+ {
+  "rank": 880,
+  "ru": "цепь",
+  "ruStress": "цепь",
+  "pos": "noun",
+  "gloss": "chain",
+  "en": [
+   "chain"
+  ]
+ },
+ {
+  "rank": 881,
+  "ru": "верёвка",
+  "ruStress": "верёвка",
+  "pos": "noun",
+  "gloss": "rope",
+  "en": [
+   "rope"
+  ]
+ },
+ {
+  "rank": 882,
+  "ru": "нить",
+  "ruStress": "нить",
+  "pos": "noun",
+  "gloss": "thread",
+  "en": [
+   "thread"
+  ]
+ },
+ {
+  "rank": 883,
+  "ru": "колесо",
+  "ruStress": "колесо́",
+  "pos": "noun",
+  "gloss": "wheel",
+  "en": [
+   "wheel"
+  ]
+ },
+ {
+  "rank": 884,
+  "ru": "крыло",
+  "ruStress": "крыло́",
+  "pos": "noun",
+  "gloss": "wing",
+  "en": [
+   "wing"
+  ]
+ },
+ {
+  "rank": 885,
+  "ru": "хвост",
+  "ruStress": "хвост",
+  "pos": "noun",
+  "gloss": "tail",
+  "en": [
+   "tail"
+  ]
+ },
+ {
+  "rank": 886,
+  "ru": "меч",
+  "ruStress": "меч",
+  "pos": "noun",
+  "gloss": "sword",
+  "en": [
+   "sword"
+  ]
+ },
+ {
+  "rank": 887,
+  "ru": "щит",
+  "ruStress": "щит",
+  "pos": "noun",
+  "gloss": "shield",
+  "en": [
+   "shield"
+  ]
+ },
+ {
+  "rank": 888,
+  "ru": "стрела",
+  "ruStress": "стрела́",
+  "pos": "noun",
+  "gloss": "arrow",
+  "en": [
+   "arrow"
+  ]
+ },
+ {
+  "rank": 889,
+  "ru": "пуля",
+  "ruStress": "пу́ля",
+  "pos": "noun",
+  "gloss": "bullet",
+  "en": [
+   "bullet"
+  ]
+ },
+ {
+  "rank": 890,
+  "ru": "ружьё",
+  "ruStress": "ружьё",
+  "pos": "noun",
+  "gloss": "rifle, gun",
+  "en": [
+   "gun",
+   "rifle"
+  ]
+ },
+ {
+  "rank": 891,
+  "ru": "флаг",
+  "ruStress": "флаг",
+  "pos": "noun",
+  "gloss": "flag",
+  "en": [
+   "flag"
+  ]
+ },
+ {
+  "rank": 892,
+  "ru": "корона",
+  "ruStress": "коро́на",
+  "pos": "noun",
+  "gloss": "crown",
+  "en": [
+   "crown"
+  ]
+ },
+ {
+  "rank": 893,
+  "ru": "карта",
+  "ruStress": "ка́рта",
+  "pos": "noun",
+  "gloss": "map, card",
+  "en": [
+   "map",
+   "card"
+  ]
+ },
+ {
+  "rank": 894,
+  "ru": "фонарь",
+  "ruStress": "фона́рь",
+  "pos": "noun",
+  "gloss": "lantern",
+  "en": [
+   "lantern"
+  ]
+ },
+ {
+  "rank": 895,
+  "ru": "свеча",
+  "ruStress": "свеча́",
+  "pos": "noun",
+  "gloss": "candle",
+  "en": [
+   "candle"
+  ]
+ },
+ {
+  "rank": 896,
+  "ru": "костёр",
+  "ruStress": "костёр",
+  "pos": "noun",
+  "gloss": "campfire, bonfire",
+  "en": [
+   "campfire"
+  ]
+ },
+ {
+  "rank": 897,
+  "ru": "пепел",
+  "ruStress": "пе́пел",
+  "pos": "noun",
+  "gloss": "ash",
+  "en": [
+   "ash"
+  ]
+ },
+ {
+  "rank": 898,
+  "ru": "уголь",
+  "ruStress": "у́голь",
+  "pos": "noun",
+  "gloss": "coal",
+  "en": [
+   "coal"
+  ]
+ },
+ {
+  "rank": 899,
+  "ru": "деревце",
+  "ruStress": "де́ревце",
+  "pos": "noun",
+  "gloss": "sapling",
+  "en": [
+   "sapling"
+  ]
+ },
+ {
+  "rank": 900,
+  "ru": "корень",
+  "ruStress": "ко́рень",
+  "pos": "noun",
+  "gloss": "root",
+  "en": [
+   "root"
+  ]
+ },
+ {
+  "rank": 901,
+  "ru": "ветка",
+  "ruStress": "ве́тка",
+  "pos": "noun",
+  "gloss": "branch",
+  "en": [
+   "branch"
+  ]
+ },
+ {
+  "rank": 902,
+  "ru": "семя",
+  "ruStress": "се́мя",
+  "pos": "noun",
+  "gloss": "seed",
+  "en": [
+   "seed"
+  ]
+ },
+ {
+  "rank": 903,
+  "ru": "плод",
+  "ruStress": "плод",
+  "pos": "noun",
+  "gloss": "fruit",
+  "en": [
+   "fruit"
+  ]
+ },
+ {
+  "rank": 904,
+  "ru": "вкусный",
+  "ruStress": "вку́сный",
+  "pos": "adj",
+  "gloss": "tasty, delicious",
+  "en": [
+   "tasty",
+   "delicious"
+  ]
+ },
+ {
+  "rank": 905,
+  "ru": "сигнал",
+  "ruStress": "сигна́л",
+  "pos": "noun",
+  "gloss": "signal",
+  "en": [
+   "signal"
+  ]
+ },
+ {
+  "rank": 906,
+  "ru": "знак",
+  "ruStress": "знак",
+  "pos": "noun",
+  "gloss": "sign, mark",
+  "en": [
+   "sign",
+   "mark"
+  ]
+ },
+ {
+  "rank": 907,
+  "ru": "след",
+  "ruStress": "след",
+  "pos": "noun",
+  "gloss": "trace, footprint",
+  "en": [
+   "trace",
+   "footprint"
+  ]
+ },
+ {
+  "rank": 908,
+  "ru": "шумный",
+  "ruStress": "шу́мный",
+  "pos": "adj",
+  "gloss": "noisy",
+  "en": [
+   "noisy"
+  ]
+ },
+ {
+  "rank": 909,
+  "ru": "интересный",
+  "ruStress": "интере́сный",
+  "pos": "adj",
+  "gloss": "interesting",
+  "en": [
+   "interesting"
+  ]
+ },
+ {
+  "rank": 910,
+  "ru": "скучный",
+  "ruStress": "ску́чный",
+  "pos": "adj",
+  "gloss": "boring",
+  "en": [
+   "boring"
+  ]
+ },
+ {
+  "rank": 911,
+  "ru": "важнейший",
+  "ruStress": "важне́йший",
+  "pos": "adj",
+  "gloss": "crucial",
+  "en": [
+   "crucial"
+  ]
+ },
+ {
+  "rank": 912,
+  "ru": "удобный",
+  "ruStress": "удо́бный",
+  "pos": "adj",
+  "gloss": "comfortable, convenient",
+  "en": [
+   "comfortable",
+   "convenient"
+  ]
+ },
+ {
+  "rank": 913,
+  "ru": "опасный",
+  "ruStress": "опа́сный",
+  "pos": "adj",
+  "gloss": "dangerous",
+  "en": [
+   "dangerous"
+  ]
+ },
+ {
+  "rank": 914,
+  "ru": "безопасный",
+  "ruStress": "безопа́сный",
+  "pos": "adj",
+  "gloss": "safe",
+  "en": [
+   "safe"
+  ]
+ },
+ {
+  "rank": 915,
+  "ru": "полезный",
+  "ruStress": "поле́зный",
+  "pos": "adj",
+  "gloss": "useful, helpful",
+  "en": [
+   "useful",
+   "helpful"
+  ]
+ },
+ {
+  "rank": 916,
+  "ru": "глухой",
+  "ruStress": "глу́хой",
+  "pos": "adj",
+  "gloss": "deaf",
+  "en": [
+   "deaf"
+  ]
+ },
+ {
+  "rank": 917,
+  "ru": "слепой",
+  "ruStress": "слепо́й",
+  "pos": "adj",
+  "gloss": "blind",
+  "en": [
+   "blind"
+  ]
+ },
+ {
+  "rank": 918,
+  "ru": "немой",
+  "ruStress": "немо́й",
+  "pos": "adj",
+  "gloss": "mute",
+  "en": [
+   "mute"
+  ]
+ },
+ {
+  "rank": 919,
+  "ru": "дикий",
+  "ruStress": "ди́кий",
+  "pos": "adj",
+  "gloss": "wild",
+  "en": [
+   "wild"
+  ]
+ },
+ {
+  "rank": 920,
+  "ru": "ручной",
+  "ruStress": "ручно́й",
+  "pos": "adj",
+  "gloss": "tame, manual",
+  "en": [
+   "tame"
+  ]
+ },
+ {
+  "rank": 921,
+  "ru": "круглый",
+  "ruStress": "кру́глый",
+  "pos": "adj",
+  "gloss": "round",
+  "en": [
+   "round"
+  ]
+ },
+ {
+  "rank": 922,
+  "ru": "огромный",
+  "ruStress": "о́громный",
+  "pos": "adj",
+  "gloss": "huge, enormous",
+  "en": [
+   "huge",
+   "enormous"
+  ]
+ },
+ {
+  "rank": 923,
+  "ru": "крошечный",
+  "ruStress": "кро́шечный",
+  "pos": "adj",
+  "gloss": "tiny",
+  "en": [
+   "tiny"
+  ]
+ },
+ {
+  "rank": 924,
+  "ru": "жестокий",
+  "ruStress": "жесто́кий",
+  "pos": "adj",
+  "gloss": "cruel",
+  "en": [
+   "cruel"
+  ]
+ },
+ {
+  "rank": 925,
+  "ru": "нелепый",
+  "ruStress": "не́лепый",
+  "pos": "adj",
+  "gloss": "absurd, ridiculous",
+  "en": [
+   "absurd",
+   "ridiculous"
+  ]
+ },
+ {
+  "rank": 926,
+  "ru": "мудрый",
+  "ruStress": "му́дрый",
+  "pos": "adj",
+  "gloss": "wise",
+  "en": [
+   "wise"
+  ]
+ },
+ {
+  "rank": 927,
+  "ru": "опытный",
+  "ruStress": "о́пытный",
+  "pos": "adj",
+  "gloss": "experienced",
+  "en": [
+   "experienced"
+  ]
+ },
+ {
+  "rank": 928,
+  "ru": "любопытный",
+  "ruStress": "любопы́тный",
+  "pos": "adj",
+  "gloss": "curious",
+  "en": [
+   "curious"
+  ]
+ },
+ {
+  "rank": 929,
+  "ru": "уверенный",
+  "ruStress": "уве́ренный",
+  "pos": "adj",
+  "gloss": "confident, sure",
+  "en": [
+   "confident",
+   "sure"
+  ]
+ },
+ {
+  "rank": 930,
+  "ru": "вежливый",
+  "ruStress": "ве́жливый",
+  "pos": "adj",
+  "gloss": "polite",
+  "en": [
+   "polite"
+  ]
+ },
+ {
+  "rank": 931,
+  "ru": "грубый",
+  "ruStress": "гру́бый",
+  "pos": "adj",
+  "gloss": "rude, rough",
+  "en": [
+   "rude",
+   "rough"
+  ]
+ },
+ {
+  "rank": 932,
+  "ru": "жадный",
+  "ruStress": "жа́дный",
+  "pos": "adj",
+  "gloss": "greedy",
+  "en": [
+   "greedy"
+  ]
+ },
+ {
+  "rank": 933,
+  "ru": "щедрый",
+  "ruStress": "ще́дрый",
+  "pos": "adj",
+  "gloss": "generous",
+  "en": [
+   "generous"
+  ]
+ },
+ {
+  "rank": 934,
+  "ru": "ленивый",
+  "ruStress": "лени́вый",
+  "pos": "adj",
+  "gloss": "lazy",
+  "en": [
+   "lazy"
+  ]
+ },
+ {
+  "rank": 935,
+  "ru": "аккуратный",
+  "ruStress": "аккура́тный",
+  "pos": "adj",
+  "gloss": "neat, tidy",
+  "en": [
+   "neat",
+   "tidy"
+  ]
+ },
+ {
+  "rank": 936,
+  "ru": "пьяный",
+  "ruStress": "пья́ный",
+  "pos": "adj",
+  "gloss": "drunk",
+  "en": [
+   "drunk"
+  ]
+ },
+ {
+  "rank": 937,
+  "ru": "трезвый",
+  "ruStress": "тре́звый",
+  "pos": "adj",
+  "gloss": "sober",
+  "en": [
+   "sober"
+  ]
+ },
+ {
+  "rank": 938,
+  "ru": "святой",
+  "ruStress": "свято́й",
+  "pos": "adj",
+  "gloss": "holy, sacred",
+  "en": [
+   "holy",
+   "sacred"
+  ]
+ },
+ {
+  "rank": 939,
+  "ru": "похожий",
+  "ruStress": "похо́жий",
+  "pos": "adj",
+  "gloss": "similar, alike",
+  "en": [
+   "similar",
+   "alike"
+  ]
+ },
+ {
+  "rank": 940,
+  "ru": "единственный",
+  "ruStress": "еди́нственный",
+  "pos": "adj",
+  "gloss": "only, sole",
+  "en": [
+   "sole"
+  ]
+ },
+ {
+  "rank": 941,
+  "ru": "постоянный",
+  "ruStress": "постоя́нный",
+  "pos": "adj",
+  "gloss": "constant, permanent",
+  "en": [
+   "constant",
+   "permanent"
+  ]
+ },
+ {
+  "rank": 942,
+  "ru": "случайный",
+  "ruStress": "случа́йный",
+  "pos": "adj",
+  "gloss": "accidental, random",
+  "en": [
+   "random"
+  ]
+ },
+ {
+  "rank": 943,
+  "ru": "осторожный",
+  "ruStress": "осторо́жный",
+  "pos": "adj",
+  "gloss": "careful, cautious",
+  "en": [
+   "careful",
+   "cautious"
+  ]
+ },
+ {
+  "rank": 944,
+  "ru": "точный",
+  "ruStress": "то́чный",
+  "pos": "adj",
+  "gloss": "exact, precise",
+  "en": [
+   "exact",
+   "precise"
+  ]
+ },
+ {
+  "rank": 945,
+  "ru": "неправильный",
+  "ruStress": "непра́вильный",
+  "pos": "adj",
+  "gloss": "wrong, incorrect",
+  "en": [
+   "wrong",
+   "incorrect"
+  ]
+ },
+ {
+  "rank": 946,
+  "ru": "отличный",
+  "ruStress": "отли́чный",
+  "pos": "adj",
+  "gloss": "excellent",
+  "en": [
+   "excellent"
+  ]
+ },
+ {
+  "rank": 947,
+  "ru": "ужасный",
+  "ruStress": "ужа́сный",
+  "pos": "adj",
+  "gloss": "awful, horrible",
+  "en": [
+   "awful",
+   "horrible"
+  ]
+ },
+ {
+  "rank": 948,
+  "ru": "прекрасный",
+  "ruStress": "прекра́сный",
+  "pos": "adj",
+  "gloss": "wonderful, lovely",
+  "en": [
+   "wonderful",
+   "lovely"
+  ]
+ },
+ {
+  "rank": 949,
+  "ru": "необычный",
+  "ruStress": "необы́чный",
+  "pos": "adj",
+  "gloss": "unusual",
+  "en": [
+   "unusual"
+  ]
+ },
+ {
+  "rank": 950,
+  "ru": "современный",
+  "ruStress": "совреме́нный",
+  "pos": "adj",
+  "gloss": "modern",
+  "en": [
+   "modern"
+  ]
+ },
+ {
+  "rank": 951,
+  "ru": "древний",
+  "ruStress": "дре́вний",
+  "pos": "adj",
+  "gloss": "ancient",
+  "en": [
+   "ancient"
+  ]
+ },
+ {
+  "rank": 952,
+  "ru": "сегодняшний",
+  "ruStress": "сего́дняшний",
+  "pos": "adj",
+  "gloss": "today's",
+  "en": []
+ },
+ {
+  "rank": 953,
+  "ru": "будущий",
+  "ruStress": "бу́дущий",
+  "pos": "adj",
+  "gloss": "upcoming, next",
+  "en": [
+   "next"
+  ]
+ },
+ {
+  "rank": 954,
+  "ru": "прошлый",
+  "ruStress": "про́шлый",
+  "pos": "adj",
+  "gloss": "past, previous",
+  "en": [
+   "previous"
+  ]
+ },
+ {
+  "rank": 955,
+  "ru": "одинокий",
+  "ruStress": "одино́кий",
+  "pos": "adj",
+  "gloss": "lonely, alone",
+  "en": [
+   "alone",
+   "lonely"
+  ]
+ },
+ {
+  "rank": 956,
+  "ru": "нарочно",
+  "ruStress": "наро́чно",
+  "pos": "adv",
+  "gloss": "on purpose",
+  "en": []
+ },
+ {
+  "rank": 957,
+  "ru": "нечаянно",
+  "ruStress": "неча́янно",
+  "pos": "adv",
+  "gloss": "accidentally",
+  "en": [
+   "accidentally"
+  ]
+ },
+ {
+  "rank": 958,
+  "ru": "обычно",
+  "ruStress": "о́бычно",
+  "pos": "adv",
+  "gloss": "usually",
+  "en": [
+   "usually"
+  ]
+ },
+ {
+  "rank": 959,
+  "ru": "действительно",
+  "ruStress": "де́йствительно",
+  "pos": "adv",
+  "gloss": "really, indeed",
+  "en": [
+   "really",
+   "indeed"
+  ]
+ },
+ {
+  "rank": 960,
+  "ru": "наконец",
+  "ruStress": "наконе́ц",
+  "pos": "adv",
+  "gloss": "finally, at last",
+  "en": [
+   "finally"
+  ]
+ },
+ {
+  "rank": 961,
+  "ru": "вообще",
+  "ruStress": "вообще́",
+  "pos": "adv",
+  "gloss": "in general, at all",
+  "en": []
+ },
+ {
+  "rank": 962,
+  "ru": "впрочем",
+  "ruStress": "впро́чем",
+  "pos": "adv",
+  "gloss": "however, though",
+  "en": [
+   "however"
+  ]
+ },
+ {
+  "rank": 963,
+  "ru": "наоборот",
+  "ruStress": "наоборо́т",
+  "pos": "adv",
+  "gloss": "on the contrary",
+  "en": []
+ },
+ {
+  "rank": 964,
+  "ru": "особенно",
+  "ruStress": "осо́бенно",
+  "pos": "adv",
+  "gloss": "especially",
+  "en": [
+   "especially"
+  ]
+ },
+ {
+  "rank": 965,
+  "ru": "точно",
+  "ruStress": "то́чно",
+  "pos": "adv",
+  "gloss": "exactly",
+  "en": [
+   "exactly"
+  ]
+ },
+ {
+  "rank": 966,
+  "ru": "немедленно",
+  "ruStress": "не́медленно",
+  "pos": "adv",
+  "gloss": "instantly",
+  "en": [
+   "instantly"
+  ]
+ },
+ {
+  "rank": 967,
+  "ru": "тихо",
+  "ruStress": "ти́хо",
+  "pos": "adv",
+  "gloss": "quietly, softly",
+  "en": [
+   "quietly",
+   "softly"
+  ]
+ },
+ {
+  "rank": 968,
+  "ru": "громко",
+  "ruStress": "гро́мко",
+  "pos": "adv",
+  "gloss": "loudly",
+  "en": [
+   "loudly"
+  ]
+ },
+ {
+  "rank": 969,
+  "ru": "недавно",
+  "ruStress": "не́давно",
+  "pos": "adv",
+  "gloss": "recently",
+  "en": [
+   "recently"
+  ]
+ },
+ {
+  "rank": 970,
+  "ru": "давно",
+  "ruStress": "да́вно",
+  "pos": "adv",
+  "gloss": "long ago",
+  "en": []
+ },
+ {
+  "rank": 971,
+  "ru": "откуда",
+  "ruStress": "отку́да",
+  "pos": "adv",
+  "gloss": "from where",
+  "en": []
+ },
+ {
+  "rank": 972,
+  "ru": "поэтому",
+  "ruStress": "поэ́тому",
+  "pos": "adv",
+  "gloss": "therefore",
+  "en": [
+   "therefore"
+  ]
+ },
+ {
+  "rank": 973,
+  "ru": "мимо",
+  "ruStress": "ми́мо",
+  "pos": "prep",
+  "gloss": "past (by)",
+  "en": []
+ },
+ {
+  "rank": 974,
+  "ru": "против",
+  "ruStress": "про́тив",
+  "pos": "prep",
+  "gloss": "against",
+  "en": [
+   "against"
+  ]
+ },
+ {
+  "rank": 975,
+  "ru": "кроме",
+  "ruStress": "кро́ме",
+  "pos": "prep",
+  "gloss": "except, besides",
+  "en": [
+   "except",
+   "besides"
+  ]
+ },
+ {
+  "rank": 976,
+  "ru": "вместо",
+  "ruStress": "вме́сто",
+  "pos": "prep",
+  "gloss": "instead of",
+  "en": [
+   "instead"
+  ]
+ },
+ {
+  "rank": 977,
+  "ru": "ради",
+  "ruStress": "ра́ди",
+  "pos": "prep",
+  "gloss": "for the sake of",
+  "en": []
+ },
+ {
+  "rank": 978,
+  "ru": "из-за",
+  "ruStress": "и́з-за",
+  "pos": "prep",
+  "gloss": "because of",
+  "en": []
+ },
+ {
+  "rank": 979,
+  "ru": "спасибо",
+  "ruStress": "спаси́бо",
+  "pos": "intj",
+  "gloss": "thank you, thanks",
+  "en": [
+   "thanks"
+  ]
+ },
+ {
+  "rank": 980,
+  "ru": "пожалуйста",
+  "ruStress": "пожа́луйста",
+  "pos": "intj",
+  "gloss": "please, you're welcome",
+  "en": []
+ },
+ {
+  "rank": 981,
+  "ru": "привет",
+  "ruStress": "приве́т",
+  "pos": "intj",
+  "gloss": "hi, hello",
+  "en": [
+   "hi",
+   "hello"
+  ]
+ },
+ {
+  "rank": 982,
+  "ru": "прощай",
+  "ruStress": "проща́й",
+  "pos": "intj",
+  "gloss": "farewell, goodbye",
+  "en": [
+   "goodbye",
+   "farewell"
+  ]
+ },
+ {
+  "rank": 983,
+  "ru": "ладно",
+  "ruStress": "ла́дно",
+  "pos": "intj",
+  "gloss": "okay, alright",
+  "en": [
+   "okay",
+   "alright"
+  ]
+ },
+ {
+  "rank": 984,
+  "ru": "ура",
+  "ruStress": "ура́",
+  "pos": "intj",
+  "gloss": "hurray",
+  "en": [
+   "hurray"
+  ]
+ },
+ {
+  "rank": 985,
+  "ru": "кажется",
+  "ruStress": "ка́жется",
+  "pos": "adv",
+  "gloss": "perhaps, maybe",
+  "en": [
+   "perhaps",
+   "maybe"
+  ]
+ },
+ {
+  "rank": 986,
+  "ru": "наверно",
+  "ruStress": "наве́рно",
+  "pos": "adv",
+  "gloss": "probably",
+  "en": [
+   "probably"
+  ]
+ },
+ {
+  "rank": 987,
+  "ru": "обязательно",
+  "ruStress": "обяза́тельно",
+  "pos": "adv",
+  "gloss": "definitely",
+  "en": [
+   "definitely"
+  ]
+ },
+ {
+  "rank": 988,
+  "ru": "абсолютно",
+  "ruStress": "абсолю́тно",
+  "pos": "adv",
+  "gloss": "absolutely",
+  "en": [
+   "absolutely"
+  ]
+ },
+ {
+  "rank": 989,
+  "ru": "итог",
+  "ruStress": "ито́г",
+  "pos": "noun",
+  "gloss": "outcome, total",
+  "en": [
+   "outcome",
+   "total"
+  ]
+ },
+ {
+  "rank": 990,
+  "ru": "около",
+  "ruStress": "о́коло",
+  "pos": "prep",
+  "gloss": "near, around, about",
+  "en": []
+ },
+ {
+  "rank": 991,
+  "ru": "возле",
+  "ruStress": "во́зле",
+  "pos": "prep",
+  "gloss": "by, near",
+  "en": []
+ },
+ {
+  "rank": 992,
+  "ru": "сквозь",
+  "ruStress": "сквозь",
+  "pos": "prep",
+  "gloss": "straight through",
+  "en": []
+ },
+ {
+  "rank": 993,
+  "ru": "среди",
+  "ruStress": "среди́",
+  "pos": "prep",
+  "gloss": "among, amidst",
+  "en": [
+   "amid",
+   "amidst"
+  ]
+ },
+ {
+  "rank": 994,
+  "ru": "вдоль",
+  "ruStress": "вдоль",
+  "pos": "prep",
+  "gloss": "alongside",
+  "en": [
+   "alongside"
+  ]
+ },
+ {
+  "rank": 995,
+  "ru": "сверху",
+  "ruStress": "све́рху",
+  "pos": "adv",
+  "gloss": "from above",
+  "en": []
+ },
+ {
+  "rank": 996,
+  "ru": "снизу",
+  "ruStress": "сни́зу",
+  "pos": "adv",
+  "gloss": "from below",
+  "en": []
+ },
+ {
+  "rank": 997,
+  "ru": "впервые",
+  "ruStress": "впервы́е",
+  "pos": "adv",
+  "gloss": "for the first time",
+  "en": []
+ },
+ {
+  "rank": 998,
+  "ru": "вполне",
+  "ruStress": "впо́лне",
+  "pos": "adv",
+  "gloss": "quite, fully",
+  "en": [
+   "quite",
+   "fully"
+  ]
+ },
+ {
+  "rank": 999,
+  "ru": "слегка",
+  "ruStress": "сле́гка",
+  "pos": "adv",
+  "gloss": "slightly",
+  "en": [
+   "slightly"
+  ]
+ },
+ {
+  "rank": 1000,
+  "ru": "чуть",
+  "ruStress": "чуть",
+  "pos": "adv",
+  "gloss": "barely, hardly",
+  "en": [
+   "barely",
+   "hardly"
+  ]
+ }
+]

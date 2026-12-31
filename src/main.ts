@@ -1,0 +1,1998 @@
+import './styles.css';
+import { parseBookFile } from './mobi/parser';
+import type { BookBlock, ParsedBook } from './mobi/types';
+import { SAMPLE_BOOKS, loadSampleBook } from './samples/books';
+import {
+  DEFAULT_SETTINGS,
+  loadPersistedState,
+  savePersistedState,
+  type AppSettings,
+  type FontFamily,
+  type HighlightStyle,
+  type InlineGlossMode,
+  type PersistedState,
+  type ReaderTheme,
+  type ReadingLayout,
+  type TranslitMode,
+} from './state/store';
+import { ICONS } from './ui/icons';
+import { canSpeakRussian, speakRussian } from './ui/speech';
+import { POS_LABELS, RUSSIAN_1000, TOTAL_VOCAB_COUNT, VOCAB_BY_RANK } from './vocab/dictionary';
+import type { BookVocabStats, PartOfSpeech, WeaveOptions, WeaveToken } from './vocab/types';
+import { computeBookStats, computeFullBookPotential, endsSentence, weaveText } from './vocab/weaver';
+
+type DrawerKind = 'none' | 'chapters' | 'vocab';
+type VocabTab = 'book' | 'all' | 'hidden';
+type VocabSort = 'count' | 'rank';
+
+interface ActiveGloss {
+  el: HTMLElement;
+  rank: number;
+  original: string;
+  matchedBase: string;
+  inflected: boolean;
+  pinned: boolean;
+}
+
+const WELCOME_PREVIEW_TEXT =
+  'Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had looked into the book her sister was reading, but it had no pictures or conversations in it. “What is the use of a book,” thought Alice, “without pictures?”';
+
+const FONT_CSS_MAP: Record<FontFamily, string> = {
+  serif: 'var(--font-serif)',
+  book: 'var(--font-book)',
+  sans: 'var(--font-sans)',
+};
+
+const persisted: PersistedState = loadPersistedState();
+let settings: AppSettings = { ...persisted.settings };
+const excludedRanks = new Set<number>(persisted.excludedRanks);
+const includedRanks = new Set<number>(persisted.includedRanks);
+
+let currentBook: ParsedBook | null = null;
+let currentChapterIndex = 0;
+let currentPageIndex = 0;
+let totalPagesInChapter = 1;
+
+let activeDrawer: DrawerKind = 'none';
+let settingsOpen = false;
+let samplesMenuOpen = false;
+let vocabTab: VocabTab = 'book';
+let vocabSort: VocabSort = 'count';
+let vocabSearch = '';
+let vocabPosFilter: 'all' | PartOfSpeech = 'all';
+
+let errorMessage = '';
+let toastText = '';
+let toastTimer: number | null = null;
+
+let bookStats: BookVocabStats | null = null;
+let potentialCountsByRank = new Map<number, number>();
+let chapterCoverageCache = new Map<string, number>();
+
+let activeGloss: ActiveGloss | null = null;
+let hoverHideTimer: number | null = null;
+
+const app = document.getElementById('app')!;
+
+function persistNow(): void {
+  persisted.settings = { ...settings };
+  persisted.excludedRanks = Array.from(excludedRanks);
+  persisted.includedRanks = Array.from(includedRanks);
+  savePersistedState(persisted);
+}
+
+function getWeaveOptions(): WeaveOptions {
+  return {
+    wordLimit: settings.wordLimit,
+    includeInflections: settings.includeInflections,
+    skipProperNouns: settings.skipProperNouns,
+    excludedRanks,
+    includedRanks,
+  };
+}
+
+function isRankActive(rank: number): boolean {
+  if (excludedRanks.has(rank)) return false;
+  if (includedRanks.has(rank)) return true;
+  return rank <= settings.wordLimit;
+}
+
+function applyThemeAndTypography(): void {
+  const root = document.documentElement;
+  root.setAttribute('data-theme', settings.theme);
+  root.setAttribute('data-highlight', settings.highlightStyle);
+  root.style.setProperty('--reader-font', FONT_CSS_MAP[settings.fontFamily]);
+  root.style.setProperty('--reader-size', `${settings.fontSize}px`);
+  root.style.setProperty('--reader-leading', String(settings.lineHeight));
+  root.style.setProperty('--reader-measure', `${settings.measureWidth}px`);
+}
+
+function showToast(msg: string): void {
+  toastText = msg;
+  renderToast();
+  if (toastTimer !== null) window.clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => {
+    toastText = '';
+    renderToast();
+  }, 2200);
+}
+
+function saveBookProgress(scrollRatio?: number): void {
+  if (!currentBook) return;
+  const existing = persisted.progressByBook[currentBook.id];
+  persisted.progressByBook[currentBook.id] = {
+    chapterIndex: currentChapterIndex,
+    scrollRatio: scrollRatio ?? existing?.scrollRatio ?? 0,
+    pageIndex: currentPageIndex,
+    updatedAt: Date.now(),
+  };
+  savePersistedState(persisted);
+}
+
+function recomputeStats(): void {
+  chapterCoverageCache.clear();
+  if (!currentBook) {
+    bookStats = null;
+    potentialCountsByRank = new Map();
+    return;
+  }
+  const opts = getWeaveOptions();
+  bookStats = computeBookStats(currentBook.chapters, opts);
+  for (const ch of currentBook.chapters) {
+    const chStats = computeBookStats([ch], opts);
+    chapterCoverageCache.set(ch.id, chStats.coveragePct);
+  }
+}
+
+function recomputePotential(): void {
+  if (!currentBook) {
+    potentialCountsByRank = new Map();
+    return;
+  }
+  potentialCountsByRank = computeFullBookPotential(currentBook.chapters, settings.includeInflections);
+}
+
+function openBook(book: ParsedBook, restoreProgress = true): void {
+  hideGloss();
+  currentBook = book;
+  errorMessage = '';
+  activeDrawer = 'none';
+  settingsOpen = false;
+  samplesMenuOpen = false;
+
+  const saved = restoreProgress ? persisted.progressByBook[book.id] : undefined;
+  if (saved && saved.chapterIndex >= 0 && saved.chapterIndex < book.chapters.length) {
+    currentChapterIndex = saved.chapterIndex;
+    currentPageIndex = saved.pageIndex || 0;
+  } else {
+    currentChapterIndex = 0;
+    currentPageIndex = 0;
+  }
+
+  recomputePotential();
+  recomputeStats();
+  renderApp();
+
+  if (saved && settings.layout === 'scroll' && saved.scrollRatio > 0.01) {
+    requestAnimationFrame(() => {
+      const vp = document.getElementById('reader-viewport');
+      if (vp) {
+        vp.scrollTop = saved.scrollRatio * Math.max(0, vp.scrollHeight - vp.clientHeight);
+      }
+    });
+  } else if (settings.layout === 'page') {
+    requestAnimationFrame(() => measurePagination(true));
+  }
+
+  const fmtLabel = book.metadata.format.toUpperCase();
+  showToast(`Opened “${book.metadata.title}” (${fmtLabel})`);
+}
+
+async function handleFileSelected(file: File): Promise<void> {
+  try {
+    errorMessage = '';
+    const book = await parseBookFile(file);
+    openBook(book, true);
+  } catch (err) {
+    errorMessage = err instanceof Error ? err.message : 'Unable to parse this file.';
+    renderApp();
+  }
+}
+
+function makeButton(
+  html: string,
+  cls: string,
+  onClick: (ev: MouseEvent) => void,
+  title?: string
+): HTMLButtonElement {
+  const btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = cls;
+  btn.innerHTML = html;
+  if (title) btn.title = title;
+  btn.addEventListener('click', onClick);
+  return btn;
+}
+
+/* ---------- Token DOM Builder ---------- */
+function appendWeavedRuns(
+  parent: HTMLElement,
+  block: BookBlock,
+  opts: WeaveOptions,
+  seenInChapter: Set<number>
+): void {
+  let atStart = true;
+
+  for (const run of block.runs) {
+    let target: HTMLElement = parent;
+    if (run.style === 'italic') {
+      const em = document.createElement('em');
+      parent.appendChild(em);
+      target = em;
+    } else if (run.style === 'bold') {
+      const strong = document.createElement('strong');
+      parent.appendChild(strong);
+      target = strong;
+    } else if (run.style === 'bold-italic') {
+      const strong = document.createElement('strong');
+      const em = document.createElement('em');
+      strong.appendChild(em);
+      parent.appendChild(strong);
+      target = em;
+    }
+
+    const tokens = weaveText(run.text, opts, atStart);
+    atStart = endsSentence(run.text, atStart);
+
+    for (const tok of tokens) {
+      if (tok.kind === 'text') {
+        target.appendChild(document.createTextNode(tok.value));
+      } else {
+        target.appendChild(buildRussianSpan(tok, seenInChapter));
+      }
+    }
+  }
+}
+
+function buildRussianSpan(
+  tok: Extract<WeaveToken, { kind: 'ru' }>,
+  seenInChapter: Set<number>
+): HTMLElement {
+  const span = document.createElement('span');
+  span.className = 'ru-word';
+  span.dataset.rank = String(tok.entry.rank);
+  span.dataset.orig = tok.original;
+  span.dataset.base = tok.matchedBase;
+  span.dataset.inflected = tok.inflected ? '1' : '0';
+
+  const ruText = settings.showStress ? tok.ruStressDisplay : tok.ruDisplay;
+  const translitText = settings.showStress ? tok.translitDisplay : tok.translitPlainDisplay;
+  span.dataset.ru = ruText;
+  span.dataset.translit = translitText;
+
+  if (settings.translitMode === 'inline') {
+    const ruby = document.createElement('ruby');
+    ruby.className = 'ru-ruby';
+    ruby.appendChild(document.createTextNode(ruText));
+    const rt = document.createElement('rt');
+    rt.textContent = translitText;
+    ruby.appendChild(rt);
+    span.appendChild(ruby);
+  } else {
+    span.textContent = ruText;
+  }
+
+  const isFirst = !seenInChapter.has(tok.entry.rank);
+  seenInChapter.add(tok.entry.rank);
+
+  if (settings.inlineGlossMode === 'always' || (settings.inlineGlossMode === 'first' && isFirst)) {
+    const g = document.createElement('span');
+    g.className = 'inline-gloss';
+    g.textContent = `(${tok.original})`;
+    span.appendChild(g);
+  }
+
+  if (settings.translitMode === 'hover') {
+    span.title = ''; // Suppress native tooltip in favor of our custom gloss card
+  }
+
+  span.addEventListener('mouseenter', () => {
+    if (hoverHideTimer !== null) {
+      window.clearTimeout(hoverHideTimer);
+      hoverHideTimer = null;
+    }
+    if (activeGloss?.pinned && activeGloss.el !== span) return;
+    openGloss(span, false);
+  });
+
+  span.addEventListener('mouseleave', () => {
+    if (activeGloss?.pinned) return;
+    hoverHideTimer = window.setTimeout(() => {
+      hideGloss();
+    }, 180);
+  });
+
+  span.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    if (activeGloss && activeGloss.el === span && activeGloss.pinned) {
+      hideGloss();
+      return;
+    }
+    openGloss(span, true);
+  });
+
+  return span;
+}
+
+/* ---------- Floating Gloss Card ---------- */
+function hideGloss(): void {
+  if (activeGloss) {
+    activeGloss.el.classList.remove('active-word');
+    activeGloss = null;
+  }
+  const existing = document.getElementById('gloss-card');
+  if (existing) existing.remove();
+}
+
+function openGloss(el: HTMLElement, pinned: boolean): void {
+  const rank = Number(el.dataset.rank);
+  const entry = VOCAB_BY_RANK.get(rank);
+  if (!entry) return;
+
+  if (activeGloss?.el && activeGloss.el !== el) {
+    activeGloss.el.classList.remove('active-word');
+  }
+  el.classList.add('active-word');
+
+  const original = el.dataset.orig || '';
+  const matchedBase = el.dataset.base || '';
+  const inflected = el.dataset.inflected === '1';
+
+  activeGloss = { el, rank, original, matchedBase, inflected, pinned };
+
+  let card = document.getElementById('gloss-card');
+  if (!card) {
+    card = document.createElement('div');
+    card.id = 'gloss-card';
+    card.className = 'gloss-card';
+    card.addEventListener('mouseenter', () => {
+      if (hoverHideTimer !== null) {
+        window.clearTimeout(hoverHideTimer);
+        hoverHideTimer = null;
+      }
+    });
+    card.addEventListener('mouseleave', () => {
+      if (activeGloss?.pinned) return;
+      hoverHideTimer = window.setTimeout(() => hideGloss(), 160);
+    });
+    card.addEventListener('click', (ev) => ev.stopPropagation());
+    document.body.appendChild(card);
+  }
+  card.innerHTML = '';
+
+  const top = document.createElement('div');
+  top.className = 'gloss-top';
+
+  const left = document.createElement('div');
+  const ruEl = document.createElement('div');
+  ruEl.className = 'gloss-ru';
+  ruEl.textContent = settings.showStress ? entry.ruStress : entry.ru;
+  const trEl = document.createElement('div');
+  trEl.className = 'gloss-translit';
+  trEl.textContent = settings.showStress ? entry.translit : entry.translitPlain;
+  left.append(ruEl, trEl);
+
+  const rankEl = document.createElement('div');
+  rankEl.className = 'gloss-rank';
+  rankEl.textContent = `#${entry.rank}`;
+  top.append(left, rankEl);
+
+  const meaningEl = document.createElement('div');
+  meaningEl.className = 'gloss-meaning';
+  meaningEl.textContent = entry.gloss;
+
+  const meta = document.createElement('div');
+  meta.className = 'gloss-meta';
+  const posTag = document.createElement('span');
+  posTag.className = 'gloss-tag';
+  posTag.textContent = POS_LABELS[entry.pos];
+  meta.appendChild(posTag);
+
+  const occCount = bookStats?.countsByRank.get(entry.rank) ?? 0;
+  if (occCount > 0) {
+    const occEl = document.createElement('span');
+    occEl.textContent = `${occCount}× in book`;
+    meta.appendChild(occEl);
+  }
+
+  const origEl = document.createElement('div');
+  origEl.className = 'gloss-orig';
+  if (inflected && matchedBase && original.toLowerCase() !== matchedBase) {
+    origEl.textContent = `In text: “${original}” → base “${matchedBase}”`;
+  } else {
+    origEl.textContent = `In text: “${original}”`;
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'gloss-actions';
+
+  if (canSpeakRussian()) {
+    actions.appendChild(
+      makeButton(
+        `${ICONS.volume}<span>Listen</span>`,
+        'gloss-action-btn',
+        () => {
+          speakRussian(entry.ru);
+        },
+        'Pronounce in Russian'
+      )
+    );
+  }
+
+  const isPeeked = el.classList.contains('peeked');
+  actions.appendChild(
+    makeButton(
+      `${isPeeked ? ICONS.eyeOff : ICONS.eye}<span>${isPeeked ? 'Show RU' : 'Peek EN'}</span>`,
+      'gloss-action-btn',
+      () => {
+        togglePeekElement(el, original);
+        hideGloss();
+      },
+      'Flip this occurrence between Russian and English'
+    )
+  );
+
+  actions.appendChild(
+    makeButton(
+      `${ICONS.check}<span>Skip</span>`,
+      'gloss-action-btn',
+      () => {
+        excludedRanks.add(entry.rank);
+        includedRanks.delete(entry.rank);
+        persistNow();
+        recomputeStats();
+        hideGloss();
+        renderApp();
+        showToast(`Skipped “${entry.ru}” — kept in English`);
+      },
+      'Keep this word in English across the whole book'
+    )
+  );
+
+  card.append(top, meaningEl, meta, origEl, actions);
+
+  // Position cleanly near the word without clipping off-screen
+  const rect = el.getBoundingClientRect();
+  const cardRect = card.getBoundingClientRect();
+  const margin = 10;
+
+  let leftPos = rect.left + rect.width / 2 - cardRect.width / 2;
+  leftPos = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, leftPos));
+
+  let topPos = rect.bottom + 8;
+  if (topPos + cardRect.height + margin > window.innerHeight) {
+    topPos = rect.top - cardRect.height - 8;
+  }
+  topPos = Math.max(margin, topPos);
+
+  card.style.left = `${leftPos}px`;
+  card.style.top = `${topPos}px`;
+}
+
+function togglePeekElement(el: HTMLElement, original: string): void {
+  const isPeeked = el.classList.toggle('peeked');
+  if (isPeeked) {
+    el.textContent = original;
+  } else {
+    const ruText = el.dataset.ru || '';
+    const trText = el.dataset.translit || '';
+    if (settings.translitMode === 'inline') {
+      el.innerHTML = '';
+      const ruby = document.createElement('ruby');
+      ruby.className = 'ru-ruby';
+      ruby.appendChild(document.createTextNode(ruText));
+      const rt = document.createElement('rt');
+      rt.textContent = trText;
+      ruby.appendChild(rt);
+      el.appendChild(ruby);
+    } else {
+      el.textContent = ruText;
+    }
+  }
+}
+
+/* ---------- Pagination Measurement ---------- */
+function measurePagination(preservePageIndex = false): void {
+  if (!currentBook || settings.layout !== 'page') return;
+  const frame = document.getElementById('paginated-frame');
+  const cols = document.getElementById('paginated-columns');
+  if (!frame || !cols) return;
+
+  cols.style.transform = 'translateX(0px)';
+  const gap = 56;
+  const frameW = frame.clientWidth;
+  // Use 2 columns on wide desktop viewports, 1 column on narrower screens
+  const numCols = frameW >= 820 ? 2 : 1;
+  const colW = numCols === 2 ? Math.floor((frameW - gap) / 2) : frameW;
+  cols.style.columnWidth = `${colW}px`;
+  cols.style.columnGap = `${gap}px`;
+
+  // Wait one frame for multi-column layout to settle
+  requestAnimationFrame(() => {
+    const stride = frameW + gap;
+    const totalScroll = cols.scrollWidth;
+    totalPagesInChapter = Math.max(1, Math.ceil((totalScroll + 4) / stride));
+    if (!preservePageIndex) {
+      currentPageIndex = 0;
+    } else {
+      currentPageIndex = Math.max(0, Math.min(totalPagesInChapter - 1, currentPageIndex));
+    }
+    cols.style.transform = `translateX(${-currentPageIndex * stride}px)`;
+    updateFooterOnly();
+  });
+}
+
+function goPage(delta: number): void {
+  if (!currentBook) return;
+  if (settings.layout === 'scroll') {
+    goChapter(currentChapterIndex + delta);
+    return;
+  }
+  const next = currentPageIndex + delta;
+  if (next >= 0 && next < totalPagesInChapter) {
+    currentPageIndex = next;
+    applyPageTransform();
+    saveBookProgress();
+    updateFooterOnly();
+  } else if (delta > 0 && currentChapterIndex + 1 < currentBook.chapters.length) {
+    currentChapterIndex++;
+    currentPageIndex = 0;
+    saveBookProgress(0);
+    renderApp();
+    requestAnimationFrame(() => measurePagination(false));
+  } else if (delta < 0 && currentChapterIndex > 0) {
+    currentChapterIndex--;
+    currentPageIndex = 9999; // clamped to last page during measure
+    saveBookProgress(0);
+    renderApp();
+    requestAnimationFrame(() => measurePagination(true));
+  }
+}
+
+function applyPageTransform(): void {
+  const frame = document.getElementById('paginated-frame');
+  const cols = document.getElementById('paginated-columns');
+  if (!frame || !cols) return;
+  const stride = frame.clientWidth + 56;
+  cols.style.transform = `translateX(${-currentPageIndex * stride}px)`;
+}
+
+function goChapter(index: number): void {
+  if (!currentBook) return;
+  const clamped = Math.max(0, Math.min(currentBook.chapters.length - 1, index));
+  hideGloss();
+  currentChapterIndex = clamped;
+  currentPageIndex = 0;
+  saveBookProgress(0);
+  renderApp();
+  const vp = document.getElementById('reader-viewport');
+  if (vp) vp.scrollTop = 0;
+  if (settings.layout === 'page') {
+    requestAnimationFrame(() => measurePagination(false));
+  }
+}
+
+/* ---------- Topbar ---------- */
+function renderTopbar(): HTMLElement {
+  const bar = document.createElement('header');
+  bar.className = 'topbar';
+
+  const left = document.createElement('div');
+  left.className = 'topbar-left';
+
+  const brand = makeButton(
+    `<span class="brand-mark">${ICONS.bookOpen}</span><span>lingua-franca</span><span class="brand-badge">EN → RU</span>`,
+    'brand',
+    () => {
+      hideGloss();
+      currentBook = null;
+      activeDrawer = 'none';
+      settingsOpen = false;
+      samplesMenuOpen = false;
+      renderApp();
+    },
+    'Back to library / drop screen'
+  );
+  left.appendChild(brand);
+
+  if (currentBook) {
+    const div = document.createElement('div');
+    div.className = 'topbar-divider';
+    left.appendChild(div);
+
+    const heading = document.createElement('div');
+    heading.className = 'book-heading';
+    const title = document.createElement('div');
+    title.className = 'book-heading-title';
+    title.textContent = currentBook.metadata.title;
+    const author = document.createElement('div');
+    author.className = 'book-heading-author';
+    author.textContent = currentBook.metadata.author;
+    heading.append(title, author);
+    left.appendChild(heading);
+  }
+
+  const right = document.createElement('div');
+  right.className = 'topbar-right';
+
+  // Hidden file input
+  const fileInput = document.createElement('input');
+  fileInput.type = 'file';
+  fileInput.accept = '.mobi,.prc,.azw,.html,.htm,.txt,.md';
+  fileInput.className = 'hidden';
+  fileInput.addEventListener('change', () => {
+    const f = fileInput.files?.[0];
+    if (f) void handleFileSelected(f);
+    fileInput.value = '';
+  });
+  right.appendChild(fileInput);
+
+  right.appendChild(
+    makeButton(
+      `${ICONS.upload}<span class="btn-label-mobile-hide">Open .mobi</span>`,
+      'btn btn-primary',
+      () => fileInput.click(),
+      'Open a .mobi, .prc, .azw, .html, or .txt file'
+    )
+  );
+
+  // Samples dropdown
+  const dd = document.createElement('div');
+  dd.className = 'dropdown';
+  dd.appendChild(
+    makeButton(
+      `<span class="btn-label-mobile-hide">Samples</span>${ICONS.chevronDown}`,
+      `btn ${samplesMenuOpen ? 'btn-active' : ''}`,
+      (ev) => {
+        ev.stopPropagation();
+        samplesMenuOpen = !samplesMenuOpen;
+        settingsOpen = false;
+        renderApp();
+      },
+      'Open a built-in public-domain sample book'
+    )
+  );
+
+  if (samplesMenuOpen) {
+    const menu = document.createElement('div');
+    menu.className = 'dropdown-menu';
+    menu.addEventListener('click', (ev) => ev.stopPropagation());
+    for (const s of SAMPLE_BOOKS) {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = 'dropdown-item';
+      const t = document.createElement('span');
+      t.className = 'dropdown-item-title';
+      t.textContent = s.title;
+      const sub = document.createElement('span');
+      sub.className = 'dropdown-item-sub';
+      sub.textContent = `${s.author} · ${s.subtitle}`;
+      item.append(t, sub);
+      item.addEventListener('click', () => {
+        openBook(loadSampleBook(s.id), true);
+      });
+      menu.appendChild(item);
+    }
+    dd.appendChild(menu);
+  }
+  right.appendChild(dd);
+
+  if (currentBook) {
+    right.appendChild(
+      makeButton(
+        `${ICONS.list}<span class="btn-label-mobile-hide">Chapters</span>`,
+        `btn ${activeDrawer === 'chapters' ? 'btn-active' : ''}`,
+        () => {
+          activeDrawer = activeDrawer === 'chapters' ? 'none' : 'chapters';
+          settingsOpen = false;
+          renderApp();
+        },
+        'Toggle chapters table of contents'
+      )
+    );
+  }
+
+  right.appendChild(
+    makeButton(
+      `${ICONS.vocab}<span class="btn-label-mobile-hide">Words</span>`,
+      `btn ${activeDrawer === 'vocab' ? 'btn-active' : ''}`,
+      () => {
+        activeDrawer = activeDrawer === 'vocab' ? 'none' : 'vocab';
+        settingsOpen = false;
+        renderApp();
+      },
+      'Browse and customize the top 1,000 Russian words'
+    )
+  );
+
+  right.appendChild(
+    makeButton(
+      `${ICONS.sliders}<span class="btn-label-mobile-hide">Aa</span>`,
+      `btn ${settingsOpen ? 'btn-active' : ''}`,
+      (ev) => {
+        ev.stopPropagation();
+        settingsOpen = !settingsOpen;
+        samplesMenuOpen = false;
+        renderApp();
+      },
+      'Reader typography, theme, and weaving settings'
+    )
+  );
+
+  const isFs = Boolean(document.fullscreenElement);
+  right.appendChild(
+    makeButton(
+      isFs ? ICONS.minimize : ICONS.maximize,
+      'btn btn-icon',
+      () => toggleFullscreen(),
+      'Toggle fullscreen reader (F)'
+    )
+  );
+
+  bar.append(left, right);
+  return bar;
+}
+
+/* ---------- Diglot Control Strip ---------- */
+function renderControlbar(): HTMLElement {
+  const bar = document.createElement('div');
+  bar.className = 'controlbar';
+
+  const sliderGroup = document.createElement('div');
+  sliderGroup.className = 'slider-group';
+
+  const lbl = document.createElement('span');
+  lbl.className = 'control-label';
+  lbl.textContent = 'Top Russian Words';
+
+  const range = document.createElement('input');
+  range.type = 'range';
+  range.className = 'range-input';
+  range.min = '50';
+  range.max = String(TOTAL_VOCAB_COUNT);
+  range.step = '25';
+  range.value = String(settings.wordLimit);
+
+  const pill = document.createElement('span');
+  pill.className = 'word-count-pill';
+  pill.textContent = `${settings.wordLimit.toLocaleString()}`;
+
+  const presets = document.createElement('div');
+  presets.className = 'preset-pills';
+  for (const val of [100, 250, 500, 1000]) {
+    const pBtn = makeButton(
+      String(val),
+      `preset-pill ${settings.wordLimit === val ? 'active' : ''}`,
+      () => {
+        settings.wordLimit = val;
+        persistNow();
+        recomputeStats();
+        renderApp();
+      }
+    );
+    presets.appendChild(pBtn);
+  }
+
+  const coverage = document.createElement('span');
+  coverage.className = 'coverage-badge';
+  coverage.id = 'coverage-badge';
+  if (bookStats) {
+    coverage.textContent = `${bookStats.coveragePct.toFixed(1)}% woven · ${bookStats.uniqueRanksUsed} active`;
+  } else {
+    const pStats = computePreviewCoverage();
+    coverage.textContent = `${pStats.coveragePct.toFixed(1)}% of preview`;
+  }
+
+  range.addEventListener('input', () => {
+    settings.wordLimit = Number(range.value);
+    pill.textContent = `${settings.wordLimit.toLocaleString()}`;
+    // Live update preview or reader immediately on drag
+    updatePresetStates(presets, settings.wordLimit);
+    if (currentBook) {
+      rerenderReaderContentOnly();
+      recomputeStats();
+      const cb = document.getElementById('coverage-badge');
+      if (cb && bookStats) {
+        cb.textContent = `${bookStats.coveragePct.toFixed(1)}% woven · ${bookStats.uniqueRanksUsed} active`;
+      }
+    } else {
+      updateWelcomePreviewOnly();
+      const pStats = computePreviewCoverage();
+      coverage.textContent = `${pStats.coveragePct.toFixed(1)}% of preview`;
+    }
+  });
+  range.addEventListener('change', () => {
+    persistNow();
+    if (activeDrawer !== 'none') renderApp();
+    if (settings.layout === 'page' && currentBook) {
+      requestAnimationFrame(() => measurePagination(true));
+    }
+  });
+
+  sliderGroup.append(lbl, range, pill, presets, coverage);
+
+  const toggleGroup = document.createElement('div');
+  toggleGroup.className = 'toggle-group';
+
+  toggleGroup.appendChild(
+    makeButton(
+      `Stress`,
+      `chip-toggle ${settings.showStress ? 'active' : ''}`,
+      () => {
+        settings.showStress = !settings.showStress;
+        persistNow();
+        renderApp();
+      },
+      'Toggle Russian vowel stress marks (S)'
+    )
+  );
+
+  const trLabels: Record<TranslitMode, string> = {
+    off: 'Translit: Off',
+    hover: 'Translit: Hover',
+    inline: 'Translit: Inline',
+  };
+  toggleGroup.appendChild(
+    makeButton(
+      trLabels[settings.translitMode],
+      `chip-toggle ${settings.translitMode === 'inline' ? 'active' : ''}`,
+      () => {
+        const order: TranslitMode[] = ['hover', 'inline', 'off'];
+        settings.translitMode = order[(order.indexOf(settings.translitMode) + 1) % order.length];
+        persistNow();
+        renderApp();
+        if (settings.layout === 'page' && currentBook) {
+          requestAnimationFrame(() => measurePagination(true));
+        }
+      },
+      'Cycle transliteration mode (T)'
+    )
+  );
+
+  const glLabels: Record<InlineGlossMode, string> = {
+    off: 'Gloss: Hover',
+    first: 'Gloss: 1st Seen',
+    always: 'Gloss: Always',
+  };
+  toggleGroup.appendChild(
+    makeButton(
+      glLabels[settings.inlineGlossMode],
+      `chip-toggle ${settings.inlineGlossMode !== 'off' ? 'active' : ''}`,
+      () => {
+        const order: InlineGlossMode[] = ['off', 'first', 'always'];
+        settings.inlineGlossMode =
+          order[(order.indexOf(settings.inlineGlossMode) + 1) % order.length];
+        persistNow();
+        renderApp();
+        if (settings.layout === 'page' && currentBook) {
+          requestAnimationFrame(() => measurePagination(true));
+        }
+      },
+      'Cycle inline English glosses (G)'
+    )
+  );
+
+  toggleGroup.appendChild(
+    makeButton(
+      `Forms`,
+      `chip-toggle ${settings.includeInflections ? 'active' : ''}`,
+      () => {
+        settings.includeInflections = !settings.includeInflections;
+        persistNow();
+        recomputePotential();
+        recomputeStats();
+        renderApp();
+      },
+      'Match English plurals, past tense, -ing, and irregular forms'
+    )
+  );
+
+  bar.append(sliderGroup, toggleGroup);
+  return bar;
+}
+
+function updatePresetStates(container: HTMLElement, value: number): void {
+  const buttons = container.querySelectorAll('.preset-pill');
+  buttons.forEach((b) => {
+    b.classList.toggle('active', Number(b.textContent) === value);
+  });
+}
+
+function computePreviewCoverage(): { woven: number; total: number; coveragePct: number } {
+  const toks = weaveText(WELCOME_PREVIEW_TEXT, getWeaveOptions(), true);
+  let woven = 0;
+  let total = 0;
+  for (const t of toks) {
+    if (t.kind === 'ru') {
+      woven++;
+      total++;
+    } else {
+      const m = t.value.match(/[A-Za-z]+(?:['’][A-Za-z]+)?/g);
+      if (m) total += m.length;
+    }
+  }
+  return { woven, total, coveragePct: total > 0 ? (woven / total) * 100 : 0 };
+}
+
+function updateWelcomePreviewOnly(): void {
+  const preview = document.getElementById('welcome-preview-text');
+  if (!preview) return;
+  preview.innerHTML = '';
+  const block: BookBlock = {
+    kind: 'paragraph',
+    runs: [{ text: WELCOME_PREVIEW_TEXT, style: 'normal' }],
+    text: WELCOME_PREVIEW_TEXT,
+  };
+  appendWeavedRuns(preview, block, getWeaveOptions(), new Set());
+}
+
+/* ---------- Welcome Screen ---------- */
+function renderWelcome(): HTMLElement {
+  const wrap = document.createElement('div');
+  wrap.className = 'welcome-scroll';
+
+  const card = document.createElement('div');
+  card.className = 'welcome-card';
+
+  const hero = document.createElement('div');
+  hero.className = 'hero';
+  hero.innerHTML = `
+    <span class="hero-eyebrow">Browser-Only Diglot Reader</span>
+    <h1>Read any English book with only the Russian words you know.</h1>
+    <p>Drop a DRM-free <strong>.mobi</strong> ebook to weave in only the top 1,000 most common Russian words—leaving complex words in English so you stay in flow. Hover or tap any Russian word for stress, transliteration, and pronunciation.</p>
+  `;
+  card.appendChild(hero);
+
+  if (errorMessage) {
+    const err = document.createElement('div');
+    err.className = 'error-banner';
+    err.textContent = errorMessage;
+    card.appendChild(err);
+  }
+
+  // Dropzone
+  const dz = document.createElement('div');
+  dz.className = 'dropzone';
+  const hiddenInput = document.createElement('input');
+  hiddenInput.type = 'file';
+  hiddenInput.accept = '.mobi,.prc,.azw,.html,.htm,.txt,.md';
+  hiddenInput.className = 'hidden';
+  hiddenInput.addEventListener('change', () => {
+    const f = hiddenInput.files?.[0];
+    if (f) void handleFileSelected(f);
+    hiddenInput.value = '';
+  });
+
+  dz.innerHTML = `
+    <div class="dropzone-icon">${ICONS.upload}</div>
+    <div class="dropzone-title">Drop your .mobi ebook here, or click to browse</div>
+    <div class="dropzone-sub">Supports DRM-free .mobi, .prc, .azw (PalmDOC / uncompressed), plus .html &amp; .txt. Everything stays 100% in your browser.</div>
+  `;
+  dz.appendChild(hiddenInput);
+  dz.addEventListener('click', () => hiddenInput.click());
+  card.appendChild(dz);
+
+  // Live preview card
+  const previewPanel = document.createElement('div');
+  previewPanel.className = 'preview-panel';
+  const ph = document.createElement('div');
+  ph.className = 'preview-header';
+  const pl = document.createElement('span');
+  pl.className = 'preview-label';
+  pl.textContent = `Live Preview — Top ${settings.wordLimit.toLocaleString()} Russian words woven`;
+  const pr = document.createElement('span');
+  pr.className = 'preview-label';
+  pr.textContent = 'Hover or click any Russian word';
+  ph.append(pl, pr);
+
+  const pt = document.createElement('p');
+  pt.id = 'welcome-preview-text';
+  pt.className = 'preview-text';
+  const previewBlock: BookBlock = {
+    kind: 'paragraph',
+    runs: [{ text: WELCOME_PREVIEW_TEXT, style: 'normal' }],
+    text: WELCOME_PREVIEW_TEXT,
+  };
+  appendWeavedRuns(pt, previewBlock, getWeaveOptions(), new Set());
+  previewPanel.append(ph, pt);
+  card.appendChild(previewPanel);
+
+  // Sample shelf
+  const samples = document.createElement('div');
+  samples.className = 'samples-section';
+  const sLabel = document.createElement('div');
+  sLabel.className = 'control-label';
+  sLabel.textContent = 'Or start reading a public-domain sample';
+  samples.appendChild(sLabel);
+
+  const grid = document.createElement('div');
+  grid.className = 'samples-grid';
+  for (const s of SAMPLE_BOOKS) {
+    const sc = document.createElement('button');
+    sc.type = 'button';
+    sc.className = 'sample-card';
+    sc.innerHTML = `
+      <span class="sample-card-title">${s.title}</span>
+      <span class="sample-card-author">${s.author}</span>
+      <span class="sample-card-sub">${s.subtitle}</span>
+    `;
+    sc.addEventListener('click', () => openBook(loadSampleBook(s.id), true));
+    grid.appendChild(sc);
+  }
+  samples.appendChild(grid);
+  card.appendChild(samples);
+
+  wrap.appendChild(card);
+  return wrap;
+}
+
+/* ---------- Reader Stage ---------- */
+function buildChapterContent(inner: HTMLElement): void {
+  if (!currentBook) return;
+  const ch = currentBook.chapters[currentChapterIndex];
+  if (!ch) return;
+
+  const opts = getWeaveOptions();
+  const seenInChapter = new Set<number>();
+
+  const meta = document.createElement('div');
+  meta.className = 'chapter-meta';
+  const metaLeft = document.createElement('span');
+  metaLeft.textContent = ch.title;
+  const metaRight = document.createElement('span');
+  const chCov = chapterCoverageCache.get(ch.id) ?? 0;
+  metaRight.textContent = `${ch.wordCount.toLocaleString()} words · ${chCov.toFixed(1)}% Russian`;
+  meta.append(metaLeft, metaRight);
+  inner.appendChild(meta);
+
+  let activeList: HTMLUListElement | null = null;
+  for (const blk of ch.blocks) {
+    if (blk.kind === 'list-item') {
+      if (!activeList) {
+        activeList = document.createElement('ul');
+        activeList.className = 'book-list';
+        inner.appendChild(activeList);
+      }
+      const li = document.createElement('li');
+      appendWeavedRuns(li, blk, opts, seenInChapter);
+      activeList.appendChild(li);
+      continue;
+    }
+    activeList = null;
+
+    if (blk.kind === 'divider') {
+      const hr = document.createElement('hr');
+      hr.className = 'book-divider';
+      inner.appendChild(hr);
+      continue;
+    }
+
+    const tag =
+      blk.kind === 'heading1'
+        ? 'h1'
+        : blk.kind === 'heading2'
+          ? 'h2'
+          : blk.kind === 'heading3'
+            ? 'h3'
+            : blk.kind === 'blockquote'
+              ? 'blockquote'
+              : 'p';
+    const el = document.createElement(tag);
+    appendWeavedRuns(el, blk, opts, seenInChapter);
+    inner.appendChild(el);
+  }
+
+  if (settings.layout === 'scroll') {
+    const endNav = document.createElement('div');
+    endNav.className = 'chapter-end-nav';
+    const prevBtn = makeButton(
+      `${ICONS.chevronLeft}<span>Previous chapter</span>`,
+      'paper-btn',
+      () => goChapter(currentChapterIndex - 1)
+    );
+    prevBtn.disabled = currentChapterIndex === 0;
+    const nextBtn = makeButton(
+      `<span>Next chapter</span>${ICONS.chevronRight}`,
+      'paper-btn',
+      () => goChapter(currentChapterIndex + 1)
+    );
+    nextBtn.disabled = currentChapterIndex >= currentBook.chapters.length - 1;
+    endNav.append(prevBtn, nextBtn);
+    inner.appendChild(endNav);
+  }
+}
+
+function rerenderReaderContentOnly(): void {
+  const inner = document.getElementById('paper-inner') || document.getElementById('paginated-columns');
+  if (!inner) return;
+  hideGloss();
+  inner.innerHTML = '';
+  buildChapterContent(inner);
+}
+
+function renderReaderViewport(): HTMLElement {
+  const vp = document.createElement('main');
+  vp.id = 'reader-viewport';
+  vp.className = `reader-viewport ${settings.layout === 'page' ? 'paginated' : ''}`;
+
+  const paper = document.createElement('article');
+  paper.className = 'paper';
+
+  if (settings.layout === 'page') {
+    const frame = document.createElement('div');
+    frame.id = 'paginated-frame';
+    frame.className = 'paginated-frame';
+    const cols = document.createElement('div');
+    cols.id = 'paginated-columns';
+    cols.className = 'paper-inner paginated-columns';
+    buildChapterContent(cols);
+    frame.appendChild(cols);
+    paper.appendChild(frame);
+  } else {
+    const inner = document.createElement('div');
+    inner.id = 'paper-inner';
+    inner.className = 'paper-inner';
+    buildChapterContent(inner);
+    paper.appendChild(inner);
+
+    let scrollTick: number | null = null;
+    vp.addEventListener('scroll', () => {
+      hideGloss();
+      if (scrollTick !== null) return;
+      scrollTick = window.setTimeout(() => {
+        scrollTick = null;
+        const max = Math.max(1, vp.scrollHeight - vp.clientHeight);
+        saveBookProgress(vp.scrollTop / max);
+        updateFooterOnly();
+      }, 180);
+    });
+  }
+
+  vp.appendChild(paper);
+  return vp;
+}
+
+/* ---------- Drawers ---------- */
+function renderChaptersDrawer(): HTMLElement {
+  const drawer = document.createElement('aside');
+  drawer.className = 'drawer left';
+
+  const header = document.createElement('div');
+  header.className = 'drawer-header';
+  const title = document.createElement('div');
+  title.className = 'drawer-title';
+  title.textContent = `Chapters (${currentBook?.chapters.length ?? 0})`;
+  header.append(
+    title,
+    makeButton(ICONS.x, 'btn btn-ghost btn-icon', () => {
+      activeDrawer = 'none';
+      renderApp();
+    })
+  );
+
+  const body = document.createElement('div');
+  body.className = 'drawer-body';
+
+  if (currentBook) {
+    currentBook.chapters.forEach((ch, idx) => {
+      const item = document.createElement('button');
+      item.type = 'button';
+      item.className = `chapter-item ${idx === currentChapterIndex ? 'active' : ''}`;
+      const t = document.createElement('div');
+      t.className = 'chapter-item-title';
+      t.textContent = ch.title;
+      const m = document.createElement('div');
+      m.className = 'chapter-item-meta';
+      const cov = chapterCoverageCache.get(ch.id) ?? 0;
+      m.textContent = `${ch.wordCount.toLocaleString()} words · ${cov.toFixed(1)}% woven`;
+      item.append(t, m);
+      item.addEventListener('click', () => {
+        activeDrawer = 'none';
+        goChapter(idx);
+      });
+      body.appendChild(item);
+    });
+  }
+
+  drawer.append(header, body);
+  return drawer;
+}
+
+function renderVocabDrawer(): HTMLElement {
+  const drawer = document.createElement('aside');
+  drawer.className = 'drawer right';
+
+  const header = document.createElement('div');
+  header.className = 'drawer-header';
+  const title = document.createElement('div');
+  title.className = 'drawer-title';
+  title.textContent = 'Russian Top 1,000';
+  header.append(
+    title,
+    makeButton(ICONS.x, 'btn btn-ghost btn-icon', () => {
+      activeDrawer = 'none';
+      renderApp();
+    })
+  );
+
+  const body = document.createElement('div');
+  body.className = 'drawer-body';
+
+  // Stats grid
+  const statsGrid = document.createElement('div');
+  statsGrid.className = 'vocab-stats-grid';
+  const addStat = (val: string, label: string): void => {
+    const box = document.createElement('div');
+    box.className = 'stat-box';
+    const v = document.createElement('div');
+    v.className = 'stat-value';
+    v.textContent = val;
+    const l = document.createElement('div');
+    l.className = 'stat-label';
+    l.textContent = label;
+    box.append(v, l);
+    statsGrid.appendChild(box);
+  };
+  if (bookStats) {
+    addStat(`${bookStats.coveragePct.toFixed(1)}%`, 'Book Woven');
+    addStat(`${bookStats.uniqueRanksUsed}`, 'Active in Book');
+  } else {
+    addStat(`${settings.wordLimit}`, 'Slider Limit');
+    addStat(`${TOTAL_VOCAB_COUNT}`, 'Dictionary Size');
+  }
+  addStat(`${excludedRanks.size}`, 'Skipped / Hidden');
+  addStat(`${includedRanks.size}`, 'Pinned Extra');
+  body.appendChild(statsGrid);
+
+  // Tabs
+  const tabs = document.createElement('div');
+  tabs.className = 'tab-bar';
+  const tabDefs: [VocabTab, string][] = [
+    ['book', 'In Book'],
+    ['all', 'All 1,000'],
+    ['hidden', `Skipped (${excludedRanks.size})`],
+  ];
+  for (const [id, label] of tabDefs) {
+    tabs.appendChild(
+      makeButton(label, `tab-btn ${vocabTab === id ? 'active' : ''}`, () => {
+        vocabTab = id;
+        renderVocabListOnly(listWrap);
+        Array.from(tabs.children).forEach((c, i) =>
+          c.classList.toggle('active', tabDefs[i][0] === vocabTab)
+        );
+      })
+    );
+  }
+  body.appendChild(tabs);
+
+  // Search + POS filter + Sort
+  const filters = document.createElement('div');
+  filters.className = 'vocab-filters';
+  const sw = document.createElement('div');
+  sw.className = 'search-wrap';
+  sw.innerHTML = ICONS.search;
+  const searchInput = document.createElement('input');
+  searchInput.type = 'search';
+  searchInput.className = 'input-field';
+  searchInput.placeholder = 'Search Russian or English...';
+  searchInput.value = vocabSearch;
+  searchInput.addEventListener('input', () => {
+    vocabSearch = searchInput.value.trim().toLowerCase();
+    renderVocabListOnly(listWrap);
+  });
+  sw.appendChild(searchInput);
+  filters.appendChild(sw);
+
+  const posSelect = document.createElement('select');
+  posSelect.className = 'select-field';
+  posSelect.style.width = '106px';
+  const allOpt = document.createElement('option');
+  allOpt.value = 'all';
+  allOpt.textContent = 'All types';
+  posSelect.appendChild(allOpt);
+  for (const [k, label] of Object.entries(POS_LABELS)) {
+    const o = document.createElement('option');
+    o.value = k;
+    o.textContent = label;
+    if (vocabPosFilter === k) o.selected = true;
+    posSelect.appendChild(o);
+  }
+  posSelect.addEventListener('change', () => {
+    vocabPosFilter = posSelect.value as 'all' | PartOfSpeech;
+    renderVocabListOnly(listWrap);
+  });
+  filters.appendChild(posSelect);
+  body.appendChild(filters);
+
+  if (vocabTab === 'book') {
+    const sortRow = document.createElement('div');
+    sortRow.style.display = 'flex';
+    sortRow.style.justifyContent = 'space-between';
+    sortRow.style.alignItems = 'center';
+    const note = document.createElement('span');
+    note.style.fontSize = '11px';
+    note.style.color = 'var(--text-muted)';
+    note.textContent = currentBook ? 'Counts across full book' : 'Open a book to see counts';
+    const sortBtn = makeButton(
+      `Sort: ${vocabSort === 'count' ? 'Frequency' : 'Rank'}`,
+      'tiny-toggle',
+      () => {
+        vocabSort = vocabSort === 'count' ? 'rank' : 'count';
+        sortBtn.textContent = `Sort: ${vocabSort === 'count' ? 'Frequency' : 'Rank'}`;
+        renderVocabListOnly(listWrap);
+      }
+    );
+    sortRow.append(note, sortBtn);
+    body.appendChild(sortRow);
+  }
+
+  if (excludedRanks.size > 0 || includedRanks.size > 0) {
+    const resetBtn = makeButton(
+      `${ICONS.rotateCcw}<span>Reset custom word overrides</span>`,
+      'btn',
+      () => {
+        excludedRanks.clear();
+        includedRanks.clear();
+        persistNow();
+        recomputeStats();
+        renderApp();
+        showToast('Cleared custom word overrides');
+      }
+    );
+    body.appendChild(resetBtn);
+  }
+
+  const listWrap = document.createElement('div');
+  listWrap.style.display = 'flex';
+  listWrap.style.flexDirection = 'column';
+  listWrap.style.gap = '6px';
+  renderVocabListOnly(listWrap);
+  body.appendChild(listWrap);
+
+  drawer.append(header, body);
+  return drawer;
+}
+
+function renderVocabListOnly(container: HTMLElement): void {
+  container.innerHTML = '';
+
+  let rows = RUSSIAN_1000.slice();
+  if (vocabTab === 'book') {
+    rows = rows.filter((e) => (potentialCountsByRank.get(e.rank) ?? 0) > 0);
+  } else if (vocabTab === 'hidden') {
+    rows = rows.filter((e) => excludedRanks.has(e.rank));
+  }
+
+  if (vocabPosFilter !== 'all') {
+    rows = rows.filter((e) => e.pos === vocabPosFilter);
+  }
+
+  if (vocabSearch) {
+    rows = rows.filter(
+      (e) =>
+        e.ru.toLowerCase().includes(vocabSearch) ||
+        e.translitPlain.toLowerCase().includes(vocabSearch) ||
+        e.gloss.toLowerCase().includes(vocabSearch) ||
+        e.en.some((w) => w.includes(vocabSearch))
+    );
+  }
+
+  if (vocabTab === 'book' && vocabSort === 'count') {
+    rows.sort((a, b) => (potentialCountsByRank.get(b.rank) ?? 0) - (potentialCountsByRank.get(a.rank) ?? 0));
+  } else {
+    rows.sort((a, b) => a.rank - b.rank);
+  }
+
+  if (rows.length === 0) {
+    const empty = document.createElement('div');
+    empty.style.fontSize = '12.5px';
+    empty.style.color = 'var(--text-muted)';
+    empty.style.textAlign = 'center';
+    empty.style.padding = '20px 8px';
+    empty.textContent =
+      vocabTab === 'hidden'
+        ? 'No skipped words yet. Click any Russian word in the reader to skip it.'
+        : vocabTab === 'book' && !currentBook
+          ? 'Open a book or sample to inspect matched vocabulary.'
+          : 'No matching words found.';
+    container.appendChild(empty);
+    return;
+  }
+
+  const MAX_RENDER = 250;
+  const slice = rows.slice(0, MAX_RENDER);
+
+  for (const e of slice) {
+    const active = isRankActive(e.rank);
+    const hasTrigger = e.en.length > 0;
+    const row = document.createElement('div');
+    row.className = `vocab-row ${!active || !hasTrigger ? 'inactive' : ''}`;
+
+    const main = document.createElement('div');
+    main.className = 'vocab-row-main';
+    const top = document.createElement('div');
+    top.className = 'vocab-row-top';
+    const ru = document.createElement('span');
+    ru.className = 'vocab-row-ru';
+    ru.textContent = settings.showStress ? e.ruStress : e.ru;
+    const rk = document.createElement('span');
+    rk.className = 'vocab-row-rank';
+    rk.textContent = `#${e.rank} · ${e.translitPlain}`;
+    top.append(ru, rk);
+
+    const gl = document.createElement('div');
+    gl.className = 'vocab-row-gloss';
+    gl.textContent = hasTrigger ? e.gloss : `${e.gloss} (particle / reference only)`;
+    main.append(top, gl);
+
+    const right = document.createElement('div');
+    right.className = 'vocab-row-right';
+
+    const count = potentialCountsByRank.get(e.rank) ?? 0;
+    if (count > 0) {
+      const cEl = document.createElement('span');
+      cEl.className = 'vocab-count';
+      cEl.textContent = `${count}×`;
+      right.appendChild(cEl);
+    }
+
+    if (canSpeakRussian()) {
+      const spk = makeButton(
+        ICONS.volume,
+        'tiny-toggle',
+        () => speakRussian(e.ru),
+        'Pronounce word'
+      );
+      spk.style.padding = '0 6px';
+      right.appendChild(spk);
+    }
+
+    if (hasTrigger) {
+      const tgl = makeButton(
+        active ? 'On' : 'Off',
+        `tiny-toggle ${active ? 'on' : 'off'}`,
+        () => {
+          if (active) {
+            excludedRanks.add(e.rank);
+            includedRanks.delete(e.rank);
+          } else {
+            excludedRanks.delete(e.rank);
+            if (e.rank > settings.wordLimit) {
+              includedRanks.add(e.rank);
+            }
+          }
+          persistNow();
+          recomputeStats();
+          if (currentBook) rerenderReaderContentOnly();
+          else updateWelcomePreviewOnly();
+          const cb = document.getElementById('coverage-badge');
+          if (cb && bookStats) {
+            cb.textContent = `${bookStats.coveragePct.toFixed(1)}% woven · ${bookStats.uniqueRanksUsed} active`;
+          }
+          renderVocabListOnly(container);
+        }
+      );
+      right.appendChild(tgl);
+    }
+
+    row.append(main, right);
+    container.appendChild(row);
+  }
+
+  if (rows.length > MAX_RENDER) {
+    const more = document.createElement('div');
+    more.style.fontSize = '11px';
+    more.style.color = 'var(--text-muted)';
+    more.style.textAlign = 'center';
+    more.style.padding = '8px';
+    more.textContent = `Showing first ${MAX_RENDER} of ${rows.length} words — use search or type filter to narrow.`;
+    container.appendChild(more);
+  }
+}
+
+/* ---------- Settings Popover ---------- */
+function renderSettingsPopover(): HTMLElement {
+  const pop = document.createElement('div');
+  pop.className = 'settings-popover';
+  pop.addEventListener('click', (ev) => ev.stopPropagation());
+
+  // Themes
+  const themeBlock = document.createElement('div');
+  themeBlock.className = 'setting-block';
+  themeBlock.innerHTML = `<div class="setting-label"><span>Paper Theme</span></div>`;
+  const swatches = document.createElement('div');
+  swatches.className = 'swatch-row';
+  const themeDefs: [ReaderTheme, string, string, string][] = [
+    ['ivory', 'Ivory', '#fbf8f1', '#1e2024'],
+    ['white', 'White', '#ffffff', '#14161a'],
+    ['sepia', 'Sepia', '#f1e5cd', '#2f2418'],
+    ['dark', 'Night', '#161a24', '#e5e9f2'],
+  ];
+  for (const [id, label, bg, fg] of themeDefs) {
+    const b = makeButton(
+      label,
+      `swatch-btn ${settings.theme === id ? 'active' : ''}`,
+      () => {
+        settings.theme = id;
+        applyThemeAndTypography();
+        persistNow();
+        renderApp();
+      }
+    );
+    b.style.background = bg;
+    b.style.color = fg;
+    swatches.appendChild(b);
+  }
+  themeBlock.appendChild(swatches);
+  pop.appendChild(themeBlock);
+
+  // Layout
+  const layoutBlock = document.createElement('div');
+  layoutBlock.className = 'setting-block';
+  layoutBlock.innerHTML = `<div class="setting-label"><span>Reading Layout</span></div>`;
+  const layoutSeg = document.createElement('div');
+  layoutSeg.className = 'segmented';
+  for (const [id, label] of [
+    ['scroll', 'Continuous Scroll'],
+    ['page', 'Page Turn'],
+  ] as [ReadingLayout, string][]) {
+    layoutSeg.appendChild(
+      makeButton(label, `seg-btn ${settings.layout === id ? 'active' : ''}`, () => {
+        settings.layout = id;
+        persistNow();
+        renderApp();
+        if (id === 'page' && currentBook) {
+          requestAnimationFrame(() => measurePagination(false));
+        }
+      })
+    );
+  }
+  layoutBlock.appendChild(layoutSeg);
+  pop.appendChild(layoutBlock);
+
+  // Font family
+  const fontBlock = document.createElement('div');
+  fontBlock.className = 'setting-block';
+  fontBlock.innerHTML = `<div class="setting-label"><span>Typeface</span></div>`;
+  const fontSeg = document.createElement('div');
+  fontSeg.className = 'segmented';
+  for (const [id, label] of [
+    ['serif', 'Serif'],
+    ['book', 'Book'],
+    ['sans', 'Sans'],
+  ] as [FontFamily, string][]) {
+    fontSeg.appendChild(
+      makeButton(label, `seg-btn ${settings.fontFamily === id ? 'active' : ''}`, () => {
+        settings.fontFamily = id;
+        applyThemeAndTypography();
+        persistNow();
+        if (settings.layout === 'page' && currentBook) {
+          requestAnimationFrame(() => measurePagination(true));
+        }
+        renderApp();
+      })
+    );
+  }
+  fontBlock.appendChild(fontSeg);
+  pop.appendChild(fontBlock);
+
+  // Highlight Style
+  const hlBlock = document.createElement('div');
+  hlBlock.className = 'setting-block';
+  hlBlock.innerHTML = `<div class="setting-label"><span>Russian Highlight</span></div>`;
+  const hlSeg = document.createElement('div');
+  hlSeg.className = 'segmented';
+  for (const [id, label] of [
+    ['tint', 'Tint'],
+    ['underline', 'Underline'],
+    ['plain', 'Plain'],
+  ] as [HighlightStyle, string][]) {
+    hlSeg.appendChild(
+      makeButton(label, `seg-btn ${settings.highlightStyle === id ? 'active' : ''}`, () => {
+        settings.highlightStyle = id;
+        applyThemeAndTypography();
+        persistNow();
+        renderApp();
+      })
+    );
+  }
+  hlBlock.appendChild(hlSeg);
+  pop.appendChild(hlBlock);
+
+  // Font Size
+  pop.appendChild(
+    makeRangeSetting('Font Size', `${settings.fontSize}px`, 14, 28, 1, settings.fontSize, (v) => {
+      settings.fontSize = v;
+      applyThemeAndTypography();
+      if (settings.layout === 'page' && currentBook) {
+        requestAnimationFrame(() => measurePagination(true));
+      }
+      persistNow();
+    })
+  );
+
+  // Line Height
+  pop.appendChild(
+    makeRangeSetting(
+      'Line Spacing',
+      settings.lineHeight.toFixed(2),
+      1.35,
+      2.15,
+      0.05,
+      settings.lineHeight,
+      (v) => {
+        settings.lineHeight = v;
+        applyThemeAndTypography();
+        if (settings.layout === 'page' && currentBook) {
+          requestAnimationFrame(() => measurePagination(true));
+        }
+        persistNow();
+      }
+    )
+  );
+
+  // Measure width
+  pop.appendChild(
+    makeRangeSetting(
+      'Column Width',
+      `${settings.measureWidth}px`,
+      520,
+      900,
+      20,
+      settings.measureWidth,
+      (v) => {
+        settings.measureWidth = v;
+        applyThemeAndTypography();
+        persistNow();
+      }
+    )
+  );
+
+  // Checkboxes
+  const addCheck = (label: string, checked: boolean, onChange: (v: boolean) => void): void => {
+    const lbl = document.createElement('label');
+    lbl.className = 'setting-check';
+    const sp = document.createElement('span');
+    sp.textContent = label;
+    const inp = document.createElement('input');
+    inp.type = 'checkbox';
+    inp.checked = checked;
+    inp.addEventListener('change', () => onChange(inp.checked));
+    lbl.append(sp, inp);
+    pop.appendChild(lbl);
+  };
+
+  addCheck('Skip capitalized names mid-sentence', settings.skipProperNouns, (v) => {
+    settings.skipProperNouns = v;
+    persistNow();
+    recomputeStats();
+    renderApp();
+  });
+
+  addCheck('Include English word forms (-s, -ed, -ing)', settings.includeInflections, (v) => {
+    settings.includeInflections = v;
+    persistNow();
+    recomputePotential();
+    recomputeStats();
+    renderApp();
+  });
+
+  // Reset defaults button
+  pop.appendChild(
+    makeButton(`${ICONS.rotateCcw}<span>Reset reader settings</span>`, 'btn', () => {
+      settings = { ...DEFAULT_SETTINGS };
+      applyThemeAndTypography();
+      persistNow();
+      recomputePotential();
+      recomputeStats();
+      renderApp();
+      showToast('Reader settings reset');
+    })
+  );
+
+  return pop;
+}
+
+function makeRangeSetting(
+  label: string,
+  valText: string,
+  min: number,
+  max: number,
+  step: number,
+  value: number,
+  onInput: (val: number) => void
+): HTMLElement {
+  const block = document.createElement('div');
+  block.className = 'setting-block';
+  const lbl = document.createElement('div');
+  lbl.className = 'setting-label';
+  const name = document.createElement('span');
+  name.textContent = label;
+  const val = document.createElement('span');
+  val.textContent = valText;
+  lbl.append(name, val);
+
+  const inp = document.createElement('input');
+  inp.type = 'range';
+  inp.className = 'range-input';
+  inp.style.width = '100%';
+  inp.min = String(min);
+  inp.max = String(max);
+  inp.step = String(step);
+  inp.value = String(value);
+  inp.addEventListener('input', () => {
+    const v = Number(inp.value);
+    val.textContent =
+      step < 1 ? v.toFixed(2) : label === 'Font Size' || label === 'Column Width' ? `${v}px` : String(v);
+    onInput(v);
+  });
+  block.append(lbl, inp);
+  return block;
+}
+
+/* ---------- Footer ---------- */
+function renderFooter(): HTMLElement {
+  const footer = document.createElement('footer');
+  footer.className = 'footerbar';
+  footer.id = 'footerbar';
+
+  if (!currentBook) {
+    const left = document.createElement('div');
+    left.className = 'footer-status';
+    left.textContent = `1,000 most common Russian words · 100% client-side · Zero backend`;
+    const hints = document.createElement('div');
+    hints.className = 'footer-hints';
+    hints.innerHTML = `<span><span class="kbd">S</span> Stress</span><span><span class="kbd">T</span> Translit</span><span><span class="kbd">G</span> Gloss</span><span><span class="kbd">F</span> Fullscreen</span>`;
+    footer.append(left, hints);
+    return footer;
+  }
+
+  const nav = document.createElement('div');
+  nav.className = 'footer-nav';
+  const prevBtn = makeButton(
+    `${ICONS.chevronLeft}<span>${settings.layout === 'page' ? 'Prev' : 'Ch −'}</span>`,
+    'btn',
+    () => goPage(-1)
+  );
+  prevBtn.id = 'footer-prev';
+  const nextBtn = makeButton(
+    `<span>${settings.layout === 'page' ? 'Next' : 'Ch +'}</span>${ICONS.chevronRight}`,
+    'btn',
+    () => goPage(1)
+  );
+  nextBtn.id = 'footer-next';
+  nav.append(prevBtn, nextBtn);
+
+  const track = document.createElement('div');
+  track.className = 'progress-track';
+  const fill = document.createElement('div');
+  fill.className = 'progress-fill';
+  fill.id = 'progress-fill';
+  track.appendChild(fill);
+
+  const status = document.createElement('div');
+  status.className = 'footer-status';
+  status.id = 'footer-status';
+
+  const hints = document.createElement('div');
+  hints.className = 'footer-hints';
+  hints.innerHTML = `<span><span class="kbd">←</span>/<span class="kbd">→</span> Nav</span><span><span class="kbd">S</span> Stress</span><span><span class="kbd">T</span> Translit</span><span><span class="kbd">G</span> Gloss</span><span><span class="kbd">F</span> Full</span>`;
+
+  footer.append(nav, track, status, hints);
+  queueMicrotask(updateFooterOnly);
+  return footer;
+}
+
+function updateFooterOnly(): void {
+  if (!currentBook) return;
+  const status = document.getElementById('footer-status');
+  const fill = document.getElementById('progress-fill');
+  const prevBtn = document.getElementById('footer-prev') as HTMLButtonElement | null;
+  const nextBtn = document.getElementById('footer-next') as HTMLButtonElement | null;
+  if (!status || !fill) return;
+
+  const chCount = currentBook.chapters.length;
+  let pct = 0;
+  let text = '';
+
+  if (settings.layout === 'page') {
+    const chProgress = (currentPageIndex + 1) / Math.max(1, totalPagesInChapter);
+    pct = ((currentChapterIndex + chProgress) / Math.max(1, chCount)) * 100;
+    text = `Ch ${currentChapterIndex + 1}/${chCount} · Page ${currentPageIndex + 1}/${totalPagesInChapter}`;
+    if (prevBtn) prevBtn.disabled = currentChapterIndex === 0 && currentPageIndex === 0;
+    if (nextBtn) {
+      nextBtn.disabled =
+        currentChapterIndex === chCount - 1 && currentPageIndex >= totalPagesInChapter - 1;
+    }
+  } else {
+    const vp = document.getElementById('reader-viewport');
+    const ratio = vp
+      ? vp.scrollTop / Math.max(1, vp.scrollHeight - vp.clientHeight)
+      : 0;
+    pct = ((currentChapterIndex + Math.min(1, ratio)) / Math.max(1, chCount)) * 100;
+    const ch = currentBook.chapters[currentChapterIndex];
+    const minLeft = Math.max(1, Math.round((ch.wordCount * (1 - ratio)) / 220));
+    text = `Ch ${currentChapterIndex + 1}/${chCount} · ${Math.round(pct)}% · ~${minLeft} min left`;
+    if (prevBtn) prevBtn.disabled = currentChapterIndex === 0;
+    if (nextBtn) nextBtn.disabled = currentChapterIndex >= chCount - 1;
+  }
+
+  fill.style.width = `${Math.max(2, Math.min(100, pct))}%`;
+  status.textContent = text;
+}
+
+/* ---------- Toast ---------- */
+function renderToast(): void {
+  let el = document.getElementById('toast');
+  if (!toastText) {
+    if (el) el.remove();
+    return;
+  }
+  if (!el) {
+    el = document.createElement('div');
+    el.id = 'toast';
+    el.className = 'toast';
+    document.body.appendChild(el);
+  }
+  el.textContent = toastText;
+}
+
+function toggleFullscreen(): void {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+}
+
+/* ---------- Main Render ---------- */
+function renderApp(): void {
+  applyThemeAndTypography();
+  hideGloss();
+  app.innerHTML = '';
+  app.classList.toggle('fullscreen-mode', Boolean(document.fullscreenElement));
+
+  app.appendChild(renderTopbar());
+  app.appendChild(renderControlbar());
+
+  const stage = document.createElement('div');
+  stage.className = 'stage';
+
+  if (currentBook) {
+    stage.appendChild(renderReaderViewport());
+  } else {
+    stage.appendChild(renderWelcome());
+  }
+
+  if (activeDrawer !== 'none') {
+    const backdrop = document.createElement('div');
+    backdrop.className = 'drawer-backdrop';
+    backdrop.addEventListener('click', () => {
+      activeDrawer = 'none';
+      renderApp();
+    });
+    stage.appendChild(backdrop);
+
+    if (activeDrawer === 'chapters' && currentBook) {
+      stage.appendChild(renderChaptersDrawer());
+    } else if (activeDrawer === 'vocab') {
+      stage.appendChild(renderVocabDrawer());
+    }
+  }
+
+  app.appendChild(stage);
+
+  if (settingsOpen) {
+    app.appendChild(renderSettingsPopover());
+  }
+
+  app.appendChild(renderFooter());
+  renderToast();
+}
+
+/* ---------- Global Events ---------- */
+document.addEventListener('click', () => {
+  if (activeGloss?.pinned) {
+    hideGloss();
+  }
+  if (settingsOpen || samplesMenuOpen) {
+    settingsOpen = false;
+    samplesMenuOpen = false;
+    renderApp();
+  }
+});
+
+document.addEventListener('keydown', (ev) => {
+  const tag = (ev.target as HTMLElement | null)?.tagName.toLowerCase();
+  if (tag === 'input' || tag === 'textarea' || tag === 'select') {
+    if (ev.key === 'Escape') {
+      (ev.target as HTMLElement).blur();
+    }
+    return;
+  }
+
+  if (ev.key === 'Escape') {
+    hideGloss();
+    if (settingsOpen || samplesMenuOpen || activeDrawer !== 'none') {
+      settingsOpen = false;
+      samplesMenuOpen = false;
+      activeDrawer = 'none';
+      renderApp();
+    }
+    return;
+  }
+
+  if (ev.key === 's' || ev.key === 'S') {
+    settings.showStress = !settings.showStress;
+    persistNow();
+    renderApp();
+    showToast(`Stress marks ${settings.showStress ? 'on' : 'off'}`);
+  } else if (ev.key === 't' || ev.key === 'T') {
+    const order: TranslitMode[] = ['hover', 'inline', 'off'];
+    settings.translitMode = order[(order.indexOf(settings.translitMode) + 1) % order.length];
+    persistNow();
+    renderApp();
+    showToast(`Transliteration: ${settings.translitMode}`);
+  } else if (ev.key === 'g' || ev.key === 'G') {
+    const order: InlineGlossMode[] = ['off', 'first', 'always'];
+    settings.inlineGlossMode = order[(order.indexOf(settings.inlineGlossMode) + 1) % order.length];
+    persistNow();
+    renderApp();
+    showToast(`Inline English gloss: ${settings.inlineGlossMode}`);
+  } else if (ev.key === 'f' || ev.key === 'F') {
+    toggleFullscreen();
+  } else if (ev.key === 'ArrowRight' && currentBook) {
+    goPage(1);
+  } else if (ev.key === 'ArrowLeft' && currentBook) {
+    goPage(-1);
+  }
+});
+
+document.addEventListener('fullscreenchange', () => {
+  renderApp();
+  if (settings.layout === 'page' && currentBook) {
+    requestAnimationFrame(() => measurePagination(true));
+  }
+});
+
+// Window-level drag and drop for .mobi / .prc / .azw / .html / .txt
+let dragDepth = 0;
+window.addEventListener('dragenter', (ev) => {
+  ev.preventDefault();
+  dragDepth++;
+  document.querySelector('.dropzone')?.classList.add('dragover');
+});
+window.addEventListener('dragover', (ev) => ev.preventDefault());
+window.addEventListener('dragleave', (ev) => {
+  ev.preventDefault();
+  dragDepth = Math.max(0, dragDepth - 1);
+  if (dragDepth === 0) {
+    document.querySelector('.dropzone')?.classList.remove('dragover');
+  }
+});
+window.addEventListener('drop', (ev) => {
+  ev.preventDefault();
+  dragDepth = 0;
+  document.querySelector('.dropzone')?.classList.remove('dragover');
+  const f = ev.dataTransfer?.files?.[0];
+  if (f) void handleFileSelected(f);
+});
+
+window.addEventListener('resize', () => {
+  hideGloss();
+  if (settings.layout === 'page' && currentBook) {
+    measurePagination(true);
+  }
+});
+
+renderApp();

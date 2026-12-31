@@ -1,0 +1,19 @@
+{
+  "name": "lingua-franca",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Read English .mobi ebooks in the browser with only the top 1,000 most common Russian words woven in — zero backend required.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host",
+    "test": "vitest run",
+    "test:watch": "vitest"
+  },
+  "devDependencies": {
+    "typescript": "^5.8.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2"
+  }
+}
