@@ -6,7 +6,12 @@ export type InlineGlossMode = 'off' | 'first' | 'always';
 export type ReadingLayout = 'scroll' | 'page';
 
 export interface AppSettings {
-  wordLimit: number;
+  /** Target percentage of book words to translate (0..100%) */
+  bookPercent: number;
+  /** Translate multi-word phrases, contractions, and dynamic grammatical agreements */
+  usePhrases: boolean;
+  /** Optional in-browser neural full-sentence translation mode (loads Xenova/opus-mt-en-ru on demand) */
+  neuralMode: boolean;
   showStress: boolean;
   translitMode: TranslitMode;
   inlineGlossMode: InlineGlossMode;
@@ -35,10 +40,12 @@ export interface PersistedState {
   progressByBook: Record<string, BookProgress>;
 }
 
-const STORAGE_KEY = 'lingua_franca_state_v1';
+const STORAGE_KEY = 'lingua_franca_state_v2';
 
 export const DEFAULT_SETTINGS: AppSettings = {
-  wordLimit: 1000,
+  bookPercent: 70,
+  usePhrases: true,
+  neuralMode: false,
   showStress: true,
   translitMode: 'hover',
   inlineGlossMode: 'off',

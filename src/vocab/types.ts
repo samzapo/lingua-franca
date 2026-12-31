@@ -1,3 +1,5 @@
+export type PosCode = 'n' | 'v' | 'a' | 'd' | 'p' | 'c' | 'r' | 'm' | 't' | 'i';
+
 export type PartOfSpeech =
   | 'pron'
   | 'prep'
@@ -11,6 +13,61 @@ export type PartOfSpeech =
   | 'det'
   | 'intj';
 
+export const POS_CODE_TO_POS: Record<PosCode, PartOfSpeech> = {
+  n: 'noun',
+  v: 'verb',
+  a: 'adj',
+  d: 'adv',
+  p: 'prep',
+  c: 'conj',
+  r: 'pron',
+  m: 'num',
+  t: 'part',
+  i: 'intj',
+};
+
+/** Compact OpenRussian verb conjugation table */
+export interface VerbForms {
+  pastM: string;
+  pastF: string;
+  pastN: string;
+  pastPl: string;
+  sg1: string;
+  sg2: string;
+  sg3: string;
+  pl1: string;
+  pl2: string;
+  pl3: string;
+  impSg: string;
+}
+
+/** Compact OpenRussian noun declension table */
+export interface NounForms {
+  gender: 'm' | 'f' | 'n' | 'pl' | '';
+  plNom: string;
+  sgGen: string;
+  sgDat: string;
+  sgAcc: string;
+  sgInst: string;
+  sgPrep: string;
+  plGen: string;
+  plDat: string;
+  plInst: string;
+  plPrep: string;
+}
+
+/** Compact OpenRussian adjective agreement & comparative table */
+export interface AdjForms {
+  fNom: string;
+  nNom: string;
+  plNom: string;
+  shortM: string;
+  shortF: string;
+  shortN: string;
+  shortPl: string;
+  comp: string;
+}
+
 export interface VocabEntry {
   rank: number;
   ru: string;
@@ -20,16 +77,41 @@ export interface VocabEntry {
   en: string[];
   translit: string;
   translitPlain: string;
+  verb?: VerbForms;
+  noun?: NounForms;
+  adj?: AdjForms;
+}
+
+/** Wire format stored in russian-core.json and public/data/russian-dict.json */
+export type CompactVocabRow = [
+  ru: string,
+  ruStress: string,
+  posCode: PosCode,
+  gloss: string,
+  en: string[],
+  forms?: string[],
+];
+
+export interface PhraseEntry {
+  en: string;
+  tokens: string[];
+  ru: string;
+  ruStress: string;
+  gloss: string;
+  rank: number;
+  grammarNote?: string;
 }
 
 export interface WeaveOptions {
-  /** Include words with rank <= wordLimit (e.g. 50..1000) */
+  /** Include words/phrases with rank <= wordLimit */
   wordLimit: number;
-  /** Match English plurals, past tense, -ing, and irregular forms */
+  /** Match English plurals, past tense, -ing, and irregular forms + Russian conjugations/cases */
   includeInflections: boolean;
-  /** Skip mid-sentence capitalized words (likely proper nouns like Mr. White or May) */
+  /** Translate multi-word idioms, contractions, and phrase-level agreements */
+  usePhrases: boolean;
+  /** Skip mid-sentence capitalized words (likely proper nouns like Mr. White or Alice) */
   skipProperNouns: boolean;
-  /** Specific ranks the user has hidden / marked mastered (excluded from weaving) */
+  /** Specific ranks the user has hidden / skipped */
   excludedRanks: ReadonlySet<number>;
   /** Specific ranks the user explicitly force-enabled even above wordLimit */
   includedRanks: ReadonlySet<number>;
@@ -42,13 +124,17 @@ export type WeaveToken =
     }
   | {
       kind: 'ru';
-      /** Original English token as it appeared in the text */
+      /** Original English token or phrase as it appeared in the text */
       original: string;
       /** Matched lowercase base English trigger */
       matchedBase: string;
-      /** Whether matched through inflection rather than exact trigger */
+      /** Whether inflected or conjugated */
       inflected: boolean;
-      /** Matched Russian vocabulary entry */
+      /** Whether matched as a multi-word phrase or contraction */
+      isPhrase?: boolean;
+      /** Grammatical inflection label shown in gloss card (e.g. "Past masculine", "Prepositional case") */
+      grammarNote?: string;
+      /** Matched Russian vocabulary entry (synthetic for fixed multi-word phrases) */
       entry: VocabEntry;
       /** Display text preserving source capitalization (without stress) */
       ruDisplay: string;

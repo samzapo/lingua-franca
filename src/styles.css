@@ -1467,6 +1467,82 @@ button {
 }
 
 /* ---------- Toast ---------- */
+.gloss-grammar {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--teal);
+  background: rgba(20, 184, 166, 0.14);
+  padding: 2px 6px;
+  border-radius: 5px;
+}
+
+.neural-banner {
+  margin: 0 0 18px;
+  padding: 11px 14px;
+  border-radius: 10px;
+  border: 1px solid rgba(20, 184, 166, 0.35);
+  background: rgba(20, 184, 166, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  color: var(--paper-ink);
+}
+
+.neural-banner-btn {
+  padding: 6px 12px;
+  border-radius: 7px;
+  border: 1px solid rgba(20, 184, 166, 0.55);
+  background: rgba(20, 184, 166, 0.18);
+  color: var(--paper-ink);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.neural-banner-btn:hover {
+  background: rgba(20, 184, 166, 0.3);
+}
+
+.neural-block {
+  cursor: pointer;
+  border-radius: 6px;
+  transition: background 0.14s ease;
+}
+
+.neural-block:hover {
+  background: var(--ru-bg);
+}
+
+.neural-block.showing-orig {
+  font-style: italic;
+  color: var(--paper-muted);
+}
+
+.dict-status-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--teal);
+  margin-right: 4px;
+}
+
+.word-count-pill {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--accent);
+  background: var(--accent-soft);
+  padding: 3px 9px;
+  border-radius: 999px;
+  min-width: 108px;
+  text-align: center;
+  white-space: nowrap;
+}
+
 .toast {
   position: fixed;
   bottom: 62px;

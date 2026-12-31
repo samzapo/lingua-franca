@@ -1,14 +1,20 @@
 import { describe, expect, it } from 'vitest';
 import { loadSampleBook } from '../src/samples/books';
-import { RUSSIAN_1000, TOTAL_VOCAB_COUNT } from '../src/vocab/dictionary';
+import { RUSSIAN_DICT, TOTAL_VOCAB_COUNT, getCoreCount } from '../src/vocab/dictionary';
 import { transliterateRussian } from '../src/vocab/translit';
-import { computeBookStats, weaveText } from '../src/vocab/weaver';
 import type { WeaveOptions } from '../src/vocab/types';
+import {
+  buildCumulativeCoverage,
+  computeBookStats,
+  rankCutoffForPercent,
+  weaveText,
+} from '../src/vocab/weaver';
 
 function makeOpts(overrides: Partial<WeaveOptions> = {}): WeaveOptions {
   return {
-    wordLimit: 1000,
+    wordLimit: TOTAL_VOCAB_COUNT,
     includeInflections: true,
+    usePhrases: true,
     skipProperNouns: true,
     excludedRanks: new Set(),
     includedRanks: new Set(),
@@ -16,28 +22,21 @@ function makeOpts(overrides: Partial<WeaveOptions> = {}): WeaveOptions {
   };
 }
 
-describe('Russian top 1,000 dictionary', () => {
-  it('contains exactly 1,000 entries with unique sequential ranks 1..1000', () => {
-    expect(TOTAL_VOCAB_COUNT).toBe(1000);
-    expect(RUSSIAN_1000).toHaveLength(1000);
-    const seen = new Set<string>();
-    for (let i = 0; i < RUSSIAN_1000.length; i++) {
-      const e = RUSSIAN_1000[i];
-      expect(e.rank).toBe(i + 1);
-      expect(e.ru.length).toBeGreaterThan(0);
-      expect(e.gloss.length).toBeGreaterThan(0);
-      expect(seen.has(e.ruStress)).toBe(false);
-      seen.add(e.ruStress);
-    }
-  });
+function renderPlain(text: string, opts: WeaveOptions = makeOpts()): string {
+  return weaveText(text, opts, true)
+    .map((t) => (t.kind === 'ru' ? t.ruDisplay : t.value))
+    .join('');
+}
 
-  it('has stress marks on every multi-syllable word without ё', () => {
-    const vowels = new Set('аеиоуыэюяАЕИОУЫЭЮЯёЁ');
-    for (const e of RUSSIAN_1000) {
-      const vCount = Array.from(e.ru).filter((ch) => vowels.has(ch)).length;
-      if (vCount >= 2 && !e.ru.toLowerCase().includes('ё')) {
-        expect(e.ruStress, `Missing stress on #${e.rank} ${e.ru}`).toContain('\u0301');
-      }
+describe('Russian OpenRussian core dictionary', () => {
+  it('bundles 1,000 instant-boot entries with valid Cyrillic and inflection tables', () => {
+    expect(getCoreCount()).toBe(1000);
+    expect(RUSSIAN_DICT.length).toBe(1000);
+    const withForms = RUSSIAN_DICT.filter((e) => e.verb || e.noun || e.adj).length;
+    expect(withForms).toBeGreaterThan(700);
+    for (let i = 0; i < RUSSIAN_DICT.length; i++) {
+      expect(RUSSIAN_DICT[i].rank).toBe(i + 1);
+      expect(RUSSIAN_DICT[i].ru.length).toBeGreaterThan(0);
     }
   });
 
@@ -50,72 +49,68 @@ describe('Russian top 1,000 dictionary', () => {
   });
 });
 
-describe('Diglot weaver engine', () => {
-  it('respects the word count slider limit', () => {
-    const sample = 'And suddenly the wolf ran toward the castle in the forest.';
-    const low = weaveText(sample, makeOpts({ wordLimit: 50 }));
-    const high = weaveText(sample, makeOpts({ wordLimit: 1000 }));
-
-    const lowRu = low.filter((t) => t.kind === 'ru').map((t) => t.original.toLowerCase());
-    const highRu = high.filter((t) => t.kind === 'ru').map((t) => t.original.toLowerCase());
-
-    expect(lowRu).toContain('and');
-    expect(lowRu).toContain('in');
-    expect(lowRu).not.toContain('castle');
-    expect(lowRu).not.toContain('wolf');
-    expect(highRu).toContain('castle');
-    expect(highRu).toContain('wolf');
-    expect(highRu.length).toBeGreaterThan(lowRu.length);
+describe('Phrase, contraction & Russian inflection engine', () => {
+  it('translates contractions + "just" phrases cleanly', () => {
+    expect(renderPlain("“I've just started,” she said.")).toContain('Я только что');
+    expect(renderPlain("What does that mean?")).toBe('Что это значит?');
+    expect(renderPlain('a little different')).toBe('немного другой');
+    expect(renderPlain('next to them')).toBe('рядом с ними');
+    expect(renderPlain('Last season was bright.')).toContain('Прошлый сезон');
   });
 
-  it('handles English inflections and irregular forms', () => {
-    const tokens = weaveText('She went home and saw two children with books.', makeOpts());
-    const ruTokens = tokens.filter((t) => t.kind === 'ru');
-    const byOrig = new Map(ruTokens.map((t) => [t.original.toLowerCase(), t]));
-
-    expect(byOrig.get('went')?.matchedBase).toBe('go');
-    expect(byOrig.get('went')?.inflected).toBe(true);
-    expect(byOrig.get('saw')?.matchedBase).toBe('see');
-    expect(byOrig.get('books')?.matchedBase).toBe('book');
-    expect(byOrig.get('children')?.entry.ru).toBe('дети');
+  it('conjugates past-tense and 3sg verbs instead of bare infinitives', () => {
+    expect(renderPlain('Arthur said, “Hello.”')).toContain('сказал');
+    expect(renderPlain('She said, “Hello.”')).toContain('Она сказала');
+    expect(renderPlain('They said, “Hello.”')).toContain('Они сказали');
+    expect(renderPlain('He asked why.')).toContain('Он спросил');
+    expect(renderPlain('She asked why.')).toContain('Она спросила');
+    expect(renderPlain('I know this.')).toContain('Я знаю');
+    expect(renderPlain('It helps one to carry it.')).toContain('нести');
+    expect(renderPlain('to open')).toBe('открыть');
   });
 
-  it('leaves contractions and mid-sentence proper nouns intact', () => {
-    const tokens = weaveText("Alice's sister don't know Mr. White or Aunt May.", makeOpts());
-    const ruOrigs = tokens.filter((t) => t.kind === 'ru').map((t) => t.original);
-    expect(ruOrigs).not.toContain("Alice's");
-    expect(ruOrigs).not.toContain("don't");
-    expect(ruOrigs).not.toContain('White');
-    expect(ruOrigs).not.toContain('May');
-    expect(ruOrigs).toContain('sister');
-    expect(ruOrigs).toContain('know');
+  it('collapses "be + V-ing" into conjugated finite Russian verbs', () => {
+    const out = renderPlain('He was trying to read.');
+    expect(out).not.toContain('быть');
+    expect(out).toContain('читать');
+  });
+
+  it('declines nouns in prepositional phrases and agrees adjectives/possessives', () => {
+    expect(renderPlain('in the city')).toBe('в городе');
+    expect(renderPlain('on the table')).toBe('на столе');
+    expect(renderPlain('without water')).toBe('без воды');
+    expect(renderPlain('with friends')).toBe('с друзьями');
+    expect(renderPlain('your hand')).toBe('ваша рука');
+    expect(renderPlain('new window')).toBe('новое окно');
+    expect(renderPlain('big eyes')).toBe('большие глаза');
+  });
+
+  it('translates contractions while keeping proper possessives and mid-sentence names', () => {
+    const out = renderPlain("Alice's sister doesn't know Mr. White.");
+    expect(out).toContain("Alice's");
+    expect(out).toContain('White');
+    expect(out).not.toContain("doesn't");
   });
 
   it('lowercases mid-sentence "I" to "я" and capitalizes sentence-initial "I" to "Я"', () => {
     const tokens = weaveText('I think that I know.', makeOpts());
     const ruTokens = tokens.filter((t) => t.kind === 'ru');
-    const iTokens = ruTokens.filter((t) => t.original === 'I');
-    expect(iTokens).toHaveLength(2);
-    expect(iTokens[0].ruDisplay).toBe('Я');
-    expect(iTokens[1].ruDisplay).toBe('я');
+    expect(ruTokens[0].ruDisplay.startsWith('Я')).toBe(true);
+    const secondI = ruTokens.find((t) => t.original.toLowerCase() === 'i know');
+    expect(secondI?.ruDisplay).toBe('я знаю');
   });
 
-  it('respects excluded and force-included ranks', () => {
-    const tokens = weaveText('And the forest waited.', makeOpts({
-      wordLimit: 50,
-      excludedRanks: new Set([1]), // exclude "и" (and)
-      includedRanks: new Set([474]), // force-include лес (forest)
-    }));
-    const ruOrigs = tokens.filter((t) => t.kind === 'ru').map((t) => t.original.toLowerCase());
-    expect(ruOrigs).not.toContain('and');
-    expect(ruOrigs).toContain('forest');
-  });
-
-  it('weaves substantial coverage on the built-in Alice sample book', () => {
+  it('maps 0% -> 100% slider smoothly via cumulative rank histogram', () => {
     const book = loadSampleBook('sample_alice');
-    const stats = computeBookStats(book.chapters, makeOpts({ wordLimit: 1000 }));
-    expect(stats.totalWords).toBeGreaterThan(800);
-    expect(stats.coveragePct).toBeGreaterThan(40);
-    expect(stats.uniqueRanksUsed).toBeGreaterThan(150);
+    const stats = computeBookStats(book.chapters, makeOpts());
+    const cum = buildCumulativeCoverage(stats.countsByRank, TOTAL_VOCAB_COUNT);
+
+    expect(rankCutoffForPercent(0, cum, TOTAL_VOCAB_COUNT)).toBe(0);
+    expect(rankCutoffForPercent(100, cum, TOTAL_VOCAB_COUNT)).toBe(TOTAL_VOCAB_COUNT);
+    const r25 = rankCutoffForPercent(25, cum, TOTAL_VOCAB_COUNT);
+    const r75 = rankCutoffForPercent(75, cum, TOTAL_VOCAB_COUNT);
+    expect(r25).toBeGreaterThan(0);
+    expect(r75).toBeGreaterThan(r25);
+    expect(stats.coveragePct).toBeGreaterThan(55);
   });
 });

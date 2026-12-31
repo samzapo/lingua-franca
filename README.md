@@ -1,31 +1,25 @@
 # lingua-franca
 
-Open an English `.epub` or `.mobi` ebook directly in the browser and read it with only the **top 1,000 most common Russian words** woven in — leaving rarer, more complex words in English so you stay in reading flow. Zero backend required.
+Open an English `.epub` or `.mobi` ebook directly in the browser and slide smoothly from **0% to 100% Russian** — powered by an expanded **21,000+ entry OpenRussian dictionary**, real Russian **verb conjugations / noun case declensions / gender-number agreement**, multi-word **phrases & contractions**, and optional on-device **Neural AI** translation for remaining sentences. Zero backend required.
 
 ## Highlights
 
-- **Pure client-side `.epub`, `.mobi`, `.prc`, & `.azw` reader:** Parses EPUB 2 & EPUB 3 ZIP archives (`container.xml`, `.opf` metadata/manifest/spine, `toc.ncx` & `nav.xhtml` chapter titles, Store/Deflate via native `DecompressionStream`), DRM-free PalmDOC LZ77 and uncompressed MOBI ebooks (UTF-8 and Windows-1252, EXTH metadata, chapter detection, inline emphasis), plus `.html` and `.txt` files. Files never leave your browser.
-- **Adjustable Russian vocabulary level (`50` – `1,000` words):** Drag the live slider or jump between `100`, `250`, `500`, and `1,000` words while watching coverage percentage and woven text update immediately.
-- **Smart English → Russian weaving:** Preserves capitalization (with lowercase mid-sentence `я`), skips contractions (`don't`, `Alice's`) and mid-sentence proper nouns (`Mr. Bennet`, `Aunt May`), and optionally matches English plurals, past tense, `-ing`, and irregular forms (`went → идти`, `books → книга`, `children → дети`).
-- **Interactive gloss cards:** Hover or tap any Russian word to see Cyrillic with stress mark, phonetic transliteration, English gloss, matched surface form, frequency rank, occurrence count in the book, **Listen** (`ru-RU` Web Speech pronunciation when supported), **Peek EN**, and **Skip** (persisted in `localStorage`).
-- **Built-in vocabulary browser & chapter drawer:** Inspect chapters with per-chapter Russian coverage, search all 1,000 Russian words by Cyrillic/transliteration/English, filter by part of speech, sort by book frequency or rank, and enable or skip individual words.
-- **Comfortable reading modes:**
-  - **Continuous Scroll** or **Page Turn** (two-column desktop spread / single-column mobile)
-  - **Themes:** Warm Ivory, Crisp White, Sepia, and Dark Night
-  - **Highlight styles:** Tint, Underline, or Plain
-  - **Inline options:** Stress marks, inline transliteration (`<ruby>`), and inline English glosses (`Hover`, `1st Seen`, or `Always`)
-  - **Typography controls:** Serif / Book / Sans, font size, line spacing, and column width
-  - **Progress persistence:** Automatically saves reading position, slider level, settings, and skipped/pinned words in `localStorage`.
-- **Built-in public-domain samples:** Start reading immediately with excerpts from *Alice's Adventures in Wonderland*, *The Call of the Wild*, and *Pride and Prejudice*.
+- **Pure client-side `.epub`, `.mobi`, `.prc`, & `.azw` reader:** Parses EPUB 2 & EPUB 3 ZIP archives (`container.xml`, `.opf`, `toc.ncx` & `nav.xhtml` chapter titles, Store/Deflate via native `DecompressionStream`), DRM-free PalmDOC LZ77 and uncompressed MOBI ebooks (UTF-8 and Windows-1252, EXTH metadata, chapter detection, inline emphasis), plus `.html` and `.txt` files. Files never leave your browser.
+- **21,000+ Russian entries with real inflections:** Instant-boot top 1,000 core (~48 KB gzip) silently upgrades to the full **21,028-entry OpenRussian lexicon** (~1.11 MB gzip, **19,451 entries with full conjugation/declension tables** and vowel stress marks).
+- **0% → 100% book coverage slider:** Dynamically computes the exact frequency rank cutoff for your book so `25%`, `50%`, `70%`, `85%`, and `100%` translate smoothly across the entire dictionary — never capped at 1,000 words.
+- **Whole-phrase, contraction & grammar agreement engine:**
+  - Multi-word phrases & idioms (*"I've just"* → `я то́лько что`, *"What does that mean"* → `что э́то зна́чит`, *"a little different"* → `немно́го друго́й`, *"next to them"* → `ря́дом с ни́ми`, *"last night"* → `про́шлой но́чью`, etc.).
+  - English contractions (`I'm`, `I've`, `don't`, `didn't`, `can't`, `won't`, `it's`, `he's`, `she's`, `we're`, `they're`, etc.) while keeping possessives (`Alice's`) and mid-sentence proper nouns intact.
+  - Real Russian morphology: `Arthur said` → `сказа́л`, `she said` → `она́ сказа́ла`, `in the city` → `в го́роде`, `with friends` → `с друзья́ми`, `your hand` → `ва́ша рука́`, `new window` → `но́вое окно́`, `big eyes` → `больши́е глаза́`, `to open` → `откры́ть`.
+- **Optional in-browser Neural AI (`100%` fluent mode):** Opt-in toggle dynamically loads `@huggingface/transformers` and `Xenova/opus-mt-en-ru` (`q8` ONNX, ~110 MB cached once in IndexedDB) to translate full chapters into fluent Russian with tap-to-peek original English.
+- **Interactive Gloss Cards & Vocabulary Drawer:** Hover or tap any Russian word/phrase for stress mark, transliteration, English gloss, grammar badge (`Past masculine`, `Prepositional case`, `Contraction + adverb`, etc.), rank, occurrence count, **Listen** (`ru-RU` Web Speech pronunciation), **Peek EN**, and **Skip**.
+- **Comfortable reading modes:** Continuous Scroll or Page Turn spread, 4 themes (Ivory / White / Sepia / Dark Night), highlight styles (Tint / Underline / Plain), inline `<ruby>` transliteration, inline English glosses, typography controls, and `localStorage` persistence.
 
-## Keyboard Shortcuts
+## Data Attribution
 
-- `←` / `→` — Previous / next page (or chapter in scroll mode)
-- `S` — Toggle Russian vowel stress marks
-- `T` — Cycle transliteration mode (`Hover` → `Inline` → `Off`)
-- `G` — Cycle inline English gloss (`Hover` → `1st Seen` → `Always`)
-- `F` — Toggle fullscreen reading mode
-- `Esc` — Close open gloss card, drawer, or settings popover
+- Russian lexicon, stress marks, English glosses, and inflection tables derived from [OpenRussian](https://en.openrussian.org) (`Badestrand/russian-dictionary`, **CC BY-SA 4.0**).
+- Corpus frequency ordering blended with [FrequencyWords](https://github.com/hermitdave/FrequencyWords) (OpenSubtitles 2018, **MIT**).
+- Rebuild dictionary JSON with: `python3 scripts/build_dictionary.py <path_to_openrussian_dir>`.
 
 ## Development
 
