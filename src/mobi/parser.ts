@@ -1,3 +1,4 @@
+import { parseEpubBuffer } from './epub';
 import { decompressPalmDoc } from './palmdoc';
 import { htmlToBook, plainTextToBook } from './html';
 import type { BookMetadata, ParsedBook } from './types';
@@ -329,6 +330,18 @@ export async function parseBookFile(file: File): Promise<ParsedBook> {
   }
 
   const buffer = await file.arrayBuffer();
+  const header = new Uint8Array(buffer, 0, Math.min(4, buffer.byteLength));
+  const isZipMagic =
+    header.length === 4 &&
+    header[0] === 0x50 &&
+    header[1] === 0x4b &&
+    header[2] === 0x03 &&
+    header[3] === 0x04;
+
+  if (lower.endsWith('.epub') || isZipMagic) {
+    return parseEpubBuffer(buffer, file.name);
+  }
+
   const extracted = extractMobiContent(buffer, file.name);
   const chapters = htmlToBook(extracted.html, extracted.metadata.title);
   const totalWords = chapters.reduce((acc, c) => acc + c.wordCount, 0);

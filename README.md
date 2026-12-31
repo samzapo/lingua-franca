@@ -1,10 +1,10 @@
 # lingua-franca
 
-Open an English `.mobi` ebook directly in the browser and read it with only the **top 1,000 most common Russian words** woven in — leaving rarer, more complex words in English so you stay in reading flow. Zero backend required.
+Open an English `.epub` or `.mobi` ebook directly in the browser and read it with only the **top 1,000 most common Russian words** woven in — leaving rarer, more complex words in English so you stay in reading flow. Zero backend required.
 
 ## Highlights
 
-- **Pure client-side `.mobi` / `.prc` / `.azw` reader:** Decodes DRM-free PalmDOC LZ77 and uncompressed MOBI ebooks (UTF-8 and Windows-1252, EXTH metadata, chapter detection, inline emphasis), plus `.html` and `.txt` files. Files never leave your browser.
+- **Pure client-side `.epub`, `.mobi`, `.prc`, & `.azw` reader:** Parses EPUB 2 & EPUB 3 ZIP archives (`container.xml`, `.opf` metadata/manifest/spine, `toc.ncx` & `nav.xhtml` chapter titles, Store/Deflate via native `DecompressionStream`), DRM-free PalmDOC LZ77 and uncompressed MOBI ebooks (UTF-8 and Windows-1252, EXTH metadata, chapter detection, inline emphasis), plus `.html` and `.txt` files. Files never leave your browser.
 - **Adjustable Russian vocabulary level (`50` – `1,000` words):** Drag the live slider or jump between `100`, `250`, `500`, and `1,000` words while watching coverage percentage and woven text update immediately.
 - **Smart English → Russian weaving:** Preserves capitalization (with lowercase mid-sentence `я`), skips contractions (`don't`, `Alice's`) and mid-sentence proper nouns (`Mr. Bennet`, `Aunt May`), and optionally matches English plurals, past tense, `-ing`, and irregular forms (`went → идти`, `books → книга`, `children → дети`).
 - **Interactive gloss cards:** Hover or tap any Russian word to see Cyrillic with stress mark, phonetic transliteration, English gloss, matched surface form, frequency rank, occurrence count in the book, **Listen** (`ru-RU` Web Speech pronunciation when supported), **Peek EN**, and **Skip** (persisted in `localStorage`).

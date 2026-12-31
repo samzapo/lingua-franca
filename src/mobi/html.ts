@@ -118,12 +118,16 @@ function splitLongChapter(blocks: BookBlock[], fallbackTitle: string): BookChapt
 }
 
 /**
- * Convert raw MOBI HTML into safe, structured chapters and blocks.
+ * Extract structured blocks from HTML/XHTML content, returning pagebreak indices as well.
  * Uses DOMParser when available (browser) so untrusted scripts are never executed.
  */
-export function htmlToBook(rawHtml: string, bookTitle = 'Book'): BookChapter[] {
-  // Replace Mobipocket custom pagebreak tag with a standard semantic divider marker
+export function extractBlocksFromHtml(rawHtml: string): {
+  blocks: BookBlock[];
+  breakIndices: Set<number>;
+} {
+  // Strip XML prolog and replace Mobipocket custom pagebreak tag with a standard divider marker
   const cleaned = rawHtml
+    .replace(/<\?xml[^>]*\?>/gi, '')
     .replace(/<mbp:pagebreak\s*\/?>/gi, '<hr data-mbp-break="1" />')
     .replace(/<mbp:section[^>]*>/gi, '')
     .replace(/<\/mbp:section>/gi, '')
@@ -131,7 +135,11 @@ export function htmlToBook(rawHtml: string, bookTitle = 'Book'): BookChapter[] {
 
   if (typeof DOMParser === 'undefined') {
     // Minimal fallback for non-DOM environments (Node unit tests without jsdom)
-    const stripped = cleaned
+    const bodyOnly = cleaned
+      .replace(/<head\b[^>]*>[\s\S]*?<\/head>/gi, '')
+      .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
+      .replace(/<style\b[^>]*>[\s\S]*?<\/style>/gi, '');
+    const stripped = bodyOnly
       .replace(/<hr[^>]*data-mbp-break="1"[^>]*>/gi, '\n\n===PAGEBREAK===\n\n')
       .replace(/<(h[1-3]|p|div|li|blockquote)[^>]*>/gi, '\n\n')
       .replace(/<[^>]+>/g, '')
@@ -140,8 +148,28 @@ export function htmlToBook(rawHtml: string, bookTitle = 'Book'): BookChapter[] {
       .replace(/&lt;/gi, '<')
       .replace(/&gt;/gi, '>')
       .replace(/&quot;/gi, '"')
-      .replace(/&#39;|&apos;/gi, "'");
-    return plainTextToBook(stripped, bookTitle);
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&#(\d+);/g, (_, n) => String.fromCodePoint(Number(n)))
+      .replace(/&#x([0-9a-fA-F]+);/g, (_, h) => String.fromCodePoint(parseInt(h, 16)));
+    const fallbackBlocks: BookBlock[] = [];
+    const fallbackBreaks = new Set<number>();
+    const sections = stripped.split(/\n\s*===PAGEBREAK===\s*\n/);
+    for (let s = 0; s < sections.length; s++) {
+      if (s > 0 && fallbackBlocks.length > 0) fallbackBreaks.add(fallbackBlocks.length);
+      const paras = sections[s]
+        .split(/\r?\n\s*\r?\n+/)
+        .map((p) => p.replace(/\s+/g, ' ').trim())
+        .filter((p) => p.length > 0);
+      for (const para of paras) {
+        const kind: BlockKind = looksLikeChapterHeading(para) ? 'heading2' : 'paragraph';
+        fallbackBlocks.push({
+          kind,
+          runs: [{ text: para, style: 'normal' }],
+          text: para,
+        });
+      }
+    }
+    return { blocks: fallbackBlocks, breakIndices: fallbackBreaks };
   }
 
   const doc = new DOMParser().parseFromString(cleaned, 'text/html');
@@ -260,6 +288,16 @@ export function htmlToBook(rawHtml: string, bookTitle = 'Book'): BookChapter[] {
       b.kind = 'heading2';
     }
   }
+
+  return { blocks, breakIndices };
+}
+
+/**
+ * Convert raw MOBI HTML into safe, structured chapters and blocks.
+ * Uses DOMParser when available (browser) so untrusted scripts are never executed.
+ */
+export function htmlToBook(rawHtml: string, bookTitle = 'Book'): BookChapter[] {
+  const { blocks, breakIndices } = extractBlocksFromHtml(rawHtml);
 
   // Group blocks into chapters
   const rawChapters: { title: string; blocks: BookBlock[] }[] = [];

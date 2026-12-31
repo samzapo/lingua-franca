@@ -27,7 +27,7 @@ export interface BookMetadata {
   publisher?: string;
   description?: string;
   language?: string;
-  format: 'mobi' | 'azw' | 'prc' | 'html' | 'txt' | 'sample';
+  format: 'epub' | 'mobi' | 'azw' | 'prc' | 'html' | 'txt' | 'sample';
   encoding?: string;
   compression?: string;
 }

@@ -19,7 +19,7 @@ import { ICONS } from './ui/icons';
 import { canSpeakRussian, speakRussian } from './ui/speech';
 import { POS_LABELS, RUSSIAN_1000, TOTAL_VOCAB_COUNT, VOCAB_BY_RANK } from './vocab/dictionary';
 import type { BookVocabStats, PartOfSpeech, WeaveOptions, WeaveToken } from './vocab/types';
-import { computeBookStats, computeFullBookPotential, endsSentence, weaveText } from './vocab/weaver';
+import { computeBookStats, endsSentence, weaveText } from './vocab/weaver';
 
 type DrawerKind = 'none' | 'chapters' | 'vocab';
 type VocabTab = 'book' | 'all' | 'hidden';
@@ -68,6 +68,7 @@ let toastTimer: number | null = null;
 let bookStats: BookVocabStats | null = null;
 let potentialCountsByRank = new Map<number, number>();
 let chapterCoverageCache = new Map<string, number>();
+let chapterPotentialCache: { id: string; totalWords: number; counts: Map<number, number> }[] = [];
 
 let activeGloss: ActiveGloss | null = null;
 let hoverHideTimer: number | null = null;
@@ -133,23 +134,60 @@ function recomputeStats(): void {
   chapterCoverageCache.clear();
   if (!currentBook) {
     bookStats = null;
-    potentialCountsByRank = new Map();
     return;
   }
-  const opts = getWeaveOptions();
-  bookStats = computeBookStats(currentBook.chapters, opts);
-  for (const ch of currentBook.chapters) {
-    const chStats = computeBookStats([ch], opts);
-    chapterCoverageCache.set(ch.id, chStats.coveragePct);
+  // Fast O(chapters * unique_active_ranks) aggregation from precomputed chapter maps
+  let totalWords = 0;
+  let wovenWords = 0;
+  const countsByRank = new Map<number, number>();
+
+  for (const ch of chapterPotentialCache) {
+    let chWoven = 0;
+    for (const [rank, count] of ch.counts) {
+      if (isRankActive(rank)) {
+        chWoven += count;
+        countsByRank.set(rank, (countsByRank.get(rank) ?? 0) + count);
+      }
+    }
+    totalWords += ch.totalWords;
+    wovenWords += chWoven;
+    const chPct = ch.totalWords > 0 ? Math.round((chWoven / ch.totalWords) * 1000) / 10 : 0;
+    chapterCoverageCache.set(ch.id, chPct);
   }
+
+  bookStats = {
+    totalWords,
+    wovenWords,
+    coveragePct: totalWords > 0 ? Math.round((wovenWords / totalWords) * 1000) / 10 : 0,
+    uniqueRanksUsed: countsByRank.size,
+    countsByRank,
+  };
 }
 
 function recomputePotential(): void {
-  if (!currentBook) {
-    potentialCountsByRank = new Map();
-    return;
+  chapterPotentialCache = [];
+  potentialCountsByRank = new Map();
+  if (!currentBook) return;
+
+  const fullOpts: WeaveOptions = {
+    wordLimit: RUSSIAN_1000.length,
+    includeInflections: settings.includeInflections,
+    skipProperNouns: settings.skipProperNouns,
+    excludedRanks: new Set(),
+    includedRanks: new Set(),
+  };
+
+  for (const ch of currentBook.chapters) {
+    const chStats = computeBookStats([ch], fullOpts);
+    chapterPotentialCache.push({
+      id: ch.id,
+      totalWords: chStats.totalWords,
+      counts: chStats.countsByRank,
+    });
+    for (const [rank, count] of chStats.countsByRank) {
+      potentialCountsByRank.set(rank, (potentialCountsByRank.get(rank) ?? 0) + count);
+    }
   }
-  potentialCountsByRank = computeFullBookPotential(currentBook.chapters, settings.includeInflections);
 }
 
 function openBook(book: ParsedBook, restoreProgress = true): void {
@@ -628,7 +666,7 @@ function renderTopbar(): HTMLElement {
   // Hidden file input
   const fileInput = document.createElement('input');
   fileInput.type = 'file';
-  fileInput.accept = '.mobi,.prc,.azw,.html,.htm,.txt,.md';
+  fileInput.accept = '.epub,.mobi,.prc,.azw,.html,.htm,.txt,.md';
   fileInput.className = 'hidden';
   fileInput.addEventListener('change', () => {
     const f = fileInput.files?.[0];
@@ -639,10 +677,10 @@ function renderTopbar(): HTMLElement {
 
   right.appendChild(
     makeButton(
-      `${ICONS.upload}<span class="btn-label-mobile-hide">Open .mobi</span>`,
+      `${ICONS.upload}<span class="btn-label-mobile-hide">Open Book</span>`,
       'btn btn-primary',
       () => fileInput.click(),
-      'Open a .mobi, .prc, .azw, .html, or .txt file'
+      'Open an .epub, .mobi, .prc, .azw, .html, or .txt file'
     )
   );
 
@@ -799,8 +837,8 @@ function renderControlbar(): HTMLElement {
     // Live update preview or reader immediately on drag
     updatePresetStates(presets, settings.wordLimit);
     if (currentBook) {
-      rerenderReaderContentOnly();
       recomputeStats();
+      rerenderReaderContentOnly();
       const cb = document.getElementById('coverage-badge');
       if (cb && bookStats) {
         cb.textContent = `${bookStats.coveragePct.toFixed(1)}% woven · ${bookStats.uniqueRanksUsed} active`;
@@ -949,7 +987,7 @@ function renderWelcome(): HTMLElement {
   hero.innerHTML = `
     <span class="hero-eyebrow">Browser-Only Diglot Reader</span>
     <h1>Read any English book with only the Russian words you know.</h1>
-    <p>Drop a DRM-free <strong>.mobi</strong> ebook to weave in only the top 1,000 most common Russian words—leaving complex words in English so you stay in flow. Hover or tap any Russian word for stress, transliteration, and pronunciation.</p>
+    <p>Drop a DRM-free <strong>.epub</strong> or <strong>.mobi</strong> ebook to weave in only the top 1,000 most common Russian words—leaving complex words in English so you stay in flow. Hover or tap any Russian word for stress, transliteration, and pronunciation.</p>
   `;
   card.appendChild(hero);
 
@@ -965,7 +1003,7 @@ function renderWelcome(): HTMLElement {
   dz.className = 'dropzone';
   const hiddenInput = document.createElement('input');
   hiddenInput.type = 'file';
-  hiddenInput.accept = '.mobi,.prc,.azw,.html,.htm,.txt,.md';
+  hiddenInput.accept = '.epub,.mobi,.prc,.azw,.html,.htm,.txt,.md';
   hiddenInput.className = 'hidden';
   hiddenInput.addEventListener('change', () => {
     const f = hiddenInput.files?.[0];
@@ -975,8 +1013,8 @@ function renderWelcome(): HTMLElement {
 
   dz.innerHTML = `
     <div class="dropzone-icon">${ICONS.upload}</div>
-    <div class="dropzone-title">Drop your .mobi ebook here, or click to browse</div>
-    <div class="dropzone-sub">Supports DRM-free .mobi, .prc, .azw (PalmDOC / uncompressed), plus .html &amp; .txt. Everything stays 100% in your browser.</div>
+    <div class="dropzone-title">Drop your .epub or .mobi ebook here, or click to browse</div>
+    <div class="dropzone-sub">Supports DRM-free .epub, .mobi, .prc, .azw, plus .html &amp; .txt. Everything stays 100% in your browser.</div>
   `;
   dz.appendChild(hiddenInput);
   dz.addEventListener('click', () => hiddenInput.click());
@@ -1675,6 +1713,7 @@ function renderSettingsPopover(): HTMLElement {
   addCheck('Skip capitalized names mid-sentence', settings.skipProperNouns, (v) => {
     settings.skipProperNouns = v;
     persistNow();
+    recomputePotential();
     recomputeStats();
     renderApp();
   });
