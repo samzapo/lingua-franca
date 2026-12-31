@@ -92,6 +92,16 @@ describe('Phrase, contraction & Russian inflection engine', () => {
     expect(out).not.toContain("doesn't");
   });
 
+  it('keeps time markers (AM/PM/EST) and all-caps acronyms untranslated while keeping shouted words', () => {
+    expect(renderPlain('At 3:15 AM, Eastern Standard Time.')).toContain('3:15 AM');
+    expect(renderPlain('At 3:15 AM, Eastern Standard Time.')).not.toContain('ЕСТЬ');
+    expect(renderPlain('Meet at 7 PM EST.')).toContain('7 PM EST');
+    expect(renderPlain('The US and AI systems on TV.')).toContain('US');
+    expect(renderPlain('The US and AI systems on TV.')).toContain('AI');
+    expect(renderPlain('The US and AI systems on TV.')).toContain('TV');
+    expect(renderPlain('NO! STOP!')).toContain('НЕТ');
+  });
+
   it('lowercases mid-sentence "I" to "я" and capitalizes sentence-initial "I" to "Я"', () => {
     const tokens = weaveText('I think that I know.', makeOpts());
     const ruTokens = tokens.filter((t) => t.kind === 'ru');

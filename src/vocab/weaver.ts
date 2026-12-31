@@ -224,6 +224,17 @@ const ARTICLES = new Set(['a', 'an', 'the']);
 const SAFE_MID_SENTENCE_CAP = new Set(['i']);
 const ABBREVIATIONS = new Set(['mr', 'mrs', 'ms', 'dr', 'st', 'prof', 'jr', 'sr', 'vs', 'etc', 'vol', 'no', 'ch']);
 
+/** Common all-caps acronyms/initialisms/time markers that should not be lowercased into words. */
+const ACRONYMS = new Set([
+  'am', 'pm', 'bc', 'ad',
+  'est', 'edt', 'cst', 'cdt', 'mst', 'mdt', 'pst', 'pdt', 'utc', 'gmt', 'cet', 'bst',
+  'us', 'uk', 'eu', 'un', 'fbi', 'cia', 'nsa', 'ceo', 'cfo', 'vip', 'mvp', 'npc',
+  'ai', 'ui', 'ux', 'it', 'pc', 'tv', 'id', 'ip', 'hp', 'mp', 'xp', 'rpg', 'fps',
+  'gps', 'atm', 'faq', 'diy', 'dna', 'rna', 'led', 'usb', 'dvd', 'cd', 'pdf', 'url',
+  'in', 'or', 'me', 'he', 'as', 'at', 'by', 'do', 'be', 'is', 'of', 'to', 'on', 'up',
+  'mb', 'gb', 'kb', 'tb', 'km', 'cm', 'mm', 'ft', 'lb', 'oz', 'kg',
+]);
+
 /** Grammatical subject context carried forward across a clause. */
 type SubjectCue = '1sg' | '2pl' | '3sg_m' | '3sg_f' | '3sg_n' | '3pl';
 
@@ -525,6 +536,34 @@ export function weaveText(
   let subject: SubjectCue = '3sg_m';
   let prevLower = '';
 
+  const isAllCapsWord = (w: string): boolean =>
+    w.length > 1 && w === w.toUpperCase() && w !== w.toLowerCase();
+
+  const isPrecededByDigit = (charIndex: number): boolean => {
+    let j = charIndex - 1;
+    while (j >= 0 && (text[j] === ' ' || text[j] === '\t' || text[j] === '\u00a0')) j--;
+    return j >= 0 && /\d/.test(text[j]);
+  };
+
+  const isAcronymAt = (chunkIdx: number): boolean => {
+    const chunk = chunks[chunkIdx];
+    const w = chunk.value;
+    if (!isAllCapsWord(w)) return false;
+    const lower = w.toLowerCase();
+    // Always skip time/unit markers immediately after a digit (e.g. "3:15 AM", "10 MB", "5 PM")
+    if (isPrecededByDigit(chunk.start)) return true;
+    if (!ACRONYMS.has(lower)) return false;
+    // Check whether neighbors are all-caps shouted prose (if so, allow normal translation for non-timewords)
+    const prevWord = chunkIdx >= 2 && chunks[chunkIdx - 2].kind === 'word' ? chunks[chunkIdx - 2].value : '';
+    const nextWord = chunkIdx + 2 < chunks.length && chunks[chunkIdx + 2].kind === 'word' ? chunks[chunkIdx + 2].value : '';
+    const inShoutedRun =
+      (prevWord && isAllCapsWord(prevWord)) && (nextWord && isAllCapsWord(nextWord));
+    if (inShoutedRun && !['am', 'pm', 'est', 'edt', 'cst', 'cdt', 'mst', 'mdt', 'pst', 'pdt', 'utc', 'gmt'].includes(lower)) {
+      return false;
+    }
+    return true;
+  };
+
   const isProperNounAt = (chunk: RawChunk): boolean => {
     if (!opts.skipProperNouns) return false;
     const w = chunk.value;
@@ -532,11 +571,14 @@ export function weaveText(
     const lower = w.toLowerCase();
     if (SAFE_MID_SENTENCE_CAP.has(lower)) return false;
     const isCap = w[0] !== w[0].toLowerCase() && w[0] === w[0].toUpperCase();
-    const isAllCaps = w.length > 1 && w === w.toUpperCase();
+    const isAllCaps = isAllCapsWord(w);
     if (!isCap || isAllCaps) return false;
     const atStart = chunk.start === 0 ? startsSentence : isSentenceStart(text, chunk.start);
     return !atStart;
   };
+
+  const isProtectedAt = (chunkIdx: number): boolean =>
+    isAcronymAt(chunkIdx) || isProperNounAt(chunks[chunkIdx]);
 
   // Helper to collect up to `maxWords` consecutive word indices separated strictly by spaces
   const collectPhraseIndices = (idx: number, maxWords: number): number[] => {
@@ -568,7 +610,16 @@ export function weaveText(
     const origWord = chunk.value;
     const lower = normalizeApostrophe(origWord);
     const atStart = chunk.start === 0 ? startsSentence : isSentenceStart(text, chunk.start);
+    const acronym = isAcronymAt(i);
     const proper = isProperNounAt(chunk);
+
+    // Skip all-caps acronyms, time markers ("3:15 AM", "EST", "PST"), and unit abbreviations
+    if (acronym) {
+      tokens.push({ kind: 'text', value: origWord });
+      prevLower = lower;
+      i++;
+      continue;
+    }
 
     // ------------------------------------------------------------------
     // 1. Fixed multi-word phrase lookup (up to 5 words, longest match)
@@ -584,7 +635,7 @@ export function weaveText(
           if (!isRankActive(phrase.rank, opts)) continue;
           let ok = true;
           for (let k = 0; k < phrase.tokens.length; k++) {
-            if (winLowers[k] !== phrase.tokens[k]) {
+            if (isAcronymAt(win[k]) || winLowers[k] !== phrase.tokens[k]) {
               ok = false;
               break;
             }
@@ -625,7 +676,7 @@ export function weaveText(
     // ------------------------------------------------------------------
     if (opts.usePhrases && opts.includeInflections && lower === 'to') {
       const win = collectPhraseIndices(i, 2);
-      if (win.length === 2 && !isProperNounAt(chunks[win[1]])) {
+      if (win.length === 2 && !isProtectedAt(win[1])) {
         const nxtLower = normalizeApostrophe(chunks[win[1]].value);
         const nxtMatch = resolveWord(nxtLower, opts);
         if (nxtMatch && nxtMatch.entry.pos === 'verb' && nxtMatch.engForm === 'base') {
@@ -661,7 +712,7 @@ export function weaveText(
         vIdx = 2;
         isPassiveBeing = true;
       }
-      if (win.length > vIdx && !isProperNounAt(chunks[win[vIdx]])) {
+      if (win.length > vIdx && !isProtectedAt(win[vIdx])) {
         const nxtLower = normalizeApostrophe(chunks[win[vIdx]].value);
         const nxtMatch = resolveWord(nxtLower, opts);
         const expectedForm = isPassiveBeing ? (nxtMatch?.engForm === 'past' || nxtMatch?.engForm === 'pp') : nxtMatch?.engForm === 'ing';
@@ -698,7 +749,7 @@ export function weaveText(
         if (win.length >= 3 && ARTICLES.has(normalizeApostrophe(chunks[win[1]].value))) {
           targetPos = 2;
         }
-        if (win.length > targetPos && !isProperNounAt(chunks[win[targetPos]])) {
+        if (win.length > targetPos && !isProtectedAt(win[targetPos])) {
           const nounLower = normalizeApostrophe(chunks[win[targetPos]].value);
           const nounMatch = resolveWord(nounLower, opts);
           if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
@@ -729,7 +780,7 @@ export function weaveText(
     // ------------------------------------------------------------------
     if (opts.usePhrases && opts.includeInflections && !proper) {
       const win = collectPhraseIndices(i, 2);
-      if (win.length === 2 && !isProperNounAt(chunks[win[1]])) {
+      if (win.length === 2 && !isProtectedAt(win[1])) {
         const nxtLower = normalizeApostrophe(chunks[win[1]].value);
         const nounMatch = resolveWord(nxtLower, opts);
         if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
@@ -815,7 +866,10 @@ export function weaveText(
     // 7. Single-word resolution + real OpenRussian morphological inflection
     // ------------------------------------------------------------------
     const resolved = resolveWord(lower, opts);
-    if (!resolved) {
+    // Avoid translating standalone English present copula ("am", "is", "are") to "есть" (which
+    // looks like "to eat" and is omitted in Russian present tense; idiomatic "there is" / "I have"
+    // are handled by the phrase table above).
+    if (!resolved || (resolved.entry.ru === 'быть' && (lower === 'am' || lower === 'is' || lower === 'are'))) {
       tokens.push({ kind: 'text', value: origWord });
       subject = detectSubjectCue(lower, subject, false);
       prevLower = lower;
