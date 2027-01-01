@@ -88,7 +88,7 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`.
    - App icon: `store-assets/play-icon-512.png` (512×512 opaque PNG)
    - Feature graphic: `store-assets/feature-graphic-1024x500.png` (1024×500 opaque PNG)
    - Phone screenshots (2–8 screenshots showing reader, slider, gloss card, library shelf, dark/sepia theme)
-   - Short description (≤ 80 chars) and full description (position as a progressive diglot ebook reader, currently supporting Russian — do not advertise unbuilt language packs as shipped)
+   - Short description (≤ 80 chars) and full description (draft copy below — update the title once your final brand name is locked in)
 4. **App content declarations:**
    - **Privacy Policy URL:** Hosted URL of `public/privacy.html` (e.g., `https://samzapo.github.io/lingua-franca/privacy.html`)
    - **Ads (`Contains Ads`):** **No**
@@ -97,6 +97,44 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`.
    - **Target Audience:** General audience / 13+ (or 18+ if you prefer not to enter the Families program)
    - **Data Safety form:** **No data collected, no data shared.** Local ebooks, progress, settings, and custom dictionary never leave the device. (Optional Neural AI downloads model weights from Hugging Face CDN only on user opt-in; no book content is transmitted.)
    - **Play App Signing:** Enable when creating the app so Google manages the final app-signing key and your local key acts as the replaceable *upload key*.
+
+### Ready-to-Paste Store Listing Copy
+
+> Replace `<App Name>` once you finalize your brand name before the first Play Console upload.
+
+**Short description** *(79 chars — fits Google Play's 80-char limit)*:
+```text
+Read your own ebooks in blended Spanish or Russian. Offline, private & ad-free.
+```
+
+**Full description:**
+```text
+Read the books you already own—and absorb a new language along the way.
+
+Open any DRM-free .epub, .mobi, .prc, .azw, .html, .txt, or .md ebook directly on your phone and slide smoothly from 0% to 100% target-language immersion. Opt-in Spanish and Russian language packs are available today, with no bloat included by default.
+
+WHAT MAKES IT DIFFERENT
+• Bring your own full-length ebooks: Read your personal library instead of being limited to a small catalog of preset short stories. (Public-domain classics are included if you want to start right away.)
+• 100% on-device & offline-first: Reading, weaving, pronunciation, and even optional full-sentence neural translation run locally on your device—no cloud AI subscriptions, no API keys, and no internet required after pack download.
+• Zero accounts, zero ads, zero tracking: No sign-up wall, no banner ads, no analytics SDKs, and no Advertising ID access. Your books, progress, and custom dictionary never leave your device.
+• Diglot & Reverse Diglot in one tap:
+  – Diglot mode weaves conjugated target-language words and multi-word phrases directly into your English prose.
+  – Reverse Diglot mode renders fluent target-language grammar using on-device neural translation while keeping rarer words (above your slider level or on your Blacklist) in English.
+• Built for Android: Native offline text-to-speech pronunciation, edge-to-edge layout, hardware back-button support, and tiny initial app size with opt-in downloadable packs you can remove anytime.
+
+STUDY & READING TOOLS
+• Tap any word or phrase for gloss, grammar info, pronunciation, English peek, or Blacklist.
+• Highlight any text to auto-translate it, save a custom dictionary entry, or blacklist it directly.
+• Built-in Flashcards drill your blacklisted words alongside the next +5% difficulty band from the book you are reading.
+• Comfortable reading modes: continuous scroll or page-turn spread, four themes (Ivory, White, Sepia, Dark Night), inline glosses, vowel stress marks, and transliteration for Cyrillic packs.
+• Per-language settings and custom dictionaries persisted independently on your device.
+
+LANGUAGE PACKS (OPT-IN)
+• Spanish (es): 11,580 frequency-ranked entries with conjugations, gender & plurals + on-device neural model.
+• Russian (ru): 21,028 frequency-ranked entries with stress marks, cases & conjugations + on-device neural model.
+
+No DRM-protected books supported. Language packs are downloaded on demand and cached locally on your device.
+```
 
 ---
 

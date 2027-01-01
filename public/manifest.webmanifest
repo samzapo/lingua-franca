@@ -1,7 +1,7 @@
 {
   "name": "lingua-franca",
   "short_name": "lingua-franca",
-  "description": "A progressive diglot ebook reader that weaves target-language vocabulary into English ebooks with opt-in downloadable language packs (Spanish & Russian).",
+  "description": "Bring your own DRM-free ebooks for progressive Diglot and Reverse Diglot reading (Spanish & Russian). 100% on-device, offline-first, no accounts, and ad-free.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
