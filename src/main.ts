@@ -1,16 +1,6 @@
 import './styles.css';
 import { parseBookFile } from './mobi/parser';
 import type { BookBlock, ParsedBook } from './mobi/types';
-import {
-  ADS_ENABLED,
-  getAdsState,
-  hideBottomBanner,
-  initAdsAndConsent,
-  onAdsStateChange,
-  showBottomBanner,
-  showPrivacyOptions,
-  type AdsState,
-} from './monetization/ads';
 import { isAndroidNative, registerBackButtonHandler } from './native/backButton';
 import { SAMPLE_BOOKS, loadSampleBook } from './samples/books';
 import {
@@ -141,7 +131,6 @@ const app = document.getElementById('app')!;
 
 const NEURAL_CONFIRM_STORAGE_KEY = 'lingua_franca_neural_confirmed_v1';
 const NEURAL_CONFIRM_MODAL_ID = 'neural-confirm-modal-backdrop';
-let adsState: AdsState = getAdsState();
 let neuralDownloadConfirmed = false;
 try {
   neuralDownloadConfirmed = localStorage.getItem(NEURAL_CONFIRM_STORAGE_KEY) === '1';
@@ -161,50 +150,8 @@ function readBottomSafeAreaInsetPx(): number {
   return Math.round(px);
 }
 
-function getEffectiveBannerHeightPx(): number {
-  return adsState.bannerVisible && adsState.bannerHeightPx > 0
-    ? Math.round(adsState.bannerHeightPx)
-    : 0;
-}
-
 function getBottomChromeInsetPx(): number {
-  return getEffectiveBannerHeightPx() + readBottomSafeAreaInsetPx();
-}
-
-function applyAdsLayout(next: AdsState): void {
-  const prevHeight = getEffectiveBannerHeightPx();
-  const prevPrivacy = adsState.privacyOptionsRequired;
-  adsState = next;
-  const h = getEffectiveBannerHeightPx();
-  document.documentElement.style.setProperty('--ad-banner-height', `${h}px`);
-  document.documentElement.classList.toggle('has-ad-banner', h > 0);
-  if (h !== prevHeight && settings.layout === 'page' && currentBook) {
-    requestAnimationFrame(() => measurePagination(true));
-  }
-  if (prevPrivacy !== next.privacyOptionsRequired) {
-    if (settingsOpen) renderApp();
-    if (isCreditsModalOpen()) showCreditsModal();
-  }
-}
-
-function syncAdBannerVisibility(): void {
-  if (!ADS_ENABLED || !adsState.enabled || !adsState.canRequestAds) {
-    if (adsState.bannerVisible) {
-      void hideBottomBanner().catch(() => {});
-    }
-    return;
-  }
-  if (adsState.mode === 'always') {
-    void showBottomBanner().catch(() => {});
-  } else if (adsState.mode === 'library-only') {
-    if (currentBook) {
-      void hideBottomBanner().catch(() => {});
-    } else {
-      void showBottomBanner().catch(() => {});
-    }
-  } else if (adsState.bannerVisible) {
-    void hideBottomBanner().catch(() => {});
-  }
+  return readBottomSafeAreaInsetPx();
 }
 
 function showCreditsModal(): void {
@@ -212,12 +159,7 @@ function showCreditsModal(): void {
   settingsOpen = false;
   samplesMenuOpen = false;
   if (shouldCloseMenus) renderApp();
-  openCreditsModal({
-    showPrivacyOptions: adsState.privacyOptionsRequired,
-    onOpenPrivacyOptions: () => {
-      void showPrivacyOptions().catch(() => {});
-    },
-  });
+  openCreditsModal();
 }
 
 function markNeuralDownloadConfirmed(): void {
@@ -363,7 +305,6 @@ function returnToLibrary(): void {
   recomputePotential();
   recomputeStats();
   renderApp();
-  syncAdBannerVisibility();
   void listLibraryBooks().then((list) => {
     savedLibrary = list;
     if (!currentBook) renderApp();
@@ -710,7 +651,6 @@ function openBook(
   recomputePotential();
   recomputeStats();
   renderApp();
-  syncAdBannerVisibility();
 
   if (saved && settings.layout === 'scroll' && saved.scrollRatio > 0.005) {
     requestAnimationFrame(() => {
@@ -2780,16 +2720,6 @@ function renderSettingsPopover(): HTMLElement {
     makeButton('About & Licenses', 'btn', () => showCreditsModal(), 'View attributions, licenses, and privacy policy')
   );
 
-  if (adsState.privacyOptionsRequired) {
-    pop.appendChild(
-      makeButton('Privacy Options', 'btn', () => {
-        settingsOpen = false;
-        renderApp();
-        void showPrivacyOptions().catch(() => {});
-      }, 'Manage your privacy and ad consent preferences')
-    );
-  }
-
   return pop;
 }
 
@@ -3140,10 +3070,6 @@ onNeuralStateChange(() => {
   if (settings.neuralMode && currentBook) updateNeuralBannerOnly();
 });
 
-onAdsStateChange((state) => {
-  applyAdsLayout(state);
-});
-
 registerBackButtonHandler(() => {
   if (isNeuralConfirmModalOpen()) {
     closeNeuralConfirmModal();
@@ -3237,16 +3163,7 @@ async function hydrateFromDevice(): Promise<void> {
 }
 
 // Initial instant paint with Core 1,000, then restore saved books/state and load full 21K lexicon
-applyAdsLayout(getAdsState());
 updateActiveRankCutoff();
 renderApp();
-void hydrateFromDevice().then(() => {
-  syncAdBannerVisibility();
-});
+void hydrateFromDevice();
 void loadFullDictionary();
-void initAdsAndConsent()
-  .then((state) => {
-    applyAdsLayout(state);
-    syncAdBannerVisibility();
-  })
-  .catch(() => {});

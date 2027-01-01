@@ -14,7 +14,6 @@ For detailed ShareAlike attribution and modification notes covering the adapted 
 | **`@huggingface/transformers`** | Client-side neural inference runtime (Web Worker, ONNX Runtime Web/WASM) | Hugging Face — https://github.com/huggingface/transformers.js | **Apache-2.0** | https://www.apache.org/licenses/LICENSE-2.0 |
 | **`@capacitor/core`**, **`@capacitor/android`**, **`@capacitor/app`**, **`@capacitor/cli`** | Native Android container, WebView bridge, app lifecycle / back-button handling | Ionic / Capacitor — https://github.com/ionic-team/capacitor | **MIT** | https://opensource.org/licenses/MIT |
 | **`@capacitor-community/text-to-speech`** | Native Android text-to-speech synthesis (`ru-RU` pronunciation fallback) | Capacitor Community — https://github.com/capacitor-community/text-to-speech | **MIT** | https://opensource.org/licenses/MIT |
-| **`@capacitor-community/admob`** | Optional Android advertising & UMP consent bridge (disabled by default in source) | Capacitor Community — https://github.com/capacitor-community/admob | **MIT** | https://opensource.org/licenses/MIT |
 | **Vite** | Build tool and dev server (dev dependency) | Vite Contributors — https://github.com/vitejs/vite | **MIT** | https://opensource.org/licenses/MIT |
 | **Vitest** | Unit test runner (dev dependency) | Vitest Contributors — https://github.com/vitest-dev/vitest | **MIT** | https://opensource.org/licenses/MIT |
 | **TypeScript** | Language compiler and type checker (dev dependency) | Microsoft — https://github.com/microsoft/TypeScript | **Apache-2.0** | https://www.apache.org/licenses/LICENSE-2.0 |
@@ -37,13 +36,6 @@ Adapted Russian dictionary and corpus frequency datasets (`src/vocab/russian-cor
 ### OPUS-MT (`Helsinki-NLP/opus-mt-en-ru` / `Xenova/opus-mt-en-ru`)
 
 Optional on-device full-sentence neural translation uses the quantized ONNX conversion (`Xenova/opus-mt-en-ru`) of `Helsinki-NLP/opus-mt-en-ru`, created by the **Language Technology Research Group at the University of Helsinki** (OPUS-MT project). Model weights are not bundled inside this repository or app binary; they are downloaded directly from the Hugging Face CDN only when the user enables Neural AI translation.
-
-### Optional Native SDKs (Disabled by Default)
-
-When advertising is explicitly enabled in store builds, the Android app initializes Google Mobile Ads SDK and Google User Messaging Platform (UMP) SDK via `@capacitor-community/admob`. Those SDKs are proprietary Google services governed by Google's terms and policies:
-
-- Google Mobile Ads SDK / AdMob Policies: https://developers.google.com/admob/terms
-- Google Privacy Policy: https://policies.google.com/privacy
 
 ## Notice on Transitive Dependencies
 

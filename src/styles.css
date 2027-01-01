@@ -29,7 +29,6 @@
   --topbar-h: 56px;
   --controlbar-h: 48px;
   --footer-h: 48px;
-  --ad-banner-height: 0px;
   --sat: env(safe-area-inset-top, 0px);
   --sab: env(safe-area-inset-bottom, 0px);
   --sal: env(safe-area-inset-left, 0px);
@@ -158,11 +157,6 @@ button {
   height: 100dvh;
   width: 100%;
   position: relative;
-  padding-bottom: var(--ad-banner-height);
-}
-
-.has-ad-banner #app {
-  padding-bottom: calc(var(--ad-banner-height) + var(--sab));
 }
 
 /* ---------- Top Bar ---------- */
@@ -1365,7 +1359,7 @@ button {
   top: calc(var(--topbar-h) + var(--sat) + 8px);
   right: calc(14px + var(--sar));
   width: min(320px, calc(100vw - 24px - var(--sal) - var(--sar)));
-  max-height: calc(100dvh - var(--topbar-h) - var(--sat) - var(--footer-h) - var(--sab) - var(--ad-banner-height) - 24px);
+  max-height: calc(100dvh - var(--topbar-h) - var(--sat) - var(--footer-h) - var(--sab) - 24px);
   overflow-y: auto;
   background: var(--bg-surface);
   border: 1px solid var(--border-strong);
@@ -1458,11 +1452,6 @@ button {
   z-index: 25;
 }
 
-.has-ad-banner .footerbar {
-  height: var(--footer-h);
-  padding-bottom: 0;
-}
-
 .footer-nav {
   display: flex;
   align-items: center;
@@ -1523,10 +1512,6 @@ button {
 .fullscreen-mode .footerbar {
   height: calc(40px + var(--sab));
   opacity: 0.92;
-}
-
-.has-ad-banner.fullscreen-mode .footerbar {
-  height: 40px;
 }
 
 /* ---------- Toast ---------- */
@@ -1718,7 +1703,7 @@ button {
     left: calc(12px + var(--sal)) !important;
     right: calc(12px + var(--sar)) !important;
     top: auto !important;
-    bottom: calc(var(--footer-h) + var(--sab) + var(--ad-banner-height) + 10px) !important;
+    bottom: calc(var(--footer-h) + var(--sab) + 10px) !important;
     width: auto;
     max-width: none;
   }
@@ -1807,7 +1792,7 @@ button {
 
 .toast {
   position: fixed;
-  bottom: calc(var(--footer-h) + var(--sab) + var(--ad-banner-height) + 14px);
+  bottom: calc(var(--footer-h) + var(--sab) + 14px);
   left: 50%;
   transform: translateX(-50%);
   max-width: calc(100vw - 24px - var(--sal) - var(--sar));
@@ -1907,7 +1892,7 @@ button {
   align-items: center;
   justify-content: center;
   padding: calc(16px + var(--sat)) calc(16px + var(--sar))
-    calc(16px + var(--sab) + var(--ad-banner-height)) calc(16px + var(--sal));
+    calc(16px + var(--sab)) calc(16px + var(--sal));
   animation: modalFadeIn 0.14s ease-out;
 }
 
@@ -2153,8 +2138,5 @@ button {
   }
   .footerbar {
     padding: 0 calc(10px + var(--sar)) var(--sab) calc(10px + var(--sal));
-  }
-  .has-ad-banner .footerbar {
-    padding-bottom: 0;
   }
 }

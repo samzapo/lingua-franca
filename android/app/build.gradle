@@ -1,8 +1,15 @@
 apply plugin: 'com.android.application'
 
+def keystorePropertiesFile = rootProject.file('keystore.properties')
+def keystoreProperties = new Properties()
+if (keystorePropertiesFile.exists()) {
+    keystorePropertiesFile.withInputStream { keystoreProperties.load(it) }
+}
+
 android {
     namespace = "com.linguafranca.reader"
     compileSdk = rootProject.ext.compileSdkVersion
+    ndkVersion = "28.2.13676358"
     defaultConfig {
         applicationId "com.linguafranca.reader"
         minSdkVersion rootProject.ext.minSdkVersion
@@ -16,8 +23,23 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    signingConfigs {
+        release {
+            def storePath = keystoreProperties.getProperty('storeFile') ?: System.getenv('LINGUA_FRANCA_KEYSTORE')
+            if (storePath) {
+                storeFile file(storePath)
+                storePassword keystoreProperties.getProperty('storePassword') ?: System.getenv('LINGUA_FRANCA_STORE_PASSWORD')
+                keyAlias keystoreProperties.getProperty('keyAlias') ?: System.getenv('LINGUA_FRANCA_KEY_ALIAS')
+                keyPassword keystoreProperties.getProperty('keyPassword') ?: System.getenv('LINGUA_FRANCA_KEY_PASSWORD')
+            }
+        }
+    }
     buildTypes {
         release {
+            def hasReleaseSigning = signingConfigs.release.storeFile != null
+            if (hasReleaseSigning) {
+                signingConfig signingConfigs.release
+            }
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }

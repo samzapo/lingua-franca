@@ -32,7 +32,7 @@ lingua-franca has **no developer backend or user accounts**:
 
 - Your ebooks, reading progress, settings, skipped/pinned words, and custom dictionary remain **100% on your device** (`localStorage` + `IndexedDB`).
 - When Neural AI is enabled, sentence text is translated locally on your device — never sent to a developer server.
-- Advertising is **disabled by default** in source builds. If enabled in a Google Play store build, consent choices are handled via Google UMP (**Settings → Privacy Options**).
+- **No ads, no analytics trackers, and no Advertising ID access.**
 
 See the standalone [`public/privacy.html`](./public/privacy.html) Privacy Policy for full details.
 
@@ -53,7 +53,7 @@ python3 scripts/build_dictionary.py <path_to_openrussian_dir>
 
 ## Android / Capacitor Build
 
-lingua-franca packages as a native Android app via **Capacitor** (targeting Android 16 / API 36) with native Android text-to-speech (`@capacitor-community/text-to-speech`), hardware back-button handling (`@capacitor/app`), and optional AdMob/UMP support (`@capacitor-community/admob`, disabled by default):
+lingua-franca packages as a native Android app via **Capacitor** (targeting Android 16 / API 36) with native Android text-to-speech (`@capacitor-community/text-to-speech`) and hardware back-button handling (`@capacitor/app`):
 
 ```bash
 npm run build
@@ -61,7 +61,7 @@ npx cap sync android
 npx cap open android
 ```
 
-For signing, SDK setup, Google Play Console submission, optional AdMob activation, `app-ads.txt`, and update workflows, see [`docs/PLAY_STORE_LAUNCH.md`](./docs/PLAY_STORE_LAUNCH.md).
+For signing, SDK setup, Google Play Console submission, and update workflows, see [`docs/PLAY_STORE_LAUNCH.md`](./docs/PLAY_STORE_LAUNCH.md).
 
 ## GitHub Pages Deployment
 

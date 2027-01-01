@@ -2,8 +2,6 @@ import { ICONS } from './icons';
 
 export interface CreditsModalOptions {
   onClose?: () => void;
-  showPrivacyOptions?: boolean;
-  onOpenPrivacyOptions?: () => void;
 }
 
 const MODAL_ID = 'credits-modal-backdrop';
@@ -199,17 +197,6 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   privacyLink.className = 'btn modal-secondary-btn';
   privacyLink.textContent = 'Privacy Policy';
   privacyRow.appendChild(privacyLink);
-
-  if (opts.showPrivacyOptions) {
-    const privOptsBtn = document.createElement('button');
-    privOptsBtn.type = 'button';
-    privOptsBtn.className = 'btn modal-secondary-btn';
-    privOptsBtn.textContent = 'Privacy Options';
-    privOptsBtn.addEventListener('click', () => {
-      opts.onOpenPrivacyOptions?.();
-    });
-    privacyRow.appendChild(privOptsBtn);
-  }
 
   legalSec.appendChild(privacyRow);
   body.appendChild(legalSec);
