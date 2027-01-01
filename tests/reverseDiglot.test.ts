@@ -3,6 +3,8 @@ import path from 'node:path';
 import { afterEach, describe, expect, it } from 'vitest';
 import { clearActiveDictionary, installLanguagePackRows } from '../src/vocab/dictionary';
 import {
+  hasMissingActiveCustom,
+  hasUnmatchedTarget,
   invalidateReverseIndex,
   pickContextualEnglishGloss,
   reverseWeaveNeuralText,
@@ -104,7 +106,7 @@ describe('reverseWeaveNeuralText (Russian)', () => {
     expect(bySurface.get('друзьями')?.entry.target).toBe('друг');
 
     // Original punctuation and whitespace are preserved verbatim
-    const rebuilt = tokens.map((t) => (t.kind === 'text' ? t.value : t.surface)).join('');
+    const rebuilt = tokens.map((t) => (t.kind === 'text' || t.kind === 'unmatched' ? t.value : t.surface)).join('');
     expect(rebuilt).toBe('Она сказала в городе с друзьями.');
   });
 
@@ -201,11 +203,15 @@ describe('reverseWeaveNeuralText (Russian)', () => {
       })
     );
 
-    const city = tokens.find((t) => t.kind !== 'text' && t.surface === 'город');
+    const city = tokens.find(
+      (t) => (t.kind === 'kept' || t.kind === 'fallback-en') && t.surface === 'город'
+    );
     expect(city?.kind).toBe('fallback-en');
     if (city?.kind === 'fallback-en') expect(city.reason).toBe('skipped');
 
-    const explored = tokens.find((t) => t.kind !== 'text' && t.surface === 'исследовал');
+    const explored = tokens.find(
+      (t) => (t.kind === 'kept' || t.kind === 'fallback-en') && t.surface === 'исследовал'
+    );
     expect(explored?.kind).toBe('kept');
 
     const inv = tokens.find(
@@ -249,7 +255,7 @@ describe('reverseWeaveNeuralText (Russian)', () => {
     expect(inv?.englishDisplay).toBe('telescope');
   });
 
-  it('leaves unmatched capitalized proper nouns untouched as plain text', () => {
+  it('marks unmatched capitalized proper nouns as unmatched so English-base fallback prevents unhighlighted foreign words', () => {
     installLanguagePackRows('ru', RU_TEST_ROWS);
     invalidateReverseIndex();
 
@@ -259,9 +265,57 @@ describe('reverseWeaveNeuralText (Russian)', () => {
       makeOpts({ lang: 'ru', wordLimit: 100 })
     );
 
-    const plainValues = tokens.filter((t) => t.kind === 'text').map((t) => t.value);
-    expect(plainValues).toContain('Шерлок');
-    expect(plainValues).toContain('Оксфорд');
+    const unmatchedValues = tokens.filter((t) => t.kind === 'unmatched').map((t) => t.value);
+    expect(unmatchedValues).toContain('Шерлок');
+    expect(unmatchedValues).toContain('Оксфорд');
+    expect(hasUnmatchedTarget(tokens)).toBe(true);
+  });
+
+  it('matches inflected custom entries via stem fallback and strips punctuation from multi-word custom phrases', () => {
+    installLanguagePackRows('ru', RU_TEST_ROWS);
+    invalidateReverseIndex();
+
+    const tokens = reverseWeaveNeuralText(
+      'Скрыт от фонаря и компаса.',
+      'Hidden from the lantern and compass.',
+      makeOpts({
+        lang: 'ru',
+        wordLimit: 100,
+        customEntries: [
+          { id: 'c1', en: 'lantern', targetStress: 'фона́рь', gloss: 'lantern' },
+          { id: 'c2', en: 'brass compass, folding', targetStress: 'медный компас, складной', gloss: 'brass compass' },
+        ],
+      })
+    );
+    const ceiling = tokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'kept' }> =>
+        t.kind === 'kept' && t.surface === 'фонаря'
+    );
+    expect(ceiling?.isCustom).toBe(true);
+    expect(ceiling?.customEn).toBe('lantern');
+    const tech = tokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'kept' }> =>
+        t.kind === 'kept' && t.surface === 'компаса'
+    );
+    expect(tech?.isCustom).toBe(true);
+  });
+
+  it('detects missing active custom entries when paraphrased away by Neural MT', () => {
+    installLanguagePackRows('ru', RU_TEST_ROWS);
+    invalidateReverseIndex();
+
+    const tokens = reverseWeaveNeuralText(
+      'Я сказал в городе.',
+      'I said in the wonderland.',
+      makeOpts({
+        lang: 'ru',
+        wordLimit: 100,
+        customEntries: [{ id: 'c_d', en: 'wonderland', targetStress: 'зазерка́лье', gloss: 'wonderland' }],
+      })
+    );
+    expect(hasMissingActiveCustom(tokens, 'I said in the wonderland.', [
+      { id: 'c_d', en: 'wonderland', targetStress: 'зазерка́лье', gloss: 'wonderland' },
+    ])).toBe(true);
   });
 });
 
@@ -359,8 +413,28 @@ describe('reverseWeaveNeuralText with real language packs', () => {
     const keptCount = partial.filter((t) => t.kind === 'kept').length;
     expect(keptCount).toBeGreaterThanOrEqual(5);
     expect(fallbackCount).toBeGreaterThanOrEqual(1);
-    const rebuilt = partial.map((t) => (t.kind === 'text' ? t.value : t.surface)).join('');
+    const rebuilt = partial.map((t) => (t.kind === 'text' || t.kind === 'unmatched' ? t.value : t.surface)).join('');
     expect(rebuilt).toBe(neuralRu);
+  });
+
+  it('resolves Russian reflexive verbs, short passive participles, and oblique numerals in real pack', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    invalidateReverseIndex();
+
+    const tokens = reverseWeaveNeuralText(
+      'Он скрыт, случалось, прекратились по обоим.',
+      'He is hidden, it happened, they stopped on both.',
+      makeOpts({ lang: 'ru', wordLimit: 10000 })
+    );
+    const bySurface = new Map(
+      tokens
+        .filter((t): t is Extract<ReverseToken, { kind: 'kept' }> => t.kind === 'kept')
+        .map((t) => [t.surface.toLowerCase(), t])
+    );
+    expect(bySurface.get('скрыт')?.entry.target).toBe('скрыть');
+    expect(bySurface.get('случалось')?.entry.target).toBe('случиться');
+    expect(bySurface.get('прекратились')?.entry.target).toBe('прекратить');
+    expect(bySurface.get('обоим')?.entry.rank).toBeLessThanOrEqual(225);
   });
 
   it('annotates fluent Spanish output and swaps rare words back to English', () => {
@@ -375,7 +449,7 @@ describe('reverseWeaveNeuralText with real language packs', () => {
     const fallbackCount = partial.filter((t) => t.kind === 'fallback-en').length;
     expect(keptCount).toBeGreaterThanOrEqual(4);
     expect(fallbackCount).toBeGreaterThanOrEqual(1);
-    const rebuilt = partial.map((t) => (t.kind === 'text' ? t.value : t.surface)).join('');
+    const rebuilt = partial.map((t) => (t.kind === 'text' || t.kind === 'unmatched' ? t.value : t.surface)).join('');
     expect(rebuilt).toBe(neuralEs);
   });
 });

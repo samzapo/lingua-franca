@@ -1607,24 +1607,26 @@ button {
 
 .fallback-en-word {
   cursor: pointer;
-  color: var(--paper-ink);
-  background: rgba(20, 184, 166, 0.12);
-  border-bottom: 1.5px dashed rgba(20, 184, 166, 0.62);
+  color: inherit;
+  background: transparent;
+  border-bottom: none;
   border-radius: 4px;
-  padding: 0 2.5px;
-  margin: 0 -0.5px;
+  padding: 0;
+  margin: 0;
   transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
 }
 
 .fallback-en-word:hover,
 .fallback-en-word.active-word {
-  background: rgba(20, 184, 166, 0.24);
+  background: var(--ru-bg);
+  color: var(--paper-ink);
 }
 
 .fallback-en-word.peeked-target {
   color: var(--ru-ink);
   background: var(--ru-bg);
-  border-bottom-color: var(--ru-underline);
+  padding: 0 2.5px;
+  margin: 0 -0.5px;
 }
 
 .para-peek-btn {

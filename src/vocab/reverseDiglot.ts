@@ -24,6 +24,11 @@ export type ReverseToken =
       value: string;
     }
   | {
+      /** Target-language word not found in dictionary, closed forms, or custom entries */
+      kind: 'unmatched';
+      value: string;
+    }
+  | {
       /** Target-language word kept in the fluent Neural sentence (upgraded with stress/translit/gloss) */
       kind: 'kept';
       /** Raw surface word emitted by the neural model */
@@ -191,6 +196,20 @@ const RU_CLOSED_FORMS: ClosedFormRow[] = [
   ['теми', 'те́ми', 'those', 'det', 12],
   ['том', 'том', 'that', 'det', 12],
   ['все', 'все', 'all, everyone', 'det', 11],
+  ['обоим', 'обо́им', 'both', 'num', 225],
+  ['обоих', 'обо́их', 'both', 'num', 225],
+  ['обоими', 'обо́ими', 'both', 'num', 225],
+  ['обеим', 'обе́им', 'both', 'num', 225],
+  ['обеих', 'обе́их', 'both', 'num', 225],
+  ['обеими', 'обе́ими', 'both', 'num', 225],
+  ['двух', 'двух', 'two', 'num', 120],
+  ['двум', 'двум', 'two', 'num', 120],
+  ['двумя', 'двумя́', 'two', 'num', 120],
+  ['трёх', 'трёх', 'three', 'num', 180],
+  ['трех', 'трёх', 'three', 'num', 180],
+  ['трём', 'трём', 'three', 'num', 180],
+  ['трем', 'трём', 'three', 'num', 180],
+  ['тремя', 'тремя́', 'three', 'num', 180],
   ['всё', 'всё', 'all, everything', 'det', 11],
   ['весь', 'весь', 'whole, all', 'det', 11],
   ['вся', 'вся', 'whole, all', 'det', 11],
@@ -653,6 +672,56 @@ function getReverseIndex(lang: LanguageId): ReverseIndex {
   return cachedIndex;
 }
 
+function lookupRuVerbBase(index: ReverseIndex, key: string, word: string): ReverseEntryRef | null {
+  // Check exact verb table hit
+  const direct = index.exact.get(key) || index.folded.get(key);
+  if (direct && direct.entry.pos === 'verb') {
+    return { entry: direct.entry, stressedSurface: word, lemma: direct.lemma, inflected: true };
+  }
+  // Try stripping past/plural suffixes (-л/-ла/-ло/-ли -> -ть/-ить/-ать/-еть)
+  for (const [suf, reps] of [
+    ['лись', ['ться', 'ть']],
+    ['лось', ['ться', 'ть']],
+    ['лась', ['ться', 'ть']],
+    ['лся', ['ться', 'ть']],
+    ['ли', ['ть']],
+    ['ла', ['ть']],
+    ['ло', ['ть']],
+    ['л', ['ть']],
+    ['ся', ['ть']],
+    ['сь', ['ть']],
+    ['ты', ['ть']],
+    ['та', ['ть']],
+    ['то', ['ть']],
+    ['т', ['ть']],
+    ['ны', ['ть']],
+    ['на', ['ть']],
+    ['но', ['ть']],
+    ['н', ['ть']],
+  ] as [string, string[]][]) {
+    if (key.endsWith(suf) && key.length - suf.length >= 3) {
+      const stem = key.slice(0, -suf.length);
+      for (const rep of reps) {
+        const hit = index.exact.get(stem + rep) || index.folded.get(stem + rep);
+        if (hit && hit.entry.pos === 'verb') {
+          return { entry: hit.entry, stressedSurface: word, lemma: hit.lemma, inflected: true };
+        }
+      }
+      // Common Russian aspect/stem variant (-ать/-ить/-иться, e.g., случалось -> случиться)
+      if (stem.endsWith('а') && stem.length >= 4) {
+        const base = stem.slice(0, -1);
+        for (const altRep of ['ить', 'иться']) {
+          const alt = index.exact.get(base + altRep) || index.folded.get(base + altRep);
+          if (alt && alt.entry.pos === 'verb') {
+            return { entry: alt.entry, stressedSurface: word, lemma: alt.lemma, inflected: true };
+          }
+        }
+      }
+    }
+  }
+  return null;
+}
+
 function lookupReverseToken(index: ReverseIndex, word: string): ReverseEntryRef | null {
   const exKey = normalizeExact(word);
   const direct = index.exact.get(exKey);
@@ -663,6 +732,17 @@ function lookupReverseToken(index: ReverseIndex, word: string): ReverseEntryRef 
   if (foldedHit) return foldedHit;
 
   if (index.lang === 'ru' && fKey.length >= 4) {
+    // Try Russian reflexive verbs (-ся/-сь) and short passive participles (-т/-та/-то/-ты, -н/-на/-но/-ны)
+    const verbHit = lookupRuVerbBase(index, fKey, word);
+    if (verbHit) return verbHit;
+    if ((fKey.endsWith('ся') || fKey.endsWith('сь')) && fKey.length >= 6) {
+      const stripped = fKey.slice(0, -2);
+      const inner = index.exact.get(stripped) || index.folded.get(stripped) || lookupRuVerbBase(index, stripped, word);
+      if (inner && inner.entry.pos === 'verb') {
+        return { entry: inner.entry, stressedSurface: word, lemma: inner.lemma, inflected: true };
+      }
+    }
+
     // Try Russian adjective oblique endings (covers cases not stored in compact AdjForms)
     for (const [suf, replacements] of RU_ADJ_SUFFIX_RULES) {
       if (fKey.endsWith(suf) && fKey.length - suf.length >= 2) {
@@ -770,25 +850,109 @@ export function pickContextualEnglishGloss(
   return firstGloss || entry.target;
 }
 
-function buildCustomTargetSet(
+interface CustomTargetIndex {
+  exact: Map<string, CustomWeaveEntry>;
+  blacklisted: Map<string, CustomWeaveEntry>;
+  stems: { prefix: string; entry: CustomWeaveEntry }[];
+}
+
+function stripTokenPunct(s: string): string {
+  return s.replace(/^[^\p{L}\p{M}]+|[^\p{L}\p{M}]+$/gu, '');
+}
+
+function buildCustomTargetIndex(
   lang: LanguageId,
   customEntries: readonly CustomWeaveEntry[] | undefined
-): Map<string, CustomWeaveEntry> {
-  const map = new Map<string, CustomWeaveEntry>();
-  if (!customEntries) return map;
+): CustomTargetIndex {
+  const exact = new Map<string, CustomWeaveEntry>();
+  const blacklisted = new Map<string, CustomWeaveEntry>();
+  const stems: { prefix: string; entry: CustomWeaveEntry }[] = [];
+  if (!customEntries) return { exact, blacklisted, stems };
+
   for (const ce of customEntries) {
-    const key = normalizeFolded(lang, ce.targetStress);
-    if (key && !map.has(key)) {
-      map.set(key, ce);
+    const rawKey = normalizeFolded(lang, ce.targetStress);
+    const cleanedWords = rawKey
+      .split(/\s+/)
+      .map(stripTokenPunct)
+      .filter((w) => w.length > 0);
+    if (cleanedWords.length === 0) continue;
+
+    if (ce.blacklisted) {
+      const joined = cleanedWords.join(' ');
+      if (!blacklisted.has(joined)) blacklisted.set(joined, ce);
+      if (cleanedWords.length === 1 && !blacklisted.has(cleanedWords[0])) {
+        blacklisted.set(cleanedWords[0], ce);
+      }
+      continue;
     }
-    // Also index individual words of short custom phrases so kept Neural words stay pinned
-    for (const part of key.split(/\s+/)) {
-      if (part.length >= 3 && !map.has(part)) {
-        map.set(part, ce);
+
+    const joined = cleanedWords.join(' ');
+    if (!exact.has(joined)) exact.set(joined, ce);
+    for (const part of cleanedWords) {
+      if (part.length >= 3 && !exact.has(part)) {
+        exact.set(part, ce);
+      }
+      // Allow inflected Russian/Spanish custom words (e.g. "фонаря" -> custom "фона́рь")
+      if (lang === 'ru' && part.length >= 5) {
+        stems.push({ prefix: part.slice(0, part.length >= 7 ? part.length - 2 : part.length - 1), entry: ce });
+      } else if (lang === 'es' && part.length >= 5) {
+        stems.push({ prefix: part.slice(0, part.length - 1), entry: ce });
       }
     }
   }
-  return map;
+  return { exact, blacklisted, stems };
+}
+
+function matchCustomTarget(
+  idx: CustomTargetIndex,
+  folded: string
+): CustomWeaveEntry | undefined {
+  const activeExact = idx.exact.get(folded);
+  if (activeExact) return activeExact;
+  const blExact = idx.blacklisted.get(folded);
+  if (blExact) return blExact;
+  if (folded.length >= 5) {
+    for (const s of idx.stems) {
+      if (folded.startsWith(s.prefix) && s.prefix.length >= 4) {
+        return s.entry;
+      }
+    }
+  }
+  return undefined;
+}
+
+/** True when any target-language token could not be mapped back to English or a known entry. */
+export function hasUnmatchedTarget(tokens: readonly ReverseToken[]): boolean {
+  return tokens.some((t) => t.kind === 'unmatched');
+}
+
+/**
+ * True when an active (non-blacklisted) custom dictionary entry's English text appears in
+ * `sourceEnglish` yet was paraphrased away by the neural model and missing from `tokens`.
+ */
+export function hasMissingActiveCustom(
+  tokens: readonly ReverseToken[],
+  sourceEnglish: string,
+  customEntries: readonly CustomWeaveEntry[] | undefined
+): boolean {
+  if (!customEntries || customEntries.length === 0) return false;
+  const active = customEntries.filter((c) => !c.blacklisted && c.en.trim().length > 0);
+  if (active.length === 0) return false;
+  const srcLower = ` ${sourceEnglish.toLowerCase().replace(/[^a-z0-9'’]+/g, ' ').trim()} `;
+  const keptCustomEn = new Set<string>();
+  for (const t of tokens) {
+    if (t.kind === 'kept' && t.isCustom && t.customEn) {
+      keptCustomEn.add(t.customEn.toLowerCase().trim());
+    }
+  }
+  for (const ce of active) {
+    const enNorm = ce.en.toLowerCase().replace(/[^a-z0-9'’]+/g, ' ').trim();
+    if (!enNorm) continue;
+    if (srcLower.includes(` ${enNorm} `) && !keptCustomEn.has(ce.en.toLowerCase().trim())) {
+      return true;
+    }
+  }
+  return false;
 }
 
 const TARGET_TOKEN_RE = {
@@ -832,7 +996,7 @@ export function reverseWeaveNeuralText(
   }
 
   const index = getReverseIndex(lang);
-  const customByTarget = buildCustomTargetSet(lang, opts.customEntries);
+  const customIdx = buildCustomTargetIndex(lang, opts.customEntries);
   const sourceWords = extractSourceEnglishWords(sourceEnglish);
   const re = new RegExp(TARGET_TOKEN_RE[lang].source, 'g');
 
@@ -849,7 +1013,7 @@ export function reverseWeaveNeuralText(
     cursor = start + surface.length;
 
     const folded = normalizeFolded(lang, surface);
-    const customHit = customByTarget.get(folded);
+    const customHit = matchCustomTarget(customIdx, folded);
 
     // 1. User custom dictionary entries (highest priority — either always kept, or forced back to English if blacklisted)
     if (customHit) {
@@ -897,8 +1061,8 @@ export function reverseWeaveNeuralText(
     // 2. Look up word in the reverse index (exact -> ё/accent folded -> stem fallback)
     const ref = lookupReverseToken(index, surface);
     if (!ref) {
-      // Unmatched word (e.g., transliterated proper noun like "Шерлок", acronym, or rare neologism) — leave intact
-      tokens.push({ kind: 'text', value: surface });
+      // Unmatched word (e.g., transliterated proper noun, synonym missing from pack, or neologism)
+      tokens.push({ kind: 'unmatched', value: surface });
       continue;
     }
 
@@ -907,7 +1071,7 @@ export function reverseWeaveNeuralText(
       surface[0] !== surface[0].toLowerCase() && surface[0] === surface[0].toUpperCase();
     const isAllCaps = surface.length > 1 && surface === surface.toUpperCase();
     if (isCap && !isAllCaps && !isSentenceStartBefore(translatedText, start)) {
-      tokens.push({ kind: 'text', value: surface });
+      tokens.push({ kind: 'unmatched', value: surface });
       continue;
     }
 

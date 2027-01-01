@@ -84,6 +84,8 @@ import type {
   WeaveToken,
 } from './vocab/types';
 import {
+  hasMissingActiveCustom,
+  hasUnmatchedTarget,
   reverseWeaveNeuralText,
   type ReverseToken,
 } from './vocab/reverseDiglot';
@@ -834,9 +836,11 @@ function populateNeuralBlockContent(
   source: string,
   translated: string,
   seenInChapter: Set<number>,
-  showingOrig: boolean
+  showingOrig: boolean,
+  forceReverseView = false
 ): void {
   const meta = getActiveMeta();
+  const code = meta?.shortCode ?? 'L2';
   el.innerHTML = '';
   el.classList.add('neural-block');
   el.classList.toggle('showing-orig', showingOrig);
@@ -848,32 +852,82 @@ function populateNeuralBlockContent(
 
   if (showingOrig) {
     el.appendChild(document.createTextNode(source));
-    const code = meta?.shortCode ?? 'L2';
     peekBtn.textContent = code;
     peekBtn.title = `Show ${meta?.name ?? 'translated'} paragraph`;
     peekBtn.setAttribute('aria-label', `Show ${meta?.name ?? 'translated'} paragraph`);
-  } else {
-    const tokens = reverseWeaveNeuralText(translated, source, getWeaveOptions());
-    for (const tok of tokens) {
-      if (tok.kind === 'text') {
-        el.appendChild(document.createTextNode(tok.value));
-      } else if (tok.kind === 'kept') {
-        el.appendChild(buildReverseKeptSpan(tok, seenInChapter));
-      } else {
-        el.appendChild(buildReverseFallbackSpan(tok));
-      }
-    }
-    peekBtn.textContent = 'EN';
-    peekBtn.title = 'Show original English paragraph';
-    peekBtn.setAttribute('aria-label', 'Show original English paragraph');
+    peekBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      hideGloss();
+      populateNeuralBlockContent(
+        el,
+        el.dataset.neuralSrc || source,
+        el.dataset.neuralRu || translated,
+        new Set(),
+        false,
+        true
+      );
+    });
+    el.appendChild(peekBtn);
+    return;
   }
 
+  const opts = getWeaveOptions();
+  const tokens = reverseWeaveNeuralText(translated, source, opts);
+  const needsEnglishBase =
+    !forceReverseView &&
+    settings.bookPercent < 100 &&
+    (hasUnmatchedTarget(tokens) || hasMissingActiveCustom(tokens, source, customEntries));
+
+  if (needsEnglishBase) {
+    // Keep unhighlighted words strictly in English and ensure every custom dictionary entry appears highlighted in target language
+    const tempBlock: BookBlock = {
+      kind: 'paragraph',
+      text: source,
+      runs: [{ text: source, style: 'normal' }],
+    };
+    appendWeavedRuns(el, tempBlock, opts, seenInChapter);
+    peekBtn.textContent = code;
+    peekBtn.title = `Peek full ${meta?.name ?? 'translated'} sentence`;
+    peekBtn.setAttribute('aria-label', `Peek full ${meta?.name ?? 'translated'} sentence`);
+    peekBtn.addEventListener('click', (ev) => {
+      ev.stopPropagation();
+      hideGloss();
+      populateNeuralBlockContent(
+        el,
+        el.dataset.neuralSrc || source,
+        el.dataset.neuralRu || translated,
+        new Set(),
+        false,
+        true
+      );
+    });
+    el.appendChild(peekBtn);
+    return;
+  }
+
+  for (const tok of tokens) {
+    if (tok.kind === 'text' || tok.kind === 'unmatched') {
+      el.appendChild(document.createTextNode(tok.value));
+    } else if (tok.kind === 'kept') {
+      el.appendChild(buildReverseKeptSpan(tok, seenInChapter));
+    } else {
+      el.appendChild(buildReverseFallbackSpan(tok));
+    }
+  }
+  peekBtn.textContent = 'EN';
+  peekBtn.title = 'Show original English paragraph';
+  peekBtn.setAttribute('aria-label', 'Show original English paragraph');
   peekBtn.addEventListener('click', (ev) => {
     ev.stopPropagation();
     hideGloss();
-    const curSrc = el.dataset.neuralSrc || source;
-    const curRu = el.dataset.neuralRu || translated;
-    populateNeuralBlockContent(el, curSrc, curRu, new Set(), !showingOrig);
+    populateNeuralBlockContent(
+      el,
+      el.dataset.neuralSrc || source,
+      el.dataset.neuralRu || translated,
+      new Set(),
+      true,
+      false
+    );
   });
 
   el.appendChild(peekBtn);
