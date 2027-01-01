@@ -33,10 +33,19 @@ export interface BookProgress {
   updatedAt: number;
 }
 
+export interface CustomDictEntry {
+  id: string;
+  en: string;
+  ruStress: string;
+  gloss?: string;
+  createdAt: number;
+}
+
 export interface PersistedState {
   settings: AppSettings;
   excludedRanks: number[];
   includedRanks: number[];
+  customEntries: CustomDictEntry[];
   progressByBook: Record<string, BookProgress>;
 }
 
@@ -68,6 +77,7 @@ export function loadPersistedState(): PersistedState {
         settings: { ...DEFAULT_SETTINGS },
         excludedRanks: [],
         includedRanks: [],
+        customEntries: [],
         progressByBook: {},
       };
     }
@@ -79,6 +89,7 @@ export function loadPersistedState(): PersistedState {
       },
       excludedRanks: Array.isArray(parsed.excludedRanks) ? parsed.excludedRanks : [],
       includedRanks: Array.isArray(parsed.includedRanks) ? parsed.includedRanks : [],
+      customEntries: Array.isArray(parsed.customEntries) ? parsed.customEntries : [],
       progressByBook:
         parsed.progressByBook && typeof parsed.progressByBook === 'object'
           ? parsed.progressByBook
@@ -89,6 +100,7 @@ export function loadPersistedState(): PersistedState {
       settings: { ...DEFAULT_SETTINGS },
       excludedRanks: [],
       includedRanks: [],
+      customEntries: [],
       progressByBook: {},
     };
   }

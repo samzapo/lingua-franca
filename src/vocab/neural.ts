@@ -6,11 +6,12 @@
 export type NeuralStatus = 'idle' | 'loading' | 'compiling' | 'ready' | 'error';
 
 interface WorkerOutMessage {
-  type: 'model-progress' | 'model-ready' | 'item-done' | 'job-done' | 'error';
+  type: 'model-progress' | 'model-ready' | 'item-done' | 'job-done' | 'snippet-done' | 'snippet-error' | 'error';
   phase?: 'download' | 'compile';
   progress?: number;
   detail?: string;
   jobId?: number;
+  reqId?: number;
   idx?: number;
   source?: string;
   translated?: string;
@@ -32,6 +33,12 @@ let jobCallbacks: {
   onDone: () => void;
   onError: (msg: string) => void;
 } | null = null;
+
+let currentSnippetReqId = 0;
+const snippetPending = new Map<
+  number,
+  { resolve: (text: string) => void; reject: (err: Error) => void }
+>();
 
 /** Cache of source English block text -> Russian translation */
 const translationCache = new Map<string, string>();
@@ -109,6 +116,29 @@ function ensureWorker(): Worker {
       return;
     }
 
+    if (msg.type === 'snippet-done') {
+      const reqId = msg.reqId ?? -1;
+      const pending = snippetPending.get(reqId);
+      if (pending) {
+        snippetPending.delete(reqId);
+        if (typeof msg.source === 'string' && typeof msg.translated === 'string') {
+          translationCache.set(msg.source, msg.translated);
+        }
+        pending.resolve(msg.translated ?? '');
+      }
+      return;
+    }
+
+    if (msg.type === 'snippet-error') {
+      const reqId = msg.reqId ?? -1;
+      const pending = snippetPending.get(reqId);
+      if (pending) {
+        snippetPending.delete(reqId);
+        pending.reject(new Error(msg.message || 'Translation failed.'));
+      }
+      return;
+    }
+
     if (msg.type === 'error') {
       status = 'error';
       errorText = msg.message || 'Neural translation failed.';
@@ -141,6 +171,36 @@ export function cancelNeuralTranslation(): void {
     worker.postMessage({ type: 'cancel', jobId: currentJobId });
   }
   jobCallbacks = null;
+}
+
+/**
+ * Translate a single selected word or short phrase using the dedicated Web Worker.
+ * Uses the cached result instantaneously if already translated.
+ */
+export function translateSnippetNeural(text: string): Promise<string> {
+  const trimmed = text.trim();
+  if (!trimmed) return Promise.resolve('');
+  const cached = translationCache.get(trimmed);
+  if (cached) return Promise.resolve(cached);
+
+  if (typeof Worker === 'undefined') {
+    return Promise.reject(new Error('Web Workers are not supported in this browser.'));
+  }
+
+  if (status === 'idle' || status === 'error') {
+    status = 'loading';
+    loadProgress = 0;
+    loadDetail = 'Starting worker…';
+    errorText = '';
+    notify();
+  }
+
+  const reqId = ++currentSnippetReqId;
+  const w = ensureWorker();
+  return new Promise<string>((resolve, reject) => {
+    snippetPending.set(reqId, { resolve, reject });
+    w.postMessage({ type: 'translate-snippet', reqId, text: trimmed });
+  });
 }
 
 export function startChapterNeuralTranslation(

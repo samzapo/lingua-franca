@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { loadSampleBook } from '../src/samples/books';
 import { RUSSIAN_DICT, TOTAL_VOCAB_COUNT, getCoreCount } from '../src/vocab/dictionary';
+import { cleanSelectionPhrase } from '../src/ui/selection';
 import { transliterateRussian } from '../src/vocab/translit';
 import type { WeaveOptions } from '../src/vocab/types';
 import {
@@ -114,6 +115,21 @@ describe('Phrase, contraction & Russian inflection engine', () => {
     expect(renderPlain('You were just walking.')).toBe('Вы просто шли.');
     expect(renderPlain('As far as I can')).toBe('Насколько я могу');
     expect(renderPlain('Not gonna lie')).toBe('Честно говоря');
+  });
+
+  it('applies user custom entries at highest priority over slider limit, phrases, and proper nouns', () => {
+    const out = renderPlain(
+      'Alice opened a brass pocketwatch.',
+      makeOpts({
+        wordLimit: 0,
+        customEntries: [
+          { id: 'c1', en: 'brass pocketwatch', ruStress: 'ме́дные часы́' },
+          { id: 'c2', en: 'alice', ruStress: 'Али́са' },
+        ],
+      })
+    );
+    expect(out).toBe('Алиса opened a медные часы.');
+    expect(cleanSelectionPhrase('“I’ve just arrived,”')).toBe('I’ve just arrived');
   });
 
   it('maps 0% -> 100% slider smoothly via cumulative rank histogram', () => {

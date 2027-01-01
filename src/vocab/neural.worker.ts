@@ -9,6 +9,7 @@
 
 type WorkerInMessage =
   | { type: 'translate'; jobId: number; items: { idx: number; text: string }[] }
+  | { type: 'translate-snippet'; reqId: number; text: string }
   | { type: 'cancel'; jobId: number };
 
 interface TransformersProgress {
@@ -138,6 +139,31 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
   const msg = ev.data;
   if (msg.type === 'cancel') {
     canceledJobId = msg.jobId;
+    return;
+  }
+
+  if (msg.type === 'translate-snippet') {
+    void (async () => {
+      try {
+        const pipe = await getTranslator();
+        const trimmed = msg.text.trim();
+        const tokenCap = Math.min(180, Math.max(24, Math.ceil(trimmed.length * 0.85) + 16));
+        const res = await pipe(trimmed, {
+          num_beams: 1,
+          do_sample: false,
+          max_new_tokens: tokenCap,
+        });
+        workerScope.postMessage({
+          type: 'snippet-done',
+          reqId: msg.reqId,
+          source: msg.text,
+          translated: res[0]?.translation_text?.trim() || trimmed,
+        });
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Snippet translation failed.';
+        workerScope.postMessage({ type: 'snippet-error', reqId: msg.reqId, message });
+      }
+    })();
     return;
   }
 

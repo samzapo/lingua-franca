@@ -4,6 +4,7 @@ import { CONTRACTION_MAP, normalizeApostrophe, PHRASES_BY_FIRST_TOKEN } from './
 import { matchCase, transliterateRussian } from './translit';
 import type {
   BookVocabStats,
+  CustomWeaveEntry,
   NounForms,
   VerbForms,
   VocabEntry,
@@ -400,6 +401,38 @@ function agreeAdjGender(entry: VocabEntry, gender: NounForms['gender'], isPlural
   return entry.ruStress;
 }
 
+interface IndexedCustomEntry {
+  entry: CustomWeaveEntry;
+  tokens: string[];
+  normEn: string;
+}
+
+const customIndexCache = new WeakMap<readonly CustomWeaveEntry[], Map<string, IndexedCustomEntry[]>>();
+
+function getCustomIndex(list: readonly CustomWeaveEntry[] | undefined): Map<string, IndexedCustomEntry[]> | null {
+  if (!list || list.length === 0) return null;
+  const cached = customIndexCache.get(list);
+  if (cached) return cached;
+  const map = new Map<string, IndexedCustomEntry[]>();
+  for (const entry of list) {
+    const normEn = normalizeApostrophe(entry.en.trim()).replace(/\s+/g, ' ');
+    if (!normEn) continue;
+    const tokens = normEn.split(' ');
+    const first = tokens[0];
+    let bucket = map.get(first);
+    if (!bucket) {
+      bucket = [];
+      map.set(first, bucket);
+    }
+    bucket.push({ entry, tokens, normEn });
+  }
+  for (const bucket of map.values()) {
+    bucket.sort((a, b) => b.tokens.length - a.tokens.length);
+  }
+  customIndexCache.set(list, map);
+  return map;
+}
+
 function buildRuToken(
   original: string,
   matchedBase: string,
@@ -408,6 +441,7 @@ function buildRuToken(
   opts: {
     inflected: boolean;
     isPhrase?: boolean;
+    isCustom?: boolean;
     grammarNote?: string;
     atSentenceStart: boolean;
   }
@@ -431,6 +465,7 @@ function buildRuToken(
     matchedBase,
     inflected: opts.inflected,
     isPhrase: opts.isPhrase,
+    isCustom: opts.isCustom,
     grammarNote: opts.grammarNote,
     entry,
     ruDisplay: matchCase(caseSource, ruRaw),
@@ -548,6 +583,7 @@ export function weaveText(
 ): WeaveToken[] {
   const chunks = tokenizeChunks(text);
   const tokens: WeaveToken[] = [];
+  const customIdx = getCustomIndex(opts.customEntries);
 
   let subject: SubjectCue = '3sg_m';
   let prevLower = '';
@@ -596,6 +632,57 @@ export function weaveText(
     const lower = normalizeApostrophe(origWord);
     const atStart = chunk.start === 0 ? startsSentence : isSentenceStart(text, chunk.start);
     const proper = isProperNounAt(chunk);
+
+    // ------------------------------------------------------------------
+    // -1. User-added custom dictionary entries (highest priority: always
+    //     active regardless of slider % or proper-noun heuristics)
+    // ------------------------------------------------------------------
+    if (customIdx) {
+      const cBucket = customIdx.get(lower);
+      if (cBucket) {
+        const win = collectPhraseIndices(i, 8);
+        const winLowers = win.map((ci) => normalizeApostrophe(chunks[ci].value));
+        let hit: IndexedCustomEntry | null = null;
+        for (const ce of cBucket) {
+          if (ce.tokens.length > win.length) continue;
+          let ok = true;
+          for (let k = 0; k < ce.tokens.length; k++) {
+            if (winLowers[k] !== ce.tokens[k]) {
+              ok = false;
+              break;
+            }
+          }
+          if (ok) {
+            hit = ce;
+            break;
+          }
+        }
+        if (hit) {
+          const endIdx = win[hit.tokens.length - 1];
+          const origSpan = text.slice(chunk.start, chunks[endIdx].end);
+          const syn = makeSyntheticEntry(
+            hit.entry.ruStress,
+            hit.entry.gloss || hit.entry.en,
+            0,
+            hit.normEn,
+            'adv'
+          );
+          tokens.push(
+            buildRuToken(origSpan, hit.normEn, syn, hit.entry.ruStress, {
+              inflected: true,
+              isPhrase: hit.tokens.length > 1,
+              isCustom: true,
+              grammarNote: 'Custom entry',
+              atSentenceStart: atStart,
+            })
+          );
+          subject = detectSubjectCue(lower, subject, false);
+          prevLower = winLowers[hit.tokens.length - 1];
+          i = endIdx + 1;
+          continue;
+        }
+      }
+    }
 
     // ------------------------------------------------------------------
     // 0. Clock time AM / PM (e.g. "3:15 AM" -> "3:15 но́чи", "8:30 AM" -> "8:30 утра́")

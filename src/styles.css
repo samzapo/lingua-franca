@@ -1543,6 +1543,128 @@ button {
   white-space: nowrap;
 }
 
+.ru-word.custom-word {
+  box-shadow: inset 0 -2px 0 rgba(20, 184, 166, 0.72);
+}
+
+/* ---------- Selection Translator Card ---------- */
+.selection-card {
+  position: fixed;
+  z-index: 95;
+  width: 320px;
+  max-width: calc(100vw - 24px);
+  background: #1a1f2b;
+  color: var(--text-main);
+  border: 1px solid rgba(240, 157, 44, 0.38);
+  border-radius: 14px;
+  box-shadow: 0 22px 52px rgba(0, 0, 0, 0.65), 0 0 0 1px rgba(0, 0, 0, 0.2);
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  animation: glossFade 0.12s ease-out;
+}
+
+.selection-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.selection-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--accent);
+}
+
+.selection-orig {
+  font-size: 12.5px;
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 6px 9px;
+  line-height: 1.4;
+  word-break: break-word;
+}
+
+.selection-mixed-note {
+  font-size: 10.5px;
+  color: var(--teal);
+  margin-top: -3px;
+}
+
+.selection-input {
+  width: 100%;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--border-strong);
+  background: #11141b;
+  color: var(--accent);
+  font-family: var(--font-book);
+  font-size: 16px;
+  font-weight: 700;
+  padding: 0 10px;
+  outline: none;
+}
+
+.selection-input:focus {
+  border-color: var(--accent);
+}
+
+.selection-status {
+  font-size: 11px;
+  color: var(--text-muted);
+  min-height: 14px;
+}
+
+.selection-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.selection-add-btn {
+  flex: 1;
+  min-width: 120px;
+  height: 32px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: var(--accent-text);
+  font-size: 12px;
+  font-weight: 700;
+  padding: 0 10px;
+}
+
+.selection-add-btn:hover:not(:disabled) {
+  background: #f6aa42;
+}
+
+.selection-add-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+@media (max-width: 640px) {
+  .selection-card {
+    left: 12px !important;
+    right: 12px !important;
+    top: auto !important;
+    bottom: calc(var(--footer-h) + 10px) !important;
+    width: auto;
+    max-width: none;
+  }
+}
+
+.tab-bar-4 {
+  grid-template-columns: repeat(4, 1fr);
+}
+
 .toast {
   position: fixed;
   bottom: 62px;

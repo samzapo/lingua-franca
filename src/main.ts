@@ -7,6 +7,7 @@ import {
   loadPersistedState,
   savePersistedState,
   type AppSettings,
+  type CustomDictEntry,
   type FontFamily,
   type HighlightStyle,
   type InlineGlossMode,
@@ -16,6 +17,7 @@ import {
   type TranslitMode,
 } from './state/store';
 import { ICONS } from './ui/icons';
+import { extractOriginalFromSelection, type ExtractedSelection } from './ui/selection';
 import { canSpeakRussian, speakRussian } from './ui/speech';
 import {
   POS_LABELS,
@@ -31,6 +33,7 @@ import {
   getNeuralState,
   onNeuralStateChange,
   startChapterNeuralTranslation,
+  translateSnippetNeural,
 } from './vocab/neural';
 import type { BookVocabStats, PartOfSpeech, WeaveOptions, WeaveToken } from './vocab/types';
 import {
@@ -42,7 +45,7 @@ import {
 } from './vocab/weaver';
 
 type DrawerKind = 'none' | 'chapters' | 'vocab';
-type VocabTab = 'book' | 'all' | 'hidden';
+type VocabTab = 'book' | 'all' | 'hidden' | 'custom';
 type VocabSort = 'count' | 'rank';
 
 interface ActiveGloss {
@@ -52,6 +55,7 @@ interface ActiveGloss {
   matchedBase: string;
   inflected: boolean;
   isPhrase: boolean;
+  isCustom: boolean;
   grammarNote?: string;
   glossText: string;
   ruDisplay: string;
@@ -73,6 +77,7 @@ const persisted: PersistedState = loadPersistedState();
 let settings: AppSettings = { ...persisted.settings };
 const excludedRanks = new Set<number>(persisted.excludedRanks);
 const includedRanks = new Set<number>(persisted.includedRanks);
+let customEntries: CustomDictEntry[] = [...persisted.customEntries];
 
 let currentBook: ParsedBook | null = null;
 let currentChapterIndex = 0;
@@ -106,6 +111,9 @@ let neuralPageMeasureTimer: number | null = null;
 
 let activeGloss: ActiveGloss | null = null;
 let hoverHideTimer: number | null = null;
+let selectionDebounceTimer: number | null = null;
+let activeSelection: ExtractedSelection | null = null;
+let activeSelectionReqId = 0;
 
 const app = document.getElementById('app')!;
 
@@ -113,6 +121,7 @@ function persistNow(): void {
   persisted.settings = { ...settings };
   persisted.excludedRanks = Array.from(excludedRanks);
   persisted.includedRanks = Array.from(includedRanks);
+  persisted.customEntries = [...customEntries];
   savePersistedState(persisted);
 }
 
@@ -163,10 +172,12 @@ function getWeaveOptions(): WeaveOptions {
     skipProperNouns: settings.skipProperNouns,
     excludedRanks,
     includedRanks,
+    customEntries,
   };
 }
 
 function isRankActive(rank: number): boolean {
+  if (rank === 0) return true; // User custom entries are always active
   if (excludedRanks.has(rank)) return false;
   if (includedRanks.has(rank)) return true;
   return rank <= activeRankCutoff;
@@ -255,6 +266,7 @@ function recomputePotential(): void {
     skipProperNouns: settings.skipProperNouns,
     excludedRanks: new Set(),
     includedRanks: new Set(),
+    customEntries,
   };
 
   for (const ch of currentBook.chapters) {
@@ -518,7 +530,7 @@ function buildRussianSpan(
   seenInChapter: Set<number>
 ): HTMLElement {
   const span = document.createElement('span');
-  span.className = 'ru-word';
+  span.className = tok.isCustom ? 'ru-word custom-word' : 'ru-word';
 
   const ruText = settings.showStress ? tok.ruStressDisplay : tok.ruDisplay;
   const translitText = settings.showStress ? tok.translitDisplay : tok.translitPlainDisplay;
@@ -558,11 +570,12 @@ function buildRussianSpan(
         matchedBase: tok.matchedBase,
         inflected: tok.inflected,
         isPhrase: Boolean(tok.isPhrase),
+        isCustom: Boolean(tok.isCustom),
         grammarNote: tok.grammarNote,
         glossText: tok.entry.gloss,
         ruDisplay: settings.showStress ? tok.ruStressDisplay : tok.ruDisplay,
         translitDisplay: settings.showStress ? tok.translitDisplay : tok.translitPlainDisplay,
-        posLabel: tok.isPhrase ? 'Phrase' : POS_LABELS[tok.entry.pos],
+        posLabel: tok.isCustom ? 'Custom' : tok.isPhrase ? 'Phrase' : POS_LABELS[tok.entry.pos],
         pinned,
       },
       tok.entry.ru
@@ -570,6 +583,8 @@ function buildRussianSpan(
   };
 
   span.addEventListener('mouseenter', () => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return;
     if (hoverHideTimer !== null) {
       window.clearTimeout(hoverHideTimer);
       hoverHideTimer = null;
@@ -584,6 +599,8 @@ function buildRussianSpan(
   });
 
   span.addEventListener('click', (ev) => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return; // Don't pop single-word gloss over an active text selection
     ev.stopPropagation();
     if (activeGloss && activeGloss.el === span && activeGloss.pinned) {
       hideGloss();
@@ -646,7 +663,7 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
 
   const rankEl = document.createElement('div');
   rankEl.className = 'gloss-rank';
-  rankEl.textContent = `#${info.rank}`;
+  rankEl.textContent = info.isCustom ? 'Custom' : `#${info.rank}`;
   top.append(left, rankEl);
 
   const meaningEl = document.createElement('div');
@@ -709,7 +726,26 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
     )
   );
 
-  if (!info.isPhrase) {
+  if (info.isCustom) {
+    actions.appendChild(
+      makeButton(
+        `${ICONS.x}<span>Remove</span>`,
+        'gloss-action-btn',
+        () => {
+          customEntries = customEntries.filter(
+            (ce) => ce.en.toLowerCase() !== info.matchedBase.toLowerCase()
+          );
+          persistNow();
+          recomputePotential();
+          recomputeStats();
+          hideGloss();
+          renderApp();
+          showToast(`Removed custom entry “${info.matchedBase}”`);
+        },
+        'Remove this custom translation from your dictionary'
+      )
+    );
+  } else if (!info.isPhrase) {
     actions.appendChild(
       makeButton(
         `${ICONS.check}<span>Skip</span>`,
@@ -745,6 +781,255 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
 
   card.style.left = `${leftPos}px`;
   card.style.top = `${topPos}px`;
+}
+
+/* ---------- Selection Translator Card ---------- */
+function hideSelectionCard(): void {
+  activeSelection = null;
+  activeSelectionReqId++;
+  const existing = document.getElementById('selection-card');
+  if (existing) existing.remove();
+}
+
+function getLocalTranslationDraft(englishText: string): string {
+  const toks = weaveText(
+    englishText,
+    {
+      wordLimit: TOTAL_VOCAB_COUNT,
+      includeInflections: true,
+      usePhrases: true,
+      skipProperNouns: false,
+      excludedRanks: new Set(),
+      includedRanks: new Set(),
+      customEntries,
+    },
+    false
+  );
+  const draft = toks.map((t) => (t.kind === 'ru' ? t.ruStressDisplay : t.value)).join('').trim();
+  const hasAnyCyrillic = /[А-Яа-яЁё]/.test(draft);
+  return hasAnyCyrillic ? draft : '';
+}
+
+function addOrUpdateCustomEntry(enPhrase: string, ruStress: string): void {
+  const cleanEn = enPhrase.trim().replace(/\s+/g, ' ').toLowerCase();
+  const cleanRu = ruStress.trim().replace(/\s+/g, ' ');
+  if (!cleanEn || !cleanRu) return;
+
+  const existingIdx = customEntries.findIndex((c) => c.en.toLowerCase() === cleanEn);
+  const newEntry: CustomDictEntry = {
+    id: `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+    en: cleanEn,
+    ruStress: cleanRu,
+    gloss: cleanEn,
+    createdAt: Date.now(),
+  };
+  if (existingIdx >= 0) {
+    customEntries[existingIdx] = newEntry;
+  } else {
+    customEntries = [newEntry, ...customEntries];
+  }
+  persistNow();
+  recomputePotential();
+  recomputeStats();
+  if (currentBook) {
+    rerenderReaderContentOnly();
+    const cb = document.getElementById('coverage-badge');
+    if (cb && bookStats) {
+      const dictTag = isFullDictLoaded ? `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict` : 'Core 1K…';
+      cb.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictTag}`;
+    }
+    if (settings.layout === 'page') {
+      requestAnimationFrame(() => measurePagination(true));
+    }
+  } else {
+    updateWelcomePreviewOnly();
+  }
+  showToast(`Saved “${cleanEn}” → “${cleanRu}”`);
+}
+
+function openSelectionCard(selInfo: ExtractedSelection): void {
+  hideGloss();
+  activeSelection = selInfo;
+  const reqId = ++activeSelectionReqId;
+
+  let card = document.getElementById('selection-card');
+  if (!card) {
+    card = document.createElement('div');
+    card.id = 'selection-card';
+    card.className = 'selection-card';
+    card.addEventListener('click', (ev) => ev.stopPropagation());
+    card.addEventListener('mousedown', (ev) => ev.stopPropagation());
+    card.addEventListener('touchstart', (ev) => ev.stopPropagation(), { passive: true });
+    document.body.appendChild(card);
+  }
+  card.innerHTML = '';
+
+  const head = document.createElement('div');
+  head.className = 'selection-head';
+  const badge = document.createElement('span');
+  badge.className = 'selection-badge';
+  badge.textContent = 'Translate Selection';
+  const closeBtn = makeButton(ICONS.x, 'btn btn-ghost btn-icon', () => {
+    hideSelectionCard();
+    window.getSelection()?.removeAllRanges();
+  });
+  closeBtn.style.width = '26px';
+  closeBtn.style.height = '26px';
+  head.append(badge, closeBtn);
+
+  const origBox = document.createElement('div');
+  origBox.className = 'selection-orig';
+  origBox.textContent = selInfo.originalText;
+
+  card.append(head, origBox);
+
+  if (selInfo.hadRussian && selInfo.hadEnglish) {
+    const note = document.createElement('div');
+    note.className = 'selection-mixed-note';
+    note.textContent = 'Mixed selection — using original English text above.';
+    card.appendChild(note);
+  } else if (selInfo.hadRussian && !selInfo.hadEnglish) {
+    const note = document.createElement('div');
+    note.className = 'selection-mixed-note';
+    note.textContent = 'Recovered original English from woven Russian.';
+    card.appendChild(note);
+  }
+
+  const input = document.createElement('input');
+  input.type = 'text';
+  input.className = 'selection-input';
+  input.placeholder = 'Russian translation…';
+  const localDraft = getLocalTranslationDraft(selInfo.originalText);
+  const existingCustom = customEntries.find(
+    (c) => c.en.toLowerCase() === selInfo.originalText.toLowerCase()
+  );
+  input.value = existingCustom?.ruStress || localDraft;
+
+  const statusLine = document.createElement('div');
+  statusLine.className = 'selection-status';
+  if (existingCustom) {
+    statusLine.textContent = 'Already in your custom dictionary — edit to update.';
+  } else if (localDraft) {
+    statusLine.textContent = 'Instant dictionary draft (edit or refine with AI).';
+  } else {
+    statusLine.textContent = 'Not in offline dict yet — tap AI Translate or type Russian.';
+  }
+
+  const actions = document.createElement('div');
+  actions.className = 'selection-actions';
+
+  const addBtn = makeButton(
+    existingCustom ? 'Update Dict' : '+ Add to Dictionary',
+    'selection-add-btn',
+    () => {
+      const val = input.value.trim();
+      if (!val) return;
+      addOrUpdateCustomEntry(selInfo.originalText, val);
+      hideSelectionCard();
+      window.getSelection()?.removeAllRanges();
+    }
+  );
+  addBtn.disabled = !input.value.trim();
+
+  input.addEventListener('input', () => {
+    addBtn.disabled = !input.value.trim();
+  });
+  input.addEventListener('keydown', (ev) => {
+    if (ev.key === 'Enter' && input.value.trim()) {
+      ev.preventDefault();
+      addOrUpdateCustomEntry(selInfo.originalText, input.value.trim());
+      hideSelectionCard();
+      window.getSelection()?.removeAllRanges();
+    } else if (ev.key === 'Escape') {
+      hideSelectionCard();
+    }
+  });
+
+  const runAiTranslate = (): void => {
+    statusLine.textContent =
+      getNeuralState().status === 'ready'
+        ? 'Translating with Neural AI…'
+        : 'Loading Neural AI model (~110 MB cached once)…';
+    aiBtn.disabled = true;
+    void translateSnippetNeural(selInfo.originalText)
+      .then((ru) => {
+        if (reqId !== activeSelectionReqId) return;
+        if (ru) {
+          input.value = ru;
+          addBtn.disabled = false;
+          statusLine.textContent = 'Translated with Neural AI — ready to add!';
+        } else {
+          statusLine.textContent = 'No translation returned.';
+        }
+      })
+      .catch((err) => {
+        if (reqId !== activeSelectionReqId) return;
+        statusLine.textContent = err instanceof Error ? err.message : 'AI translation failed.';
+      })
+      .finally(() => {
+        if (reqId === activeSelectionReqId) aiBtn.disabled = false;
+      });
+  };
+
+  const aiBtn = makeButton(`${ICONS.sparkles}<span>AI</span>`, 'gloss-action-btn', runAiTranslate, 'Translate this selection with on-device Neural AI');
+  aiBtn.style.flex = '0 0 auto';
+
+  actions.append(addBtn, aiBtn);
+
+  if (canSpeakRussian()) {
+    const spkBtn = makeButton(ICONS.volume, 'gloss-action-btn', () => {
+      if (input.value.trim()) speakRussian(input.value.trim());
+    }, 'Pronounce Russian');
+    spkBtn.style.flex = '0 0 34px';
+    actions.appendChild(spkBtn);
+  }
+
+  card.append(input, statusLine, actions);
+
+  // Position cleanly near the selection on desktop (mobile uses CSS bottom sheet)
+  const cardRect = card.getBoundingClientRect();
+  const margin = 12;
+  const r = selInfo.rect;
+  let leftPos = r.left + r.width / 2 - cardRect.width / 2;
+  leftPos = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, leftPos));
+  let topPos = r.bottom + 10;
+  if (topPos + cardRect.height + margin > window.innerHeight - 54) {
+    topPos = r.top - cardRect.height - 10;
+  }
+  topPos = Math.max(64, topPos);
+  card.style.left = `${leftPos}px`;
+  card.style.top = `${topPos}px`;
+
+  // Auto-upgrade with Neural AI instantaneously if the worker model is already loaded & warm
+  if (!existingCustom && getNeuralState().status === 'ready') {
+    runAiTranslate();
+  }
+}
+
+function handleReaderSelectionChange(): void {
+  const root =
+    document.getElementById('paper-inner') ||
+    document.getElementById('paginated-columns') ||
+    document.getElementById('welcome-preview-text');
+  if (!root) return;
+
+  // Ignore selection changes originating from our own input box inside the selection card
+  const activeEl = document.activeElement;
+  if (activeEl && activeEl.closest?.('#selection-card')) return;
+
+  const extracted = extractOriginalFromSelection(root);
+  if (!extracted) {
+    hideSelectionCard();
+    return;
+  }
+  if (
+    activeSelection &&
+    activeSelection.originalText === extracted.originalText &&
+    document.getElementById('selection-card')
+  ) {
+    return;
+  }
+  openSelectionCard(extracted);
 }
 
 function togglePeekElement(el: HTMLElement, original: string): void {
@@ -1627,11 +1912,12 @@ function renderVocabDrawer(): HTMLElement {
   body.appendChild(statsGrid);
 
   const tabs = document.createElement('div');
-  tabs.className = 'tab-bar';
+  tabs.className = 'tab-bar tab-bar-4';
   const tabDefs: [VocabTab, string][] = [
     ['book', 'In Book'],
-    ['all', 'All Words'],
-    ['hidden', `Skipped (${excludedRanks.size})`],
+    ['all', 'All'],
+    ['hidden', `Skip (${excludedRanks.size})`],
+    ['custom', `Mine (${customEntries.length})`],
   ];
   for (const [id, label] of tabDefs) {
     tabs.appendChild(
@@ -1740,6 +2026,67 @@ function renderVocabDrawer(): HTMLElement {
 
 function renderVocabListOnly(container: HTMLElement): void {
   container.innerHTML = '';
+
+  if (vocabTab === 'custom') {
+    const filtered = customEntries.filter((e) => {
+      if (!vocabSearch) return true;
+      return (
+        e.en.toLowerCase().includes(vocabSearch) ||
+        e.ruStress.toLowerCase().includes(vocabSearch)
+      );
+    });
+    if (filtered.length === 0) {
+      const empty = document.createElement('div');
+      empty.style.fontSize = '12.5px';
+      empty.style.color = 'var(--text-muted)';
+      empty.style.textAlign = 'center';
+      empty.style.padding = '20px 8px';
+      empty.textContent =
+        'No custom words yet. Select any word or phrase in the book to translate and add it here.';
+      container.appendChild(empty);
+      return;
+    }
+    for (const ce of filtered) {
+      const row = document.createElement('div');
+      row.className = 'vocab-row';
+      const main = document.createElement('div');
+      main.className = 'vocab-row-main';
+      const top = document.createElement('div');
+      top.className = 'vocab-row-top';
+      const ru = document.createElement('span');
+      ru.className = 'vocab-row-ru';
+      ru.textContent = settings.showStress ? ce.ruStress : ce.ruStress.replace(/\u0301/g, '');
+      const rk = document.createElement('span');
+      rk.className = 'vocab-row-rank';
+      rk.textContent = 'Custom';
+      top.append(ru, rk);
+      const gl = document.createElement('div');
+      gl.className = 'vocab-row-gloss';
+      gl.textContent = ce.en;
+      main.append(top, gl);
+
+      const right = document.createElement('div');
+      right.className = 'vocab-row-right';
+      if (canSpeakRussian()) {
+        const spk = makeButton(ICONS.volume, 'tiny-toggle', () => speakRussian(ce.ruStress), 'Pronounce');
+        spk.style.padding = '0 6px';
+        right.appendChild(spk);
+      }
+      const del = makeButton('Remove', 'tiny-toggle off', () => {
+        customEntries = customEntries.filter((x) => x.id !== ce.id);
+        persistNow();
+        recomputePotential();
+        recomputeStats();
+        if (currentBook) rerenderReaderContentOnly();
+        else updateWelcomePreviewOnly();
+        renderVocabListOnly(container);
+      });
+      right.appendChild(del);
+      row.append(main, right);
+      container.appendChild(row);
+    }
+    return;
+  }
 
   let rows = RUSSIAN_DICT.slice();
   if (vocabTab === 'book') {
@@ -2254,6 +2601,19 @@ document.addEventListener('click', () => {
   }
 });
 
+// Detect text selection inside the reader on both desktop (mouseup) and mobile (selectionchange)
+document.addEventListener('selectionchange', () => {
+  if (selectionDebounceTimer !== null) window.clearTimeout(selectionDebounceTimer);
+  selectionDebounceTimer = window.setTimeout(() => {
+    selectionDebounceTimer = null;
+    handleReaderSelectionChange();
+  }, 260);
+});
+
+document.addEventListener('mouseup', () => {
+  window.setTimeout(() => handleReaderSelectionChange(), 20);
+});
+
 document.addEventListener('keydown', (ev) => {
   const tag = (ev.target as HTMLElement | null)?.tagName.toLowerCase();
   if (tag === 'input' || tag === 'textarea' || tag === 'select') {
@@ -2263,6 +2623,7 @@ document.addEventListener('keydown', (ev) => {
 
   if (ev.key === 'Escape') {
     hideGloss();
+    hideSelectionCard();
     if (settingsOpen || samplesMenuOpen || activeDrawer !== 'none') {
       settingsOpen = false;
       samplesMenuOpen = false;

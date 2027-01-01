@@ -102,6 +102,13 @@ export interface PhraseEntry {
   grammarNote?: string;
 }
 
+export interface CustomWeaveEntry {
+  id: string;
+  en: string;
+  ruStress: string;
+  gloss?: string;
+}
+
 export interface WeaveOptions {
   /** Include words/phrases with rank <= wordLimit */
   wordLimit: number;
@@ -115,6 +122,8 @@ export interface WeaveOptions {
   excludedRanks: ReadonlySet<number>;
   /** Specific ranks the user explicitly force-enabled even above wordLimit */
   includedRanks: ReadonlySet<number>;
+  /** User-added custom word/phrase translations (highest priority) */
+  customEntries?: readonly CustomWeaveEntry[];
 }
 
 export type WeaveToken =
@@ -132,6 +141,8 @@ export type WeaveToken =
       inflected: boolean;
       /** Whether matched as a multi-word phrase or contraction */
       isPhrase?: boolean;
+      /** Whether matched from the user's custom dictionary */
+      isCustom?: boolean;
       /** Grammatical inflection label shown in gloss card (e.g. "Past masculine", "Prepositional case") */
       grammarNote?: string;
       /** Matched Russian vocabulary entry (synthetic for fixed multi-word phrases) */
