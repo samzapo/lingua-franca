@@ -894,6 +894,7 @@ button {
   overflow: hidden;
   align-items: stretch;
   padding: 20px calc(24px + var(--sar)) 20px calc(24px + var(--sal));
+  touch-action: pan-y pinch-zoom;
 }
 
 .reader-viewport.paginated .paper {

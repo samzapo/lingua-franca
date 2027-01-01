@@ -42,6 +42,11 @@ import {
   type FlashcardItem,
 } from './ui/flashcards';
 import { ICONS } from './ui/icons';
+import {
+  PAGE_GESTURE_IGNORE_SELECTOR,
+  classifySwipeGesture,
+  classifyTapZone,
+} from './ui/pageGestures';
 import { extractOriginalFromSelection, type ExtractedSelection } from './ui/selection';
 import { canSpeak, speakText } from './ui/speech';
 import {
@@ -318,6 +323,7 @@ let currentChapterIndex = 0;
 let currentPageIndex = 0;
 let totalPagesInChapter = 1;
 let savedLibrary: LibraryBookSummary[] = [];
+let lastSwipeAt = 0;
 
 let activeDrawer: DrawerKind = 'none';
 let settingsOpen = false;
@@ -707,6 +713,7 @@ function bindGlossHoverAndClick(span: HTMLElement, showThisGloss: (pinned: boole
   });
 
   span.addEventListener('click', (ev) => {
+    if (Date.now() - lastSwipeAt < 450) return;
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed) return;
     ev.stopPropagation();
@@ -1283,6 +1290,7 @@ function buildTargetSpan(
   });
 
   span.addEventListener('click', (ev) => {
+    if (Date.now() - lastSwipeAt < 450) return;
     const sel = window.getSelection();
     if (sel && !sel.isCollapsed) return; // Don't pop single-word gloss over an active text selection
     ev.stopPropagation();
@@ -1973,6 +1981,7 @@ function measurePagination(preservePageIndex = false): void {
 
 function goPage(delta: number): void {
   if (!currentBook) return;
+  hideGloss();
   if (settings.layout === 'scroll') {
     goChapter(currentChapterIndex + delta);
     return;
@@ -2848,10 +2857,127 @@ function rerenderReaderContentOnly(): void {
   buildChapterContent(inner);
 }
 
+function attachReaderPageGestures(vp: HTMLElement): void {
+  let touchState: {
+    x: number;
+    y: number;
+    t: number;
+    ignored: boolean;
+    hadSelection: boolean;
+  } | null = null;
+  let pointerDownPos: { x: number; y: number } | null = null;
+
+  const isIgnoredClickTarget = (target: EventTarget | null): boolean =>
+    target instanceof Element && Boolean(target.closest(PAGE_GESTURE_IGNORE_SELECTOR));
+
+  const isIgnoredTouchTarget = (target: EventTarget | null): boolean =>
+    target instanceof Element &&
+    Boolean(
+      target.closest(
+        'button, a, input, textarea, select, label, .gloss-card, .selection-card, .drawer, .popover, .neural-block.showing-orig'
+      )
+    );
+
+  const hasOpenOverlay = (): boolean =>
+    Boolean(activeGloss?.pinned) ||
+    Boolean(activeSelection) ||
+    settingsOpen ||
+    samplesMenuOpen ||
+    activeDrawer !== 'none' ||
+    isFlashcardsModalOpen() ||
+    isCreditsModalOpen() ||
+    isFeedbackModalOpen();
+
+  const turnByGesture = (delta: -1 | 1, viaSwipe: boolean): void => {
+    if (settings.layout === 'page' || viaSwipe) {
+      goPage(delta);
+    } else {
+      const step = Math.max(120, Math.round(vp.clientHeight * 0.88));
+      vp.scrollBy({ top: delta * step, behavior: 'smooth' });
+    }
+  };
+
+  vp.addEventListener(
+    'touchstart',
+    (ev) => {
+      if (ev.touches.length !== 1) {
+        touchState = null;
+        return;
+      }
+      const touch = ev.touches[0];
+      const sel = window.getSelection();
+      touchState = {
+        x: touch.clientX,
+        y: touch.clientY,
+        t: Date.now(),
+        ignored: hasOpenOverlay() || isIgnoredTouchTarget(ev.target),
+        hadSelection: Boolean(sel && !sel.isCollapsed),
+      };
+    },
+    { passive: true }
+  );
+
+  vp.addEventListener(
+    'touchcancel',
+    () => {
+      touchState = null;
+    },
+    { passive: true }
+  );
+
+  vp.addEventListener(
+    'touchend',
+    (ev) => {
+      if (!touchState) return;
+      const start = touchState;
+      touchState = null;
+      if (start.ignored || start.hadSelection || ev.changedTouches.length !== 1) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      const touch = ev.changedTouches[0];
+      const dir = classifySwipeGesture(
+        touch.clientX - start.x,
+        touch.clientY - start.y,
+        Date.now() - start.t
+      );
+      if (dir !== 0) {
+        lastSwipeAt = Date.now();
+        turnByGesture(dir, true);
+      }
+    },
+    { passive: true }
+  );
+
+  vp.addEventListener('pointerdown', (ev) => {
+    pointerDownPos = { x: ev.clientX, y: ev.clientY };
+  });
+
+  vp.addEventListener('click', (ev) => {
+    if (Date.now() - lastSwipeAt < 450) return;
+    if (ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.altKey || ev.shiftKey) return;
+    if (hasOpenOverlay()) return;
+    if (isIgnoredClickTarget(ev.target)) return;
+    if (
+      pointerDownPos &&
+      Math.hypot(ev.clientX - pointerDownPos.x, ev.clientY - pointerDownPos.y) > 10
+    ) {
+      return;
+    }
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+    const rect = vp.getBoundingClientRect();
+    const dir = classifyTapZone(ev.clientX, rect.left, rect.width);
+    if (dir !== 0) {
+      turnByGesture(dir, false);
+    }
+  });
+}
+
 function renderReaderViewport(): HTMLElement {
   const vp = document.createElement('main');
   vp.id = 'reader-viewport';
   vp.className = `reader-viewport ${settings.layout === 'page' ? 'paginated' : ''}`;
+  attachReaderPageGestures(vp);
 
   const paper = document.createElement('article');
   paper.className = 'paper';
