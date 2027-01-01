@@ -1,20 +1,39 @@
 /**
- * Optional client-side neural translation using @huggingface/transformers + Xenova/opus-mt-en-ru
- * loaded dynamically from CDN only when the user enables Neural AI 100% mode.
- * Zero bytes added to the initial static app bundle; model (~110 MB q8 ONNX) caches in IndexedDB.
+ * Client-side controller for the dedicated Neural Translation Web Worker.
+ * Runs Xenova/opus-mt-en-ru off the main thread so the UI never freezes.
  */
 
-export type NeuralStatus = 'idle' | 'loading' | 'ready' | 'error';
+export type NeuralStatus = 'idle' | 'loading' | 'compiling' | 'ready' | 'error';
 
-type TranslatorFn = (text: string, opts?: Record<string, unknown>) => Promise<{ translation_text: string }[]>;
+interface WorkerOutMessage {
+  type: 'model-progress' | 'model-ready' | 'item-done' | 'job-done' | 'error';
+  phase?: 'download' | 'compile';
+  progress?: number;
+  detail?: string;
+  jobId?: number;
+  idx?: number;
+  source?: string;
+  translated?: string;
+  done?: number;
+  total?: number;
+  message?: string;
+}
 
 let status: NeuralStatus = 'idle';
 let errorText = '';
 let loadProgress = 0;
-let translator: TranslatorFn | null = null;
-let loadPromise: Promise<boolean> | null = null;
+let loadDetail = '';
 
-/** Cache of source English sentence/block text -> Russian translation */
+let worker: Worker | null = null;
+let currentJobId = 0;
+let jobCallbacks: {
+  jobId: number;
+  onItem: (idx: number, source: string, translated: string, done: number, total: number) => void;
+  onDone: () => void;
+  onError: (msg: string) => void;
+} | null = null;
+
+/** Cache of source English block text -> Russian translation */
 const translationCache = new Map<string, string>();
 const listeners = new Set<() => void>();
 
@@ -27,93 +46,139 @@ export function onNeuralStateChange(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
-export function getNeuralState(): { status: NeuralStatus; progress: number; error: string } {
-  return { status, progress: loadProgress, error: errorText };
+export function getNeuralState(): {
+  status: NeuralStatus;
+  progress: number;
+  detail: string;
+  error: string;
+} {
+  return { status, progress: loadProgress, detail: loadDetail, error: errorText };
 }
 
 export function getCachedTranslation(text: string): string | undefined {
   return translationCache.get(text);
 }
 
-export async function ensureNeuralModel(): Promise<boolean> {
-  if (status === 'ready' && translator) return true;
-  if (loadPromise) return loadPromise;
+function ensureWorker(): Worker {
+  if (worker) return worker;
 
-  status = 'loading';
-  errorText = '';
-  loadProgress = 0;
-  notify();
+  worker = new Worker(new URL('./neural.worker.ts', import.meta.url), {
+    type: 'module',
+  });
 
-  loadPromise = (async () => {
-    try {
-      const cdnUrl = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
-      // Dynamic import with vite-ignore keeps the static bundle tiny (0 KB added)
-      const mod = await (import(/* @vite-ignore */ cdnUrl) as Promise<{
-        pipeline: (
-          task: string,
-          model: string,
-          options?: Record<string, unknown>
-        ) => Promise<TranslatorFn>;
-      }>);
+  worker.onmessage = (ev: MessageEvent<WorkerOutMessage>) => {
+    const msg = ev.data;
+    if (msg.type === 'model-progress') {
+      status = msg.phase === 'compile' ? 'compiling' : 'loading';
+      loadProgress = msg.progress ?? 0;
+      loadDetail = msg.detail ?? '';
+      notify();
+      return;
+    }
 
-      translator = await mod.pipeline('translation', 'Xenova/opus-mt-en-ru', {
-        dtype: 'q8',
-        progress_callback: (info: { progress?: number; status?: string }) => {
-          if (typeof info.progress === 'number') {
-            loadProgress = Math.round(info.progress);
-            notify();
-          }
-        },
-      });
+    if (msg.type === 'model-ready') {
       status = 'ready';
       loadProgress = 100;
+      loadDetail = '';
       notify();
-      return true;
-    } catch (err) {
-      status = 'error';
-      errorText = err instanceof Error ? err.message : 'Failed to load browser translation model.';
-      loadPromise = null;
-      notify();
-      return false;
+      return;
     }
-  })();
 
-  return loadPromise;
+    if (msg.type === 'item-done') {
+      if (typeof msg.source === 'string' && typeof msg.translated === 'string') {
+        translationCache.set(msg.source, msg.translated);
+      }
+      if (jobCallbacks && msg.jobId === jobCallbacks.jobId) {
+        jobCallbacks.onItem(
+          msg.idx ?? 0,
+          msg.source ?? '',
+          msg.translated ?? '',
+          msg.done ?? 0,
+          msg.total ?? 0
+        );
+      }
+      return;
+    }
+
+    if (msg.type === 'job-done') {
+      if (jobCallbacks && msg.jobId === jobCallbacks.jobId) {
+        const cb = jobCallbacks.onDone;
+        jobCallbacks = null;
+        cb();
+      }
+      return;
+    }
+
+    if (msg.type === 'error') {
+      status = 'error';
+      errorText = msg.message || 'Neural translation failed.';
+      notify();
+      if (jobCallbacks && (msg.jobId === undefined || msg.jobId === jobCallbacks.jobId)) {
+        const cb = jobCallbacks.onError;
+        jobCallbacks = null;
+        cb(errorText);
+      }
+    }
+  };
+
+  worker.onerror = (err) => {
+    status = 'error';
+    errorText = err.message || 'Neural translation worker crashed.';
+    worker = null;
+    notify();
+    if (jobCallbacks) {
+      const cb = jobCallbacks.onError;
+      jobCallbacks = null;
+      cb(errorText);
+    }
+  };
+
+  return worker;
 }
 
-export async function translateParagraphsNeural(
-  texts: string[],
-  onProgress?: (done: number, total: number) => void,
-  shouldAbort?: () => boolean
-): Promise<boolean> {
-  const ok = await ensureNeuralModel();
-  if (!ok || !translator) return false;
-
-  const missing = texts.filter((t) => t.trim().length > 0 && !translationCache.has(t));
-  let done = 0;
-  for (const t of missing) {
-    if (shouldAbort?.()) return false;
-    try {
-      // Split very long paragraphs cleanly on sentence boundaries to stay inside model token window
-      if (t.length > 360) {
-        const parts = t.match(/[^.!?]+[.!?]*\s*/g) || [t];
-        const outParts: string[] = [];
-        for (const p of parts) {
-          const trimmed = p.trim();
-          if (!trimmed) continue;
-          const res = await translator(trimmed, { max_new_tokens: 256 });
-          outParts.push(res[0]?.translation_text?.trim() || trimmed);
-        }
-        translationCache.set(t, outParts.join(' '));
-      } else {
-        const res = await translator(t, { max_new_tokens: 256 });
-        translationCache.set(t, res[0]?.translation_text?.trim() || t);
-      }
-    } catch {
-      translationCache.set(t, t);
-    }
-    done++;
-    onProgress?.(done, missing.length);
+export function cancelNeuralTranslation(): void {
+  if (worker && currentJobId > 0) {
+    worker.postMessage({ type: 'cancel', jobId: currentJobId });
   }
-  return true;
+  jobCallbacks = null;
+}
+
+export function startChapterNeuralTranslation(
+  items: { idx: number; text: string }[],
+  callbacks: {
+    onItem: (idx: number, source: string, translated: string, done: number, total: number) => void;
+    onDone: () => void;
+    onError: (msg: string) => void;
+  }
+): { queued: number } {
+  cancelNeuralTranslation();
+
+  const missing = items.filter((it) => it.text.trim().length > 0 && !translationCache.has(it.text));
+  if (missing.length === 0) {
+    callbacks.onDone();
+    return { queued: 0 };
+  }
+
+  if (typeof Worker === 'undefined') {
+    status = 'error';
+    errorText = 'Web Workers are not supported in this browser.';
+    notify();
+    callbacks.onError(errorText);
+    return { queued: 0 };
+  }
+
+  if (status === 'idle' || status === 'error') {
+    status = 'loading';
+    loadProgress = 0;
+    loadDetail = 'Starting worker…';
+    errorText = '';
+    notify();
+  }
+
+  const jobId = ++currentJobId;
+  jobCallbacks = { jobId, ...callbacks };
+
+  const w = ensureWorker();
+  w.postMessage({ type: 'translate', jobId, items: missing });
+  return { queued: missing.length };
 }

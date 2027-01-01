@@ -26,10 +26,11 @@ import {
   onDictionaryLoaded,
 } from './vocab/dictionary';
 import {
+  cancelNeuralTranslation,
   getCachedTranslation,
   getNeuralState,
   onNeuralStateChange,
-  translateParagraphsNeural,
+  startChapterNeuralTranslation,
 } from './vocab/neural';
 import type { BookVocabStats, PartOfSpeech, WeaveOptions, WeaveToken } from './vocab/types';
 import {
@@ -100,7 +101,8 @@ let activeRankCutoff = 1000;
 let neuralTranslating = false;
 let neuralChapterDone = 0;
 let neuralChapterTotal = 0;
-let neuralRunGeneration = 0;
+let neuralScrollTimer: number | null = null;
+let neuralPageMeasureTimer: number | null = null;
 
 let activeGloss: ActiveGloss | null = null;
 let hoverHideTimer: number | null = null;
@@ -271,40 +273,141 @@ function recomputePotential(): void {
   updateActiveRankCutoff();
 }
 
-function triggerNeuralChapterTranslation(): void {
-  if (!currentBook || !settings.neuralMode) return;
-  const ch = currentBook.chapters[currentChapterIndex];
-  if (!ch) return;
+function getNeuralBannerText(): string {
+  const nState = getNeuralState();
+  if (nState.status === 'loading') {
+    const detail = nState.detail ? ` (${nState.detail})` : '';
+    return `Downloading Russian AI model… ${nState.progress}%${detail}`;
+  }
+  if (nState.status === 'compiling') {
+    return `Compiling WASM model… (UI stays responsive; first run takes ~5–20s)`;
+  }
+  if (nState.status === 'error') {
+    return `Neural AI unavailable: ${nState.error}`;
+  }
+  if (neuralTranslating) {
+    return `Translating this page… ${neuralChapterDone}/${neuralChapterTotal}`;
+  }
+  return `Page translated — tap any paragraph to peek at the original English.`;
+}
 
-  const texts = ch.blocks.filter((b) => b.kind !== 'divider' && b.text.trim().length > 0).map((b) => b.text);
-  const myGen = ++neuralRunGeneration;
+function updateNeuralBannerOnly(): void {
+  const msgEl = document.getElementById('neural-banner-msg');
+  if (msgEl) {
+    msgEl.textContent = getNeuralBannerText();
+  }
+}
+
+function patchNeuralBlockInPlace(idx: number, source: string, translated: string): void {
+  const el = document.querySelector<HTMLElement>(`[data-neural-idx="${idx}"]`);
+  if (!el) return;
+  el.classList.add('neural-block');
+  el.classList.remove('showing-orig');
+  el.textContent = translated;
+  el.title = 'Click to toggle original English';
+  // Replace click handler cleanly via dataset clone flag
+  if (el.dataset.neuralBound !== '1') {
+    el.dataset.neuralBound = '1';
+    el.addEventListener('click', () => {
+      const showingOrig = el.classList.toggle('showing-orig');
+      el.textContent = showingOrig ? (el.dataset.neuralSrc || source) : (el.dataset.neuralRu || translated);
+    });
+  }
+  el.dataset.neuralSrc = source;
+  el.dataset.neuralRu = translated;
+
+  if (settings.layout === 'page') {
+    if (neuralPageMeasureTimer !== null) window.clearTimeout(neuralPageMeasureTimer);
+    neuralPageMeasureTimer = window.setTimeout(() => {
+      neuralPageMeasureTimer = null;
+      measurePagination(true);
+    }, 450);
+  }
+}
+
+/** Collect ONLY the chapter blocks currently intersecting the visible viewport/page frame. */
+function collectVisibleNeuralItems(): { idx: number; text: string }[] {
+  if (!currentBook) return [];
+  const ch = currentBook.chapters[currentChapterIndex];
+  if (!ch) return [];
+
+  const boundsEl =
+    settings.layout === 'page'
+      ? document.getElementById('paginated-frame')
+      : document.getElementById('reader-viewport');
+  if (!boundsEl) return [];
+
+  const bounds = boundsEl.getBoundingClientRect();
+  const nodes = boundsEl.querySelectorAll<HTMLElement>('[data-neural-idx]');
+  const items: { idx: number; text: string }[] = [];
+
+  for (const el of nodes) {
+    const idx = Number(el.dataset.neuralIdx);
+    const blk = ch.blocks[idx];
+    if (!blk || blk.kind === 'divider' || !blk.text.trim()) continue;
+    if (getCachedTranslation(blk.text)) continue;
+
+    const r = el.getBoundingClientRect();
+    const visibleHoriz = r.right > bounds.left + 4 && r.left < bounds.right - 4;
+    const visibleVert = r.bottom > bounds.top + 4 && r.top < bounds.bottom - 4;
+    if (visibleHoriz && visibleVert) {
+      items.push({ idx, text: blk.text });
+    }
+  }
+
+  return items;
+}
+
+function triggerNeuralVisiblePage(): void {
+  if (!currentBook || !settings.neuralMode) return;
+  const items = collectVisibleNeuralItems();
+
+  if (items.length === 0) {
+    neuralTranslating = false;
+    neuralChapterDone = 0;
+    neuralChapterTotal = 0;
+    updateNeuralBannerOnly();
+    return;
+  }
+
   neuralTranslating = true;
   neuralChapterDone = 0;
-  neuralChapterTotal = texts.filter((t) => !getCachedTranslation(t)).length;
-  rerenderReaderContentOnly();
+  neuralChapterTotal = items.length;
+  updateNeuralBannerOnly();
 
-  void translateParagraphsNeural(
-    texts,
-    (done, total) => {
-      if (myGen !== neuralRunGeneration) return;
+  startChapterNeuralTranslation(items, {
+    onItem: (idx, source, translated, done, total) => {
       neuralChapterDone = done;
       neuralChapterTotal = total;
-      rerenderReaderContentOnly();
+      patchNeuralBlockInPlace(idx, source, translated);
+      updateNeuralBannerOnly();
     },
-    () => myGen !== neuralRunGeneration || !settings.neuralMode
-  ).then((ok) => {
-    if (myGen !== neuralRunGeneration) return;
-    neuralTranslating = false;
-    rerenderReaderContentOnly();
-    if (ok && settings.layout === 'page') {
-      requestAnimationFrame(() => measurePagination(true));
-    }
+    onDone: () => {
+      neuralTranslating = false;
+      updateNeuralBannerOnly();
+      if (settings.layout === 'page') {
+        requestAnimationFrame(() => measurePagination(true));
+      }
+    },
+    onError: () => {
+      neuralTranslating = false;
+      updateNeuralBannerOnly();
+    },
   });
+}
+
+function scheduleNeuralVisiblePage(delayMs = 220): void {
+  if (!settings.neuralMode || !currentBook) return;
+  if (neuralScrollTimer !== null) window.clearTimeout(neuralScrollTimer);
+  neuralScrollTimer = window.setTimeout(() => {
+    neuralScrollTimer = null;
+    triggerNeuralVisiblePage();
+  }, delayMs);
 }
 
 function openBook(book: ParsedBook, restoreProgress = true): void {
   hideGloss();
-  neuralRunGeneration++;
+  cancelNeuralTranslation();
   neuralTranslating = false;
   currentBook = book;
   errorMessage = '';
@@ -337,7 +440,7 @@ function openBook(book: ParsedBook, restoreProgress = true): void {
   }
 
   if (settings.neuralMode) {
-    triggerNeuralChapterTranslation();
+    scheduleNeuralVisiblePage(120);
   }
 
   const fmtLabel = book.metadata.format.toUpperCase();
@@ -704,20 +807,25 @@ function goPage(delta: number): void {
     applyPageTransform();
     saveBookProgress();
     updateFooterOnly();
+    if (settings.neuralMode) scheduleNeuralVisiblePage(280);
   } else if (delta > 0 && currentChapterIndex + 1 < currentBook.chapters.length) {
     currentChapterIndex++;
     currentPageIndex = 0;
     saveBookProgress(0);
     renderApp();
-    if (settings.neuralMode) triggerNeuralChapterTranslation();
-    requestAnimationFrame(() => measurePagination(false));
+    requestAnimationFrame(() => {
+      measurePagination(false);
+      if (settings.neuralMode) scheduleNeuralVisiblePage(280);
+    });
   } else if (delta < 0 && currentChapterIndex > 0) {
     currentChapterIndex--;
     currentPageIndex = 9999;
     saveBookProgress(0);
     renderApp();
-    if (settings.neuralMode) triggerNeuralChapterTranslation();
-    requestAnimationFrame(() => measurePagination(true));
+    requestAnimationFrame(() => {
+      measurePagination(true);
+      if (settings.neuralMode) scheduleNeuralVisiblePage(280);
+    });
   }
 }
 
@@ -739,9 +847,13 @@ function goChapter(index: number): void {
   renderApp();
   const vp = document.getElementById('reader-viewport');
   if (vp) vp.scrollTop = 0;
-  if (settings.neuralMode) triggerNeuralChapterTranslation();
   if (settings.layout === 'page') {
-    requestAnimationFrame(() => measurePagination(false));
+    requestAnimationFrame(() => {
+      measurePagination(false);
+      if (settings.neuralMode) scheduleNeuralVisiblePage(280);
+    });
+  } else if (settings.neuralMode) {
+    scheduleNeuralVisiblePage(120);
   }
 }
 
@@ -1075,9 +1187,9 @@ function renderControlbar(): HTMLElement {
         recomputeStats();
         renderApp();
         if (settings.neuralMode && currentBook) {
-          triggerNeuralChapterTranslation();
+          scheduleNeuralVisiblePage(120);
         } else {
-          neuralRunGeneration++;
+          cancelNeuralTranslation();
           neuralTranslating = false;
         }
       },
@@ -1247,45 +1359,49 @@ function buildChapterContent(inner: HTMLElement): void {
 
   // Neural AI status/opt-in banner at 100% or while neural mode is active
   if (settings.neuralMode) {
-    const nState = getNeuralState();
     const banner = document.createElement('div');
     banner.className = 'neural-banner';
     const msg = document.createElement('span');
-    if (nState.status === 'loading') {
-      msg.textContent = `Downloading on-device Russian AI model… ${nState.progress}% (cached once in browser)`;
-    } else if (nState.status === 'error') {
-      msg.textContent = `Neural AI unavailable: ${nState.error}`;
-    } else if (neuralTranslating) {
-      msg.textContent = `Translating chapter with Neural AI… ${neuralChapterDone}/${neuralChapterTotal} blocks`;
-    } else {
-      msg.textContent = `Full-sentence Neural Russian active — tap any paragraph to peek at the original English.`;
-    }
-    const btn = makeButton('Back to Diglot', 'neural-banner-btn', () => {
+    msg.id = 'neural-banner-msg';
+    msg.textContent = getNeuralBannerText();
+
+    const btnRow = document.createElement('div');
+    btnRow.style.display = 'flex';
+    btnRow.style.gap = '6px';
+    btnRow.style.flexWrap = 'wrap';
+
+    const retranslateBtn = makeButton('Translate page', 'neural-banner-btn', () => {
+      triggerNeuralVisiblePage();
+    });
+
+    const backBtn = makeButton('Back to Diglot', 'neural-banner-btn', () => {
       settings.neuralMode = false;
-      neuralRunGeneration++;
+      cancelNeuralTranslation();
       neuralTranslating = false;
       persistNow();
       renderApp();
     });
-    banner.append(msg, btn);
+    btnRow.append(retranslateBtn, backBtn);
+    banner.append(msg, btnRow);
     inner.appendChild(banner);
   } else if (settings.bookPercent >= 100) {
     const banner = document.createElement('div');
     banner.className = 'neural-banner';
     const msg = document.createElement('span');
-    msg.textContent = `Dictionary max reached (${chCov.toFixed(1)}% of chapter using ${TOTAL_VOCAB_COUNT.toLocaleString()} words + phrases). Want full fluent Russian for the remaining sentences?`;
-    const btn = makeButton('Translate w/ Neural AI (~110 MB)', 'neural-banner-btn', () => {
+    msg.textContent = `Dictionary max reached (${chCov.toFixed(1)}% of chapter using ${TOTAL_VOCAB_COUNT.toLocaleString()} words + phrases). Want full fluent Russian on the visible page?`;
+    const btn = makeButton('Translate page (Neural AI)', 'neural-banner-btn', () => {
       settings.neuralMode = true;
       persistNow();
       renderApp();
-      triggerNeuralChapterTranslation();
+      scheduleNeuralVisiblePage(120);
     });
     banner.append(msg, btn);
     inner.appendChild(banner);
   }
 
   let activeList: HTMLUListElement | null = null;
-  for (const blk of ch.blocks) {
+  for (let bIdx = 0; bIdx < ch.blocks.length; bIdx++) {
+    const blk = ch.blocks[bIdx];
     if (blk.kind === 'list-item') {
       if (!activeList) {
         activeList = document.createElement('ul');
@@ -1293,7 +1409,7 @@ function buildChapterContent(inner: HTMLElement): void {
         inner.appendChild(activeList);
       }
       const li = document.createElement('li');
-      renderBlockBody(li, blk, opts, seenInChapter);
+      renderBlockBody(li, blk, bIdx, opts, seenInChapter);
       activeList.appendChild(li);
       continue;
     }
@@ -1317,7 +1433,7 @@ function buildChapterContent(inner: HTMLElement): void {
               ? 'blockquote'
               : 'p';
     const el = document.createElement(tag);
-    renderBlockBody(el, blk, opts, seenInChapter);
+    renderBlockBody(el, blk, bIdx, opts, seenInChapter);
     inner.appendChild(el);
   }
 
@@ -1344,18 +1460,23 @@ function buildChapterContent(inner: HTMLElement): void {
 function renderBlockBody(
   el: HTMLElement,
   blk: BookBlock,
+  blockIdx: number,
   opts: WeaveOptions,
   seenInChapter: Set<number>
 ): void {
+  el.dataset.neuralIdx = String(blockIdx);
   if (settings.neuralMode) {
     const cached = getCachedTranslation(blk.text);
     if (cached) {
       el.classList.add('neural-block');
+      el.dataset.neuralBound = '1';
+      el.dataset.neuralSrc = blk.text;
+      el.dataset.neuralRu = cached;
       el.textContent = cached;
       el.title = 'Click to toggle original English';
       el.addEventListener('click', () => {
         const showingOrig = el.classList.toggle('showing-orig');
-        el.textContent = showingOrig ? blk.text : cached;
+        el.textContent = showingOrig ? (el.dataset.neuralSrc || blk.text) : (el.dataset.neuralRu || cached);
       });
       return;
     }
@@ -1399,6 +1520,7 @@ function renderReaderViewport(): HTMLElement {
     let scrollTick: number | null = null;
     vp.addEventListener('scroll', () => {
       hideGloss();
+      if (settings.neuralMode) scheduleNeuralVisiblePage(360);
       if (scrollTick !== null) return;
       scrollTick = window.setTimeout(() => {
         scrollTick = null;
@@ -2216,7 +2338,7 @@ onDictionaryLoaded(() => {
 });
 
 onNeuralStateChange(() => {
-  if (settings.neuralMode && currentBook) rerenderReaderContentOnly();
+  if (settings.neuralMode && currentBook) updateNeuralBannerOnly();
 });
 
 // Initial instant paint with Core 1,000, then silently load full 22,200+ OpenRussian dictionary
