@@ -3,7 +3,11 @@
 After every code or UI change in this repository, run both automated checks and interactive in-browser verification before declaring the task complete.
 
 ## 1. Automated Checks
-- Run `npm test && npm run build` and confirm all Vitest suites, `tsc --noEmit`, and the Vite production bundle succeed with zero errors.
+- Run `npm run check:licensing && npm test && npm run build` and confirm the licensing check, all Vitest suites, `tsc --noEmit`, and the Vite production bundle succeed with zero errors.
+
+## Content Licensing Hygiene
+- Follow `.agents/skills/content-licensing-guard/SKILL.md` whenever adding or editing live previews, sample books, test fixtures, screenshots, documentation examples, or third-party data packs.
+- Never commit user-uploaded ebooks, excerpts, character names, or translated sentences from private books into the repo, tests, comments, or commit messages. Use only approved public-domain samples (`src/samples/books.ts`) or original synthetic sentences.
 
 ## 2. In-Browser Verification (Required)
 - Delegate visual and interactive verification to the `browser` subagent (never skip silently and never claim verification passed without host-verified evidence).

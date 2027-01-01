@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "check:licensing": "node .agents/skills/content-licensing-guard/scripts/check_content_licensing.mjs",
     "android:sync": "npm run build && npx cap sync android && node -e \"require('node:fs').rmSync('android/app/src/main/assets/public/packs',{recursive:true,force:true})\"",
     "preview": "vite preview --host",
     "test": "vitest run",

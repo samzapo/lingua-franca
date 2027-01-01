@@ -3,3 +3,12 @@ dist
 coverage
 *.local
 .DS_Store
+
+# Prevent accidental commits of ebook / PDF binaries
+*.epub
+*.mobi
+*.prc
+*.azw
+*.azw3
+*.fb2
+*.pdf
