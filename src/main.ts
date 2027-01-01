@@ -149,10 +149,26 @@ try {
   neuralDownloadConfirmed = false;
 }
 
+function readBottomSafeAreaInsetPx(): number {
+  const probe = document.createElement('div');
+  probe.style.position = 'fixed';
+  probe.style.visibility = 'hidden';
+  probe.style.pointerEvents = 'none';
+  probe.style.paddingBottom = 'env(safe-area-inset-bottom, 0px)';
+  document.body.appendChild(probe);
+  const px = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+  probe.remove();
+  return Math.round(px);
+}
+
 function getEffectiveBannerHeightPx(): number {
   return adsState.bannerVisible && adsState.bannerHeightPx > 0
     ? Math.round(adsState.bannerHeightPx)
     : 0;
+}
+
+function getBottomChromeInsetPx(): number {
+  return getEffectiveBannerHeightPx() + readBottomSafeAreaInsetPx();
 }
 
 function applyAdsLayout(next: AdsState): void {
@@ -1027,7 +1043,7 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
   const rect = info.el.getBoundingClientRect();
   const cardRect = card.getBoundingClientRect();
   const margin = 10;
-  const bottomLimit = window.innerHeight - getEffectiveBannerHeightPx() - margin;
+  const bottomLimit = window.innerHeight - getBottomChromeInsetPx() - margin;
 
   let leftPos = rect.left + rect.width / 2 - cardRect.width / 2;
   leftPos = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, leftPos));
@@ -1254,7 +1270,7 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   const cardRect = card.getBoundingClientRect();
   const margin = 12;
   const r = selInfo.rect;
-  const bottomLimit = window.innerHeight - getEffectiveBannerHeightPx() - 54;
+  const bottomLimit = window.innerHeight - getBottomChromeInsetPx() - 54;
   let leftPos = r.left + r.width / 2 - cardRect.width / 2;
   leftPos = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, leftPos));
   let topPos = r.bottom + 10;

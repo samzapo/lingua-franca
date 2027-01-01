@@ -161,6 +161,10 @@ button {
   padding-bottom: var(--ad-banner-height);
 }
 
+.has-ad-banner #app {
+  padding-bottom: calc(var(--ad-banner-height) + var(--sab));
+}
+
 /* ---------- Top Bar ---------- */
 .topbar {
   height: calc(var(--topbar-h) + var(--sat));
@@ -1718,10 +1722,6 @@ button {
     width: auto;
     max-width: none;
   }
-
-  .has-ad-banner .selection-card {
-    bottom: calc(var(--footer-h) + var(--ad-banner-height) + 10px) !important;
-  }
 }
 
 .tab-bar-4 {
@@ -1822,10 +1822,6 @@ button {
   z-index: 120;
   pointer-events: none;
   text-align: center;
-}
-
-.has-ad-banner .toast {
-  bottom: calc(var(--footer-h) + var(--ad-banner-height) + 14px);
 }
 
 .hidden {
