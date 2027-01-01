@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate reproducible brand, web manifest, and Google Play Store assets for lingua-franca.
+"""Generate reproducible brand, web manifest, and Google Play Store assets for Mixlingual.
 
 Outputs:
   public/icons/icon.svg
@@ -355,7 +355,7 @@ def render_emblem_rgba(
     shadow: bool = True,
     supersample: int = 4,
 ) -> Image.Image:
-    """Render the lingua-franca open-book emblem onto a transparent RGBA image.
+    """Render the Mixlingual open-book emblem onto a transparent RGBA image.
 
     `emblem_scale = 1.0` maps the canonical 512x512 coordinate space directly
     onto a 512px reference box.
@@ -508,7 +508,7 @@ def write_icon_svg(path: Path) -> None:
 
     # Shift emblem vertically by -10px to match optical center (256, 266 -> 256, 256)
     svg = f"""<?xml version="1.0" encoding="UTF-8"?>
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="lingua-franca">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Mixlingual">
   <defs>
     <radialGradient id="parchment" cx="50%" cy="47%" r="68%">
       <stop offset="0%" stop-color="#fcf9f3"/>
@@ -725,7 +725,7 @@ def build_feature_graphic(out_path: Path) -> None:
     draw_tracked_text(
         draw,
         (tx, 204 * ss),
-        "lingua-franca",
+        "Mixlingual",
         font_title,
         fill=(*INK, 255),
         tracking=-0.8 * ss,
@@ -771,7 +771,7 @@ def build_splash_screen(out_path: Path) -> None:
     draw_tracked_text(
         draw,
         (w / 2.0, 1026.0),
-        "lingua-franca",
+        "Mixlingual",
         font_title,
         fill=(*INK, 255),
         tracking=-0.5,

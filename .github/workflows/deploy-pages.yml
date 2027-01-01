@@ -1,4 +1,4 @@
-name: Deploy lingua-franca to GitHub Pages
+name: Deploy Mixlingual to GitHub Pages
 
 on:
   push:

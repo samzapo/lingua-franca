@@ -1,6 +1,6 @@
 {
-  "name": "lingua-franca",
-  "short_name": "lingua-franca",
+  "name": "Mixlingual",
+  "short_name": "Mixlingual",
   "description": "Bring your own DRM-free ebooks for progressive Diglot and Reverse Diglot reading (Spanish & Russian). 100% on-device, offline-first, no accounts, and ad-free.",
   "start_url": "./",
   "scope": "./",

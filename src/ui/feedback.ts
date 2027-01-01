@@ -169,7 +169,7 @@ async function captureCurrentScreenPng(): Promise<File> {
     g.drawImage(video, 0, 0, w, h);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
     if (!blob) throw new Error('Screenshot encoding failed.');
-    return new File([blob], `lingua-franca-screenshot-${Date.now()}.png`, { type: 'image/png' });
+    return new File([blob], `mixlingual-screenshot-${Date.now()}.png`, { type: 'image/png' });
   } finally {
     for (const t of stream.getTracks()) t.stop();
   }
@@ -357,7 +357,7 @@ export function openFeedbackModal(opts: FeedbackModalOptions): HTMLElement {
   const getSubject = (): string => {
     const ctx = opts.getContext();
     const tag = kind === 'bug' ? 'Bug Report' : 'Feature Request';
-    return `[lingua-franca ${tag}] v${ctx.appVersion}`;
+    return `[Mixlingual ${tag}] v${ctx.appVersion}`;
   };
 
   const syncUI = (): void => {

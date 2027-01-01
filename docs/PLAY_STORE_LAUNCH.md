@@ -1,6 +1,6 @@
 # Google Play Store Launch & Operations Guide
 
-Practical checklist for building, publishing, and updating **lingua-franca** on Google Play as a clean, ad-free, privacy-first reader.
+Practical checklist for building, publishing, and updating **Mixlingual** (Play Store listing: **Mixlingual Reader**, package ID `com.mixlingual.reader`) on Google Play as a clean, ad-free, privacy-first reader.
 
 ---
 
@@ -8,7 +8,7 @@ Practical checklist for building, publishing, and updating **lingua-franca** on 
 
 ### 1. Do you need a custom domain?
 
-**No.** You do **not** need a custom domain to build locally, run on Android devices, or publish **lingua-franca** on Google Play.
+**No.** You do **not** need a custom domain to build locally, run on Android devices, or publish **Mixlingual Reader** on Google Play.
 
 - Free **GitHub Pages** hosts [`public/privacy.html`](../public/privacy.html) directly (e.g., `https://samzapo.github.io/lingua-franca/privacy.html`), which satisfies Google Play’s Privacy Policy URL requirement.
 - Because the app ships with no ads or third-party trackers, no `app-ads.txt` or domain root verification is required.
@@ -88,7 +88,7 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`.
    - App icon: `store-assets/play-icon-512.png` (512×512 opaque PNG)
    - Feature graphic: `store-assets/feature-graphic-1024x500.png` (1024×500 opaque PNG)
    - Phone screenshots (2–8 screenshots showing reader, slider, gloss card, library shelf, dark/sepia theme)
-   - Short description (≤ 80 chars) and full description (draft copy below — update the title once your final brand name is locked in)
+   - Short description (≤ 80 chars) and full description (ready-to-paste copy below; Play Store title: **`Mixlingual Reader`**, in-app name: **`Mixlingual`**)
 4. **App content declarations:**
    - **Privacy Policy URL:** Hosted URL of `public/privacy.html` (e.g., `https://samzapo.github.io/lingua-franca/privacy.html`)
    - **Ads (`Contains Ads`):** **No**
@@ -100,7 +100,11 @@ Output: `android/app/build/outputs/bundle/release/app-release.aab`.
 
 ### Ready-to-Paste Store Listing Copy
 
-> Replace `<App Name>` once you finalize your brand name before the first Play Console upload.
+**App title (Google Play Store):** `Mixlingual Reader` *(17 chars — inside the 30-char limit)*
+
+**In-app & launcher name:** `Mixlingual`
+
+**Android package ID:** `com.mixlingual.reader`
 
 **Short description** *(79 chars — fits Google Play's 80-char limit)*:
 ```text
@@ -140,7 +144,7 @@ No DRM-protected books supported. Language packs are downloaded on demand and ca
 
 ## 3. Commercial IP & Licensing Checklist
 
-- [x] **Proprietary app license in place:** [`LICENSE`](../LICENSE) reserves all rights to `lingua-franca` source code, algorithms, UI design, brand assets, tooling scripts, and original docs under `samzapo` (contact: `samzapo+lf@gmail.com`).
+- [x] **Proprietary app license in place:** [`LICENSE`](../LICENSE) reserves all rights to `Mixlingual` source code, algorithms, UI design, brand assets, tooling scripts, and original docs under `samzapo` (contact: `samzapo+lf@gmail.com`).
 - [x] **ShareAlike isolation documented:** [`DATA_LICENSE.md`](../DATA_LICENSE.md) scopes CC BY-SA 4.0 strictly to `src/vocab/russian-core.json` and `public/data/russian-dict.json` — keeping application code cleanly separated from open-data copyleft terms.
 - [x] **Full third-party inventory:** [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md) lists OpenRussian (CC BY-SA 4.0), FrequencyWords (CC BY-SA 4.0 data / MIT scripts), `Helsinki-NLP/opus-mt-en-ru` & `Xenova/opus-mt-en-ru` (CC-BY 4.0), `@huggingface/transformers` (Apache-2.0), Capacitor packages (MIT), dev tools, and public-domain sample books.
 - [x] **In-app attribution & privacy link:** **About & Licenses** credits and **Privacy Policy** (`public/privacy.html`) are surfaced directly in the app.

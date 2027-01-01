@@ -1,4 +1,4 @@
-package com.linguafranca.reader;
+package com.mixlingual.reader;
 
 import com.getcapacitor.BridgeActivity;
 

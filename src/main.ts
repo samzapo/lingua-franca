@@ -382,7 +382,7 @@ function showFeedbackModal(defaultKind: 'bug' | 'feature' = 'bug'): void {
   openFeedbackModal({
     defaultKind,
     getContext: () => ({
-      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.2.2',
+      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.3.0',
       buildId: typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__ : 'dev',
       platform: isAndroidNative() ? 'android-capacitor' : 'web',
       activeLanguage: settings.activeLanguage,
@@ -2008,7 +2008,7 @@ function renderTopbar(): HTMLElement {
 
   const badgeText = getActiveMeta() ? `EN → ${getActiveMeta()!.shortCode}` : 'Pick language';
   const brand = makeButton(
-    `<span class="brand-mark">${ICONS.bookOpen}</span><span>lingua-franca</span><span class="brand-badge">${badgeText}</span>`,
+    `<span class="brand-mark">${ICONS.bookOpen}</span><span>Mixlingual</span><span class="brand-badge">${badgeText}</span>`,
     'brand',
     () => returnToLibrary(),
     'Back to library / language packs'

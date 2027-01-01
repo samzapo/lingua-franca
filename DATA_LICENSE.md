@@ -1,11 +1,11 @@
 # Data License (CC BY-SA 4.0)
 
-This license applies **exclusively** to the adapted lexical and frequency dataset files distributed with **lingua-franca**:
+This license applies **exclusively** to the adapted lexical and frequency dataset files distributed with **Mixlingual**:
 
 - `public/packs/es.json` (English → Spanish opt-in pack, 11,580 entries, 10,950 with inflection tables)
 - `public/packs/ru.json` (English → Russian opt-in pack, 21,028 entries, 19,451 with inflection tables)
 
-> **Scope Separation:** This Creative Commons ShareAlike license does **not** apply to the proprietary **lingua-franca** application source code, UI design, translation-weaving algorithms, brand assets, tooling scripts (including `scripts/build_dictionary.py`, `scripts/build_spanish_dictionary.py`, and `scripts/clean_russian_dictionary.py`), or original documentation. Those remain licensed separately under [`LICENSE`](./LICENSE).
+> **Scope Separation:** This Creative Commons ShareAlike license does **not** apply to the proprietary **Mixlingual** application source code, UI design, translation-weaving algorithms, brand assets, tooling scripts (including `scripts/build_dictionary.py`, `scripts/build_spanish_dictionary.py`, and `scripts/clean_russian_dictionary.py`), or original documentation. Those remain licensed separately under [`LICENSE`](./LICENSE).
 
 ---
 

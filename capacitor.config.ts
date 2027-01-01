@@ -1,8 +1,8 @@
 import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.linguafranca.reader',
-  appName: 'lingua-franca',
+  appId: 'com.mixlingual.reader',
+  appName: 'Mixlingual',
   webDir: 'dist',
   server: {
     androidScheme: 'https',

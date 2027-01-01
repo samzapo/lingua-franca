@@ -1,6 +1,6 @@
 # Third-Party Notices
 
-**lingua-franca** incorporates or interacts with the following third-party datasets, machine-learning models, open-source software packages, and public-domain literary excerpts. All third-party items remain governed by their respective licenses rather than the proprietary application license in [`LICENSE`](./LICENSE).
+**Mixlingual** incorporates or interacts with the following third-party datasets, machine-learning models, open-source software packages, and public-domain literary excerpts. All third-party items remain governed by their respective licenses rather than the proprietary application license in [`LICENSE`](./LICENSE).
 
 For detailed ShareAlike attribution and modification notes covering the adapted Russian lexical datasets, see [`DATA_LICENSE.md`](./DATA_LICENSE.md).
 

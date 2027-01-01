@@ -88,7 +88,7 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   title.textContent = 'About & Licenses';
   const subtitle = document.createElement('div');
   subtitle.className = 'modal-subtitle';
-  subtitle.textContent = 'lingua-franca v0.2.2 — Progressive Diglot Ebook Reader';
+  subtitle.textContent = 'Mixlingual v0.3.0 — Progressive Diglot Ebook Reader';
   titleWrap.append(title, subtitle);
 
   const closeBtn = document.createElement('button');
@@ -107,7 +107,7 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   const aboutP = document.createElement('p');
   aboutP.className = 'credits-copy';
   aboutP.textContent =
-    'lingua-franca is a client-side progressive diglot ebook reader that weaves target-language vocabulary directly into your own DRM-free ebooks (.epub, .mobi, .prc, .azw, .html, .txt, and .md). Language packs (currently Spanish and Russian) are opt-in downloads cached locally on your device. Books, progress, and custom dictionary entries remain stored strictly on your device.';
+    'Mixlingual is a client-side progressive diglot ebook reader that weaves target-language vocabulary directly into your own DRM-free ebooks (.epub, .mobi, .prc, .azw, .html, .txt, and .md). Language packs (currently Spanish and Russian) are opt-in downloads cached locally on your device. Books, progress, and custom dictionary entries remain stored strictly on your device.';
   aboutSec.appendChild(aboutP);
   body.appendChild(aboutSec);
 
@@ -141,7 +141,7 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
     document.createTextNode('), licensed under '),
     createExternalLink('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
     document.createTextNode(
-      '. Adapted by lingua-franca via stress conversion, frequency ranking, gloss filtering, and inflection-table packing. The adapted datasets ('
+      '. Adapted by Mixlingual via stress conversion, frequency ranking, gloss filtering, and inflection-table packing. The adapted datasets ('
     )
   );
   const dictCode = document.createElement('code');

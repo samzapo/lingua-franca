@@ -1,6 +1,6 @@
-# lingua-franca
+# Mixlingual
 
-A **progressive diglot ebook reader** that smoothly weaves target-language vocabulary into English ebooks — with **opt-in downloadable language packs** (**Spanish** and **Russian** currently available; starts with none installed so initial download stays minimal).
+A **progressive diglot ebook reader** (listed on Google Play as **Mixlingual Reader**) that smoothly weaves target-language vocabulary into English ebooks — with **opt-in downloadable language packs** (**Spanish** and **Russian** currently available; starts with none installed so initial download stays minimal).
 
 Open a DRM-free `.epub`, `.mobi`, `.prc`, `.azw`, `.html`, or `.txt` file locally, download the language pack(s) you want, and adjust a single slider from **0% to 100%** target-language coverage. Zero backend, zero ads, zero tracking.
 
@@ -28,7 +28,7 @@ Each language pack bundles an on-device Helsinki-NLP OPUS-MT quantized translati
 
 ## On-Device Privacy
 
-lingua-franca has **no developer backend or user accounts**:
+Mixlingual has **no developer backend or user accounts**:
 
 - Your ebooks, reading progress, settings, skipped/pinned words, and custom dictionary remain **100% on your device** (`localStorage` + `IndexedDB`).
 - When Neural AI is enabled, sentence text is translated locally on your device — never sent to a developer server.
@@ -53,7 +53,7 @@ python3 scripts/build_dictionary.py <path_to_openrussian_dir>
 
 ## Android / Capacitor Build
 
-lingua-franca packages as a native Android app via **Capacitor** (targeting Android 16 / API 36) with native Android text-to-speech (`@capacitor-community/text-to-speech`) and hardware back-button handling (`@capacitor/app`):
+Mixlingual packages as a native Android app via **Capacitor** (targeting Android 16 / API 36, package ID `com.mixlingual.reader`) with native Android text-to-speech (`@capacitor-community/text-to-speech`) and hardware back-button handling (`@capacitor/app`):
 
 ```bash
 npm run android:sync   # builds dist/, syncs Capacitor, omits packs/ so Android stays opt-in & tiny
