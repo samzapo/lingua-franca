@@ -45,8 +45,7 @@ async function getTranslator(): Promise<TranslatorFn> {
   if (loadPromise) return loadPromise;
 
   loadPromise = (async () => {
-    const cdnUrl = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.5.1';
-    const mod = (await import(/* @vite-ignore */ cdnUrl)) as {
+    const mod = (await import('@huggingface/transformers')) as unknown as {
       env: {
         allowLocalModels: boolean;
         useBrowserCache: boolean;
@@ -68,7 +67,8 @@ async function getTranslator(): Promise<TranslatorFn> {
 
     mod.env.allowLocalModels = false;
     mod.env.useBrowserCache = true;
-    // GitHub Pages serves without COOP/COEP headers, so force single-threaded WASM inside this worker.
+    // GitHub Pages and Capacitor Android WebView serve without COOP/COEP headers,
+    // so force single-threaded WASM inside this worker.
     if (mod.env.backends?.onnx?.wasm) {
       mod.env.backends.onnx.wasm.numThreads = 1;
       mod.env.backends.onnx.wasm.proxy = false;
