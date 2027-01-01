@@ -118,6 +118,7 @@ const IRREGULAR_MAP: Record<string, { base: string; form: EngForm }> = {
   hung: { base: 'hang', form: 'past' },
   said: { base: 'say', form: 'past' },
   says: { base: 'speak', form: 'pres3' },
+  could: { base: 'can', form: 'past' },
   had: { base: 'have', form: 'past' },
   has: { base: 'have', form: 'pres3' },
   having: { base: 'have', form: 'ing' },
@@ -157,7 +158,6 @@ const IRREGULAR_MAP: Record<string, { base: string; form: EngForm }> = {
   higher: { base: 'high', form: 'comp' },
   faster: { base: 'fast', form: 'comp' },
   stronger: { base: 'strong', form: 'comp' },
-  closer: { base: 'close', form: 'comp' },
   harder: { base: 'hard', form: 'comp' },
   easier: { base: 'easy', form: 'comp' },
   brighter: { base: 'bright', form: 'comp' },
@@ -185,9 +185,236 @@ const NO_STEM = new Set([
 ]);
 
 const MODALS = new Set([
-  'can', 'could', 'will', 'would', 'shall', 'should', 'must', 'might', 'may', 'cannot',
-  "can't", "couldn't", "won't", "wouldn't", "shouldn't", "mustn't", "don't", "doesn't", "didn't",
+  'can', 'could', 'will', 'would', 'shall', 'should', 'must', 'might', 'may', 'cannot', 'gotta',
+  "can't", "couldn't", "won't", "wouldn't", "shouldn't", "mustn't",
+  "i'll", "you'll", "he'll", "she'll", "it'll", "we'll", "they'll", "that'll", "there'll",
 ]);
+
+const AUX_VERBS = new Set([
+  'can', 'could', 'may', 'might', 'must', 'shall', 'should', 'will', 'would',
+  'do', 'does', 'did', 'have', 'has', 'had', 'am', 'is', 'are', 'was', 'were', 'let',
+]);
+
+const NON_PARTICIPLE_ED = new Set([
+  'bed', 'red', 'shed', 'need', 'feed', 'seed', 'speed', 'indeed', 'hundred',
+  'naked', 'wicked', 'sacred', 'kindred', 'hatred', 'tired', 'scared', 'crooked',
+  'ragged', 'jagged', 'beloved', 'winged', 'horned', 'bearded', 'aged',
+]);
+
+const EXTRA_PARTICIPLES = new Set([
+  'been', 'blown', 'shown', 'worn', 'torn', 'born', 'sworn', 'shaken', 'beaten', 'bitten',
+  'frozen', 'proven', 'put', 'cut', 'hit', 'hurt', 'set', 'shut', 'split', 'spread', 'cast',
+  'cost', 'quit', 'burst', 'read', 'run', 'come', 'become', 'fed', 'led', 'held', 'kept',
+  'left', 'lost', 'made', 'meant', 'met', 'paid', 'said', 'sent', 'shot', 'slept', 'sold',
+  'spent', 'stood', 'struck', 'stuck', 'sung', 'swept', 'swung', 'taught', 'told', 'thought',
+  'understood', 'wept', 'won', 'wound', 'wrung', 'begun', 'broken', 'brought', 'built',
+  'bought', 'caught', 'chosen', 'dealt', 'done', 'drawn', 'driven', 'drunk', 'eaten',
+  'fallen', 'felt', 'fought', 'found', 'flown', 'forgotten', 'forgiven', 'given', 'gone',
+  'got', 'gotten', 'grown', 'had', 'heard', 'hidden', 'hung', 'known', 'laid', 'lain',
+  'ridden', 'risen', 'seen', 'shone', 'shrunk', 'sat', 'spoken', 'stolen', 'swum', 'taken',
+  'thrown', 'woken', 'written',
+]);
+
+function looksLikePastParticiple(word: string): boolean {
+  if (!word || word.length < 3) return false;
+  if (EXTRA_PARTICIPLES.has(word)) return true;
+  const irr = IRREGULAR_MAP[word];
+  if (irr && (irr.form === 'past' || irr.form === 'pp')) return true;
+  if (word.endsWith('ed') && word.length >= 4 && !NON_PARTICIPLE_ED.has(word)) return true;
+  return false;
+}
+
+const CAUSATIVE_VERBS = new Set([
+  'make', 'made', 'let', 'help', 'helped', 'see', 'saw', 'hear', 'heard', 'watch', 'watched',
+  'feel', 'felt', 'have', 'had',
+]);
+
+const OBJECT_PRONS = new Set(['me', 'him', 'her', 'us', 'them', 'you', 'it']);
+
+const SUBJECT_PRONS = new Set(['i', 'you', 'he', 'she', 'it', 'we', 'they']);
+
+const PLURAL_NOUN_CUES = new Set([
+  'people', 'men', 'women', 'children', 'parents', 'guys', 'folks', 'these', 'those', 'both',
+  'others', 'ones',
+]);
+
+const BE_OR_OPEN_CUES = new Set([
+  'am', 'is', 'are', 'was', 'were', 'be', 'been', 'wide', 'half', 'still', 'now',
+  'stayed', 'remained', 'kept', 'left', 'stood', 'hung', 'swung', 'flew', 'burst', 'forced',
+  'pried', 'propped', 'blown', 'kicked', 'pushed', 'pulled', 'torn', 'ripped', 'slammed',
+  'thrown', 'broken', 'cracked', 'wedged', 'held', 'not',
+]);
+
+const LEFT_DIR_VERBS = new Set([
+  'turn', 'turned', 'turning', 'go', 'went', 'going', 'look', 'looked', 'looking',
+  'step', 'stepped', 'move', 'moved', 'head', 'headed', 'veer', 'veered', 'shift', 'shifted',
+  'drift', 'drifted', 'lean', 'leaned', 'tilt', 'tilted', 'point', 'pointed', 'swing', 'swung',
+  'bank', 'banked', 'dodge', 'dodged', 'roll', 'rolled', 'jump', 'jumped', 'run', 'ran',
+]);
+
+const LEFT_ADJ_BEFORE = new Set([
+  'the', 'my', 'your', 'his', 'her', 'its', 'our', 'their', 'a', 'far', 'upper', 'lower',
+  'top', 'bottom', 'front', 'back', 'rear',
+]);
+
+const LEFT_REMAIN_BEFORE = new Set([
+  'minute', 'minutes', 'second', 'seconds', 'hour', 'hours', 'day', 'days', 'week', 'weeks',
+  'month', 'months', 'year', 'years', 'time', 'nothing', 'none', 'nobody', 'no', 'anything',
+  'something', 'everything', 'little', 'much', 'more', 'enough', 'plenty', 'half', 'one', 'two',
+  'three', 'four', 'five', 'six', 'seven', 'eight', 'nine', 'ten', 'few', 'several', 'many',
+  'people', 'men', 'women', 'money', 'ammo', 'health', 'mana', 'energy', 'air', 'food', 'water',
+  'room', 'space', 'life', 'lives', 'was', 'were', 'is', 'are', 'been', 'be', 'still', 'only',
+  'barely', 'even', 'not',
+]);
+
+const RIGHT_ADV_FOLLOWERS = new Set([
+  'now', 'here', 'there', 'back', 'next', 'near', 'up', 'down', 'on', 'in', 'at', 'into', 'onto',
+  'over', 'under', 'through', 'behind', 'before', 'after', 'by', 'around', 'away', 'about',
+  'off', 'out', 'past', 'across', 'along', 'beside', 'between', 'inside', 'outside', 'above',
+  'below', 'against', 'toward', 'towards', 'to', 'from', 'as', 'when', 'where', 'ahead',
+]);
+
+const PREPS_BEFORE_THAT = new Set([
+  'in', 'on', 'at', 'about', 'for', 'with', 'from', 'by', 'to', 'after', 'before', 'into',
+  'of', 'without', 'through', 'over', 'under', 'during', 'near', 'around', 'like', 'beyond',
+  'despite', 'beside', 'behind', 'above', 'below', 'against', 'upon', 'until', 'till',
+]);
+
+const ONE_PRON_BEFORE = new Set([
+  'the', 'that', 'this', 'which', 'another', 'any', 'other', 'only', 'same', 'last', 'next', 'first', 'second',
+  'third', 'big', 'small', 'little', 'old', 'new', 'good', 'bad', 'lucky', 'wrong', 'right',
+  'real', 'true', 'main', 'whole', 'entire', 'single', 'bigger', 'smaller', 'older', 'newer',
+  'better', 'worse', 'pregnant', 'dead', 'living', 'tiny', 'huge', 'giant', 'red', 'blue',
+  'black', 'white', 'green', 'dark', 'bright', 'strange', 'weird', 'crazy', 'stupid', 'smart',
+]);
+
+const PHRASAL_PARTICLES = new Set(['up', 'off', 'out', 'away']);
+
+const PHRASAL_VERBS_BEFORE = new Set([
+  'pick', 'picked', 'call', 'called', 'wake', 'woke', 'back', 'backed', 'shut', 'fuck', 'fucked',
+  'mess', 'messed', 'screw', 'screwed', 'blow', 'blew', 'blown', 'set', 'show', 'showed', 'shown',
+  'catch', 'caught', 'hurry', 'hurried', 'clean', 'cleaned', 'line', 'lined', 'fill', 'filled',
+  'use', 'used', 'eat', 'ate', 'eaten', 'drink', 'drank', 'finish', 'finished', 'wrap', 'wrapped',
+  'pack', 'packed', 'lock', 'locked', 'hang', 'hung', 'sign', 'signed', 'pop', 'popped',
+  'split', 'tear', 'tore', 'torn', 'rip', 'ripped', 'cut', 'tie', 'tied', 'roll', 'rolled',
+  'fold', 'folded', 'pull', 'pulled', 'push', 'pushed', 'reach', 'reached', 'step', 'stepped',
+  'climb', 'climbed', 'jump', 'jumped', 'get', 'got', 'gotten', 'go', 'went', 'gone', 'come',
+  'came', 'run', 'ran', 'walk', 'walked', 'move', 'moved', 'head', 'headed', 'turn', 'turned',
+  'keep', 'kept', 'hold', 'held', 'stay', 'stayed', 'put', 'take', 'took', 'taken', 'bring',
+  'brought', 'throw', 'threw', 'thrown', 'fire', 'fired', 'charge', 'charged', 'level', 'leveled',
+  'power', 'powered', 'heal', 'healed', 'gear', 'geared', 'load', 'loaded', 'boot', 'booted',
+  'start', 'started', 'warm', 'warmed', 'cool', 'cooled', 'dry', 'dried', 'freeze', 'froze',
+  'check', 'checked', 'follow', 'followed', 'cover', 'covered', 'hide', 'hid', 'patch', 'patched',
+  'fix', 'fixed', 'mix', 'mixed', 'stir', 'stirred', 'shake', 'shook', 'beat', 'beaten',
+  'smash', 'smashed', 'crush', 'crushed', 'chew', 'chewed', 'chop', 'chopped', 'slice', 'sliced',
+  'dig', 'dug', 'scoop', 'scooped', 'sweep', 'swept', 'wipe', 'wiped', 'soak', 'soaked',
+  'suck', 'sucked', 'snap', 'snapped', 'snatch', 'snatched', 'grab', 'grabbed', 'lift', 'lifted',
+  'raise', 'raised', 'bounce', 'bounced', 'slide', 'slid', 'slip', 'slipped', 'drop', 'dropped',
+  'fall', 'fell', 'fallen', 'kick', 'kicked', 'fight', 'fought', 'brush', 'brushed', 'shrug',
+  'shrugged', 'pass', 'passed', 'knock', 'knocked', 'freak', 'freaked', 'figure', 'figured',
+  'point', 'pointed', 'bleed', 'bled', 'fade', 'faded', 'burn', 'burned', 'burnt', 'die', 'died',
+  'wear', 'wore', 'worn', 'sell', 'sold', 'hand', 'handed', 'give', 'gave', 'given', 'lay',
+  'laid', 'spread', 'stretch', 'stretched', 'stick', 'stuck', 'stand', 'stood', 'sit', 'sat',
+  'make', 'made', 'sort', 'sorted', 'clear', 'cleared', 'empty', 'emptied', 'yell', 'yelled',
+  'shout', 'shouted', 'scream', 'screamed', 'cry', 'cried', 'spit', 'spat', 'look', 'looked',
+  'watch', 'watched', 'end', 'ended', 'wind', 'wound', 'pay', 'paid', 'play', 'played',
+  'act', 'acted', 'trip', 'tripped', 'jam', 'jammed', 'clog', 'clogged', 'block', 'blocked',
+  'plug', 'plugged', 'seal', 'sealed', 'close', 'closed', 'work', 'worked', 'tick', 'ticked',
+  'piss', 'pissed', 'drift', 'drifted', 'trail', 'trailed', 'rub', 'rubbed', 'wash', 'washed',
+  'scrape', 'scraped', 'peel', 'peeled', 'bite', 'bit', 'shoot', 'shot', 'switch', 'switched',
+  'doze', 'dozed', 'nod', 'nodded', 'light', 'lit', 'break', 'broke', 'broken', 'grow', 'grew',
+  'grown', 'open', 'opened', 'build', 'built', 'add', 'added', 'count', 'counted', 'speak',
+  'spoke', 'listen', 'listened', 'cheer', 'cheered', 'calm', 'calmed', 'curl', 'curled',
+  'pile', 'piled', 'stack', 'stacked', 'ease', 'eased', 'send', 'sent',
+  'drive', 'drove', 'driven', 'fly', 'flew', 'flown', 'ride', 'rode', 'strip', 'stripped',
+  'zone', 'zoned', 'space', 'spaced', 'black', 'blacked', 'toss', 'tossed', 'round', 'rounded',
+  'coax', 'coaxed', 'dare', 'dared', 'flush', 'flushed', 'scope', 'scoped', 'scope', 'wait',
+]);
+
+const PHRASAL_OBJ_MID = new Set([
+  'me', 'him', 'her', 'it', 'us', 'them', 'you', 'all', 'everyone', 'everything', 'this', 'that',
+]);
+
+const OVER_NON_OBJECT_FOLLOWERS = new Set([
+  'to', 'on', 'in', 'at', 'by', 'with', 'from', 'for', 'into', 'onto', 'up', 'down',
+  'here', 'there', 'again', 'and', 'but', 'or', 'so', 'as', 'if', 'when', 'where', 'while',
+  'until', 'before', 'after', 'because', 'though', 'although', 'than', 'that',
+]);
+
+const AWAY_DISTANCE_BEFORE = new Set([
+  'far', 'further', 'farther', 'mile', 'miles', 'foot', 'feet', 'inch', 'inches',
+  'yard', 'yards', 'meter', 'meters', 'block', 'blocks', 'step', 'steps',
+  'minute', 'minutes', 'hour', 'hours', 'day', 'days', 'year', 'years',
+]);
+
+const TOO_PRETTY_ADJ_HINTS = new Set([
+  'bad', 'good', 'big', 'small', 'little', 'much', 'many', 'late', 'early', 'close', 'far',
+  'cold', 'hot', 'warm', 'cool', 'hard', 'easy', 'long', 'short', 'loud', 'quiet', 'dark',
+  'bright', 'high', 'low', 'old', 'young', 'weak', 'strong', 'heavy', 'light', 'fast', 'slow',
+  'tired', 'scared', 'busy', 'sure', 'well', 'soon', 'deep', 'wide', 'narrow', 'thick', 'thin',
+  'quick', 'weird', 'strange', 'crazy', 'stupid', 'smart', 'funny', 'sad', 'happy', 'angry',
+  'mad', 'nice', 'mean', 'rough', 'smooth', 'sharp', 'dull', 'clean', 'dirty', 'wet', 'dry',
+  'full', 'empty', 'open', 'closed', 'dead', 'alive', 'safe', 'dangerous', 'serious', 'simple',
+  'obvious', 'clear', 'rare', 'common', 'normal', 'real', 'true', 'wrong', 'right', 'sick',
+  'sore', 'numb', 'blind', 'deaf', 'fucked', 'screwed', 'messed', 'tough', 'damn', 'goddamn',
+  'badly', 'quickly', 'slowly', 'easily', 'hardly', 'nearly', 'almost', 'awesome', 'terrible',
+  'horrible', 'awful', 'ugly', 'pretty', 'cute', 'sweet', 'loudly', 'quietly', 'closely',
+  'heavily', 'tight', 'loose', 'steep', 'flat', 'soft', 'tall', 'cheap', 'rich', 'poor',
+  'harsh', 'grim', 'calm', 'brave', 'fierce', 'wild', 'rude', 'kind', 'plain', 'pure', 'raw',
+  'bare', 'pale', 'faint', 'vague', 'neat', 'fat', 'slim', 'huge', 'tiny', 'vast', 'dense',
+  'solid',
+]);
+
+const HER_OBJECT_FOLLOWERS = new Set([
+  'and', 'or', 'but', 'to', 'in', 'on', 'at', 'for', 'with', 'from', 'by', 'of', 'about',
+  'into', 'onto', 'out', 'up', 'down', 'off', 'away', 'over', 'under', 'through', 'before',
+  'after', 'because', 'when', 'while', 'if', 'that', 'who', 'which', 'as', 'than', 'too',
+  'again', 'now', 'then', 'here', 'there', 'back', 'anymore', 'yet', 'still', 'either',
+  'though', 'although', 'until', 'since', 'once', 'so', 'alone', 'tonight', 'today',
+  'tomorrow', 'yesterday', 'please', 'was', 'is', 'had', 'has', 'did', 'does', 'would',
+  'could', 'should', 'will', 'can', 'might', 'may', 'must',
+]);
+
+const IMPERATIVE_TO_INF_PHRASES: Record<string, string> = {
+  'give me': 'дать мне',
+  'give us': 'дать нам',
+  'give him': 'дать ему́',
+  'give her': 'дать ей',
+  'give them': 'дать им',
+  'tell me': 'сказа́ть мне',
+  'show me': 'показа́ть мне',
+};
+
+const IS_CONTRACTED_BE = new Set([
+  "i'm", "you're", "he's", "she's", "it's", "we're", "they're", "who's", "what's", "that's",
+]);
+
+const TO_VERB_PRECEDERS = new Set([
+  'how', 'want', 'wanted', 'wants', 'need', 'needed', 'needs', 'try', 'tried', 'trying',
+  'going', 'gonna', 'have', 'has', 'had', 'used', 'able', 'ready', 'supposed', 'started',
+  'began', 'decided', 'managed', 'pretend', 'pretended', 'learn', 'learned', 'refused',
+  'failed', 'hoped', 'expected', 'promised', 'forgot', 'remembered', 'dared', 'allowed',
+  'forced', 'told', 'asked', 'wanted', 'helped', 'meant', 'seemed', 'appeared', 'tended',
+]);
+
+const QUANTIFIER_OR_PRED_ADJ = new Set([
+  'all', 'most', 'many', 'few', 'both', 'some', 'other', 'others', 'several', 'none',
+  'each', 'every', 'own', 'such', 'same', 'sure', 'glad', 'sorry', 'afraid', 'happy',
+  'ready', 'able', 'likely', 'unlikely', 'hard', 'easy', 'free', 'willing', 'supposed',
+]);
+
+const D_CONTRACTION_HAD_PRON: Record<string, string> = {
+  "i'd": 'я',
+  "you'd": 'вы',
+  "he'd": 'он',
+  "she'd": 'она́',
+  "it'd": 'э́то',
+  "we'd": 'мы',
+  "they'd": 'они́',
+  "that'd": 'э́то',
+  "who'd": 'кто',
+  "there'd": 'там',
+};
 
 function looksLikeEnglishPlural(word: string): boolean {
   if (!word || word.length < 4) return false;
@@ -240,7 +467,7 @@ const SAFE_MID_SENTENCE_CAP = new Set(['i']);
 const ABBREVIATIONS = new Set(['mr', 'mrs', 'ms', 'dr', 'st', 'prof', 'jr', 'sr', 'vs', 'etc', 'vol', 'no', 'ch']);
 
 /** Grammatical subject context carried forward across a clause. */
-type SubjectCue = '1sg' | '2pl' | '3sg_m' | '3sg_f' | '3sg_n' | '3pl';
+type SubjectCue = '1sg' | '1pl' | '2pl' | '3sg_m' | '3sg_f' | '3sg_n' | '3pl';
 
 interface ResolvedMatch {
   entry: VocabEntry;
@@ -345,8 +572,11 @@ function resolveWord(lower: string, opts: WeaveOptions): ResolvedMatch | null {
   for (const { cand, form } of attempts) {
     const entry = ENGLISH_TO_ENTRY.get(cand);
     if (!entry || !isRankActive(entry.rank, opts)) continue;
-    // Avoid applying -er comparative matching to nouns/verbs (only adjectives!)
+    // Enforce POS compatibility so e.g. "hissing" never stems to pron "his",
+    // "dreaming"/"working"/"ended"/"called" never stem to nouns, and "ones" never stems to num "one".
     if (form === 'comp' && entry.pos !== 'adj') continue;
+    if ((form === 'ing' || form === 'past') && entry.pos !== 'verb') continue;
+    if (form === 'pl' && entry.pos !== 'noun' && entry.pos !== 'verb') continue;
     // If suffix was -s/-es/-ies on a verb, treat as 3rd-person singular present
     const refinedForm: EngForm = form === 'pl' && entry.pos === 'verb' ? 'pres3' : form;
     return { entry, matchedBase: cand, inflected: true, engForm: refinedForm };
@@ -367,7 +597,9 @@ function pickRuVerbForm(
   if (engForm === 'past' || engForm === 'pp') {
     if (subject === '3sg_f' && v.pastF) return { form: v.pastF, note: 'Past feminine' };
     if (subject === '3sg_n' && v.pastN) return { form: v.pastN, note: 'Past neuter' };
-    if ((subject === '3pl' || subject === '2pl') && v.pastPl) return { form: v.pastPl, note: 'Past plural' };
+    if ((subject === '1pl' || subject === '2pl' || subject === '3pl') && v.pastPl) {
+      return { form: v.pastPl, note: 'Past plural' };
+    }
     if (v.pastM) return { form: v.pastM, note: 'Past masculine' };
   }
   if (engForm === 'pres3') {
@@ -375,11 +607,14 @@ function pickRuVerbForm(
   }
   if (engForm === 'ing') {
     if (subject === '1sg' && v.sg1) return { form: v.sg1, note: '1sg form' };
+    if (subject === '1pl' && v.pl1) return { form: v.pl1, note: '1pl form' };
+    if (subject === '2pl' && v.pl2) return { form: v.pl2, note: '2pl form' };
     if (subject === '3pl' && v.pl3) return { form: v.pl3, note: '3pl form' };
     if (v.sg3) return { form: v.sg3, note: 'Active form' };
   }
   if (engForm === 'base') {
     if (subject === '1sg' && v.sg1) return { form: v.sg1, note: 'Present/future 1sg' };
+    if (subject === '1pl' && v.pl1) return { form: v.pl1, note: 'Present/future 1pl' };
     if (subject === '2pl' && v.pl2) return { form: v.pl2, note: 'Present/future 2pl' };
     if (subject === '3pl' && v.pl3) return { form: v.pl3, note: 'Present/future 3pl' };
     if ((subject === '3sg_m' || subject === '3sg_f' || subject === '3sg_n') && v.sg3) {
@@ -400,7 +635,7 @@ function pickEsVerbForm(
   }
   if (engForm === 'past' || engForm === 'pp') {
     if (subject === '1sg' && v.pretSg1) return { form: v.pretSg1, note: 'Preterite 1sg' };
-    if (subject === '2pl' && v.pretPl1) return { form: v.pretPl1, note: 'Preterite 1pl/2pl' };
+    if ((subject === '1pl' || subject === '2pl') && v.pretPl1) return { form: v.pretPl1, note: 'Preterite 1pl/2pl' };
     if (subject === '3pl' && v.pretPl3) return { form: v.pretPl3, note: 'Preterite 3pl' };
     if (v.pretSg3) return { form: v.pretSg3, note: 'Preterite 3sg' };
   }
@@ -412,6 +647,7 @@ function pickEsVerbForm(
   }
   if (engForm === 'base') {
     if (subject === '1sg' && v.presSg1) return { form: v.presSg1, note: 'Present 1sg' };
+    if (subject === '1pl' && v.presPl1) return { form: v.presPl1, note: 'Present 1pl' };
     if (subject === '3pl' && v.presPl3) return { form: v.presPl3, note: 'Present 3pl' };
     if (subject === '2pl' && v.presSg2) return { form: v.presSg2, note: 'Present 2sg' };
     if ((subject === '3sg_m' || subject === '3sg_f' || subject === '3sg_n') && v.presSg3) {
@@ -656,11 +892,24 @@ function isSentenceStart(text: string, index: number): boolean {
 function detectSubjectCue(lower: string, prevCue: SubjectCue, isProperCap: boolean): SubjectCue {
   if (lower === 'i' || lower.startsWith("i'")) return '1sg';
   if (lower === 'you' || lower.startsWith("you'")) return '2pl';
-  if (lower === 'we' || lower.startsWith("we'")) return '2pl';
+  if (lower === 'we' || lower.startsWith("we'")) return '1pl';
   if (lower === 'they' || lower.startsWith("they'")) return '3pl';
   if (lower === 'she' || lower === 'her' || lower.startsWith("she'")) return '3sg_f';
   if (lower === 'he' || lower === 'him' || lower.startsWith("he'")) return '3sg_m';
-  if (lower === 'it' || lower.startsWith("it'") || lower === 'that' || lower === 'this') return '3sg_n';
+  if (
+    lower === 'it' ||
+    lower.startsWith("it'") ||
+    lower === 'that' ||
+    lower === 'this' ||
+    lower === 'what' ||
+    lower === 'something' ||
+    lower === 'nothing' ||
+    lower === 'everything' ||
+    lower === 'anything'
+  ) {
+    return '3sg_n';
+  }
+  if (PLURAL_NOUN_CUES.has(lower)) return '3pl';
   if (isProperCap) return '3sg_m';
   return prevCue;
 }
@@ -675,8 +924,15 @@ const PRON_BE_PHRASES = new Set([
   'you are', 'you were',
 ]);
 
+const PRON_HAVE_PHRASES = new Set([
+  'i have', 'i had', 'he has', 'he had', 'she has', 'she had',
+  'we have', 'we had', 'they have', 'they had', 'you have', 'you had',
+]);
+
 const MID_ADVERBS = new Set([
-  'just', 'still', 'already', 'only', 'also', 'always', 'never', 'really', 'even', 'simply', 'probably', 'actually',
+  'just', 'still', 'already', 'only', 'also', 'always', 'never', 'ever', 'both', 'not',
+  'really', 'even', 'simply', 'probably', 'actually', 'almost', 'long', 'indeed',
+  'barely', 'hardly', 'finally', 'recently', 'previously',
 ]);
 
 const AM_PM_RE = /(?:^|[\s(—–])(\d{1,2})(?::(\d{2}))?\s*$/;
@@ -743,6 +999,32 @@ export function weaveText(
 
   let subject: SubjectCue = '3sg_m';
   let prevLower = '';
+  let prev2Lower = '';
+  const prevState: { pos: VocabEntry['pos'] | '' } = { pos: '' };
+  let pastAuxCue = false;
+  let toInfCue = false;
+  let forceSentenceStart = false;
+
+  const advancePrev = (newLower: string, newPos: VocabEntry['pos'] | '' = '') => {
+    prev2Lower = prevLower;
+    prevLower = newLower;
+    prevState.pos = newPos;
+  };
+
+  const maybeApplyForcedCap = (tok: WeaveToken): WeaveToken => {
+    if (!forceSentenceStart) return tok;
+    forceSentenceStart = false;
+    if (tok.kind === 'target') {
+      const capFirst = (s: string) => (s ? s[0].toUpperCase() + s.slice(1) : s);
+      tok.targetDisplay = capFirst(tok.targetDisplay);
+      tok.targetStressDisplay = capFirst(tok.targetStressDisplay);
+      if (tok.translitDisplay) tok.translitDisplay = capFirst(tok.translitDisplay);
+      if (tok.translitPlainDisplay) tok.translitPlainDisplay = capFirst(tok.translitPlainDisplay);
+    } else if (tok.value) {
+      tok.value = tok.value[0].toUpperCase() + tok.value.slice(1);
+    }
+    return tok;
+  };
 
   const isProperNounAt = (chunk: RawChunk): boolean => {
     if (!opts.skipProperNouns) return false;
@@ -771,6 +1053,42 @@ export function weaveText(
     return indices;
   };
 
+  // Helper: check if `idx` is followed (optionally via `, adv,` parenthetical or mid-adverb) by a past participle
+  const hasFollowingParticiple = (wordIdx: number): boolean => {
+    // Case 1: space-separated next word or mid-adverb + participle
+    const win = collectPhraseIndices(wordIdx, 3);
+    if (win.length >= 2) {
+      const w1 = normalizeApostrophe(chunks[win[1]].value);
+      if (w1 === 'been' || looksLikePastParticiple(w1)) {
+        // Avoid misidentifying "had red hair" or "had tired eyes" as pluperfect:
+        // if w1 is not 'been' and not an irregular verb participle, ensure it doesn't resolve to a noun/adj
+        if (w1 !== 'been' && !EXTRA_PARTICIPLES.has(w1) && !IRREGULAR_MAP[w1]) {
+          const r1 = resolveWord(w1, opts);
+          if (r1 && (r1.entry.pos === 'noun' || r1.entry.pos === 'adj')) return false;
+        }
+        return true;
+      }
+      if (win.length >= 3 && MID_ADVERBS.has(w1)) {
+        const w2 = normalizeApostrophe(chunks[win[2]].value);
+        if (w2 === 'been' || looksLikePastParticiple(w2)) return true;
+      }
+    }
+    // Case 2: parenthetical ", indeed, killed" (wordIdx + ", " + adv + ", " + participle)
+    if (
+      wordIdx + 4 < chunks.length &&
+      chunks[wordIdx + 1].kind === 'sep' &&
+      /^,\s+$/.test(chunks[wordIdx + 1].value) &&
+      chunks[wordIdx + 2].kind === 'word' &&
+      chunks[wordIdx + 3].kind === 'sep' &&
+      /^,\s+$/.test(chunks[wordIdx + 3].value) &&
+      chunks[wordIdx + 4].kind === 'word'
+    ) {
+      const afterParen = normalizeApostrophe(chunks[wordIdx + 4].value);
+      if (afterParen === 'been' || looksLikePastParticiple(afterParen)) return true;
+    }
+    return false;
+  };
+
   let i = 0;
   while (i < chunks.length) {
     const chunk = chunks[i];
@@ -778,6 +1096,11 @@ export function weaveText(
       if (/[.!?]/.test(chunk.value)) {
         subject = '3sg_m';
         prevLower = '';
+        prev2Lower = '';
+        prevState.pos = '';
+        pastAuxCue = false;
+        toInfCue = false;
+        forceSentenceStart = false;
       }
       tokens.push({ kind: 'text', value: chunk.value });
       i++;
@@ -786,8 +1109,20 @@ export function weaveText(
 
     const origWord = chunk.value;
     const lower = normalizeApostrophe(origWord);
-    const atStart = chunk.start === 0 ? startsSentence : isSentenceStart(text, chunk.start);
-    const proper = isProperNounAt(chunk);
+    const atStart = forceSentenceStart || (chunk.start === 0 ? startsSentence : isSentenceStart(text, chunk.start));
+    const proper = forceSentenceStart ? false : isProperNounAt(chunk);
+    const prevSep = i > 0 && chunks[i - 1].kind === 'sep' ? chunks[i - 1].value : '';
+    const nextSep = i + 1 < chunks.length && chunks[i + 1].kind === 'sep' ? chunks[i + 1].value : '';
+    const isPrepBefore =
+      prevLower in PREP_CASE ||
+      prevLower === 'of' ||
+      prevLower === 'by' ||
+      prevLower === 'to' ||
+      prevLower === 'from' ||
+      prevLower === 'with' ||
+      prevLower === 'in' ||
+      prevLower === 'on' ||
+      prevLower === 'at';
 
     // ------------------------------------------------------------------
     // -1. User-added custom dictionary entries (highest priority: always
@@ -817,9 +1152,9 @@ export function weaveText(
           const endIdx = win[hit.tokens.length - 1];
           const origSpan = text.slice(chunk.start, chunks[endIdx].end);
           if (hit.entry.blacklisted) {
-            tokens.push({ kind: 'text', value: origSpan });
+            tokens.push(maybeApplyForcedCap({ kind: 'text', value: origSpan }));
             subject = detectSubjectCue(lower, subject, false);
-            prevLower = winLowers[hit.tokens.length - 1];
+            advancePrev(winLowers[hit.tokens.length - 1], '');
             i = endIdx + 1;
             continue;
           }
@@ -832,16 +1167,18 @@ export function weaveText(
             'adv'
           );
           tokens.push(
-            buildTargetToken(lang, origSpan, hit.normEn, syn, hit.entry.targetStress, {
-              inflected: true,
-              isPhrase: hit.tokens.length > 1,
-              isCustom: true,
-              grammarNote: 'Custom entry',
-              atSentenceStart: atStart,
-            })
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origSpan, hit.normEn, syn, hit.entry.targetStress, {
+                inflected: true,
+                isPhrase: hit.tokens.length > 1,
+                isCustom: true,
+                grammarNote: 'Custom entry',
+                atSentenceStart: atStart,
+              })
+            )
           );
           subject = detectSubjectCue(lower, subject, false);
-          prevLower = winLowers[hit.tokens.length - 1];
+          advancePrev(winLowers[hit.tokens.length - 1], 'adv');
           i = endIdx + 1;
           continue;
         }
@@ -849,8 +1186,20 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 0. Clock time AM / PM
+    // 0. Clock time AM / PM & hyphen-sandwiched function words
     // ------------------------------------------------------------------
+    if (
+      lang === 'ru' &&
+      ((prevSep.endsWith('-') && nextSep.startsWith('-')) ||
+        ((lower === 'is' || lower === 'am' || lower === 'are' || lower === 'be') &&
+          (prevSep.endsWith('-') || nextSep.startsWith('-'))))
+    ) {
+      tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+      advancePrev(lower, '');
+      i++;
+      continue;
+    }
+
     if (lower === 'am' || lower === 'pm') {
       const before = text.slice(Math.max(0, chunk.start - 12), chunk.start);
       const timeMatch = before.match(AM_PM_RE);
@@ -880,21 +1229,21 @@ export function weaveText(
             last.translitDisplay = lang === 'ru' ? transliterateRussian(tod.target, true) : '';
             last.translitPlainDisplay = lang === 'ru' ? transliterateRussian(tod.target, false) : '';
           }
-          prevLower = lower;
+          advancePrev(lower, 'noun');
           i++;
           continue;
         }
       }
       if (timeMatch || (origWord === 'AM' && prevLower !== 'i') || origWord === 'PM') {
-        tokens.push({ kind: 'text', value: origWord });
-        prevLower = lower;
+        tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+        advancePrev(lower, '');
         i++;
         continue;
       }
     }
     if (origWord === 'US' || isStandaloneRomanNumeral(origWord, text, chunk.start, chunk.end)) {
-      tokens.push({ kind: 'text', value: origWord });
-      prevLower = lower;
+      tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+      advancePrev(lower, '');
       i++;
       continue;
     }
@@ -908,26 +1257,28 @@ export function weaveText(
         const prepTime = lang === 'es' ? 'a las' : 'в';
         const syn = makeSyntheticEntry(lang, prepTime, 'at (time)', 2, 'at', 'prep');
         tokens.push(
-          buildTargetToken(lang, origWord, 'at', syn, prepTime, {
-            inflected: true,
-            isPhrase: true,
-            grammarNote: 'Clock time preposition',
-            atSentenceStart: atStart,
-          })
+          maybeApplyForcedCap(
+            buildTargetToken(lang, origWord, 'at', syn, prepTime, {
+              inflected: true,
+              isPhrase: true,
+              grammarNote: 'Clock time preposition',
+              atSentenceStart: atStart,
+            })
+          )
         );
-        prevLower = lower;
+        advancePrev(lower, 'prep');
         i++;
         continue;
       }
     }
 
     // ------------------------------------------------------------------
-    // 1. Fixed multi-word phrase lookup (up to 5 words, longest match)
+    // 1. Fixed multi-word phrase lookup (up to 6 words, longest match)
     // ------------------------------------------------------------------
     if (opts.usePhrases && !proper) {
       const bucket = phrasesByFirst.get(lower);
       if (bucket) {
-        const win = collectPhraseIndices(i, 5);
+        const win = collectPhraseIndices(i, 6);
         const winLowers = win.map((ci) => normalizeApostrophe(chunks[ci].value));
         let matchedPhrase = null;
         for (const phrase of bucket) {
@@ -948,7 +1299,25 @@ export function weaveText(
                 after1 === 'being' ||
                 (after1.endsWith('ing') && after1.length > 4) ||
                 (MID_ADVERBS.has(after1) && after2.endsWith('ing') && after2.length > 4);
-              if (nextIsProgressive) continue;
+              const nextIsPastGone =
+                lang === 'ru' &&
+                (phrase.en.endsWith('was') || phrase.en.endsWith('were')) &&
+                (after1 === 'gone' || (MID_ADVERBS.has(after1) && after2 === 'gone'));
+              if (nextIsProgressive || nextIsPastGone) continue;
+            }
+            if (lang === 'ru' && PRON_HAVE_PHRASES.has(phrase.en)) {
+              const endWordIdx = win[phrase.tokens.length - 1];
+              const after1 = win.length > phrase.tokens.length ? winLowers[phrase.tokens.length] : '';
+              if (after1 === 'to' || hasFollowingParticiple(endWordIdx)) {
+                continue;
+              }
+            }
+            // Russian: don't match "for her" / "with her" / etc. as object pronoun when "her" is possessive ("for her face")
+            if (lang === 'ru' && phrase.en.endsWith(' her') && win.length > phrase.tokens.length) {
+              const after1 = winLowers[phrase.tokens.length];
+              if (!HER_OBJECT_FOLLOWERS.has(after1)) {
+                continue;
+              }
             }
             matchedPhrase = phrase;
             break;
@@ -957,24 +1326,65 @@ export function weaveText(
         if (matchedPhrase) {
           const endIdx = win[matchedPhrase.tokens.length - 1];
           const origSpan = text.slice(chunk.start, chunks[endIdx].end);
+          let phraseTargetStress = matchedPhrase.targetStress;
+          if (
+            lang === 'ru' &&
+            matchedPhrase.en in IMPERATIVE_TO_INF_PHRASES &&
+            (toInfCue || prevLower === 'to' || MODALS.has(prevLower))
+          ) {
+            phraseTargetStress = IMPERATIVE_TO_INF_PHRASES[matchedPhrase.en];
+          }
           const syn = makeSyntheticEntry(
             lang,
-            matchedPhrase.targetStress,
+            phraseTargetStress,
             matchedPhrase.gloss,
             matchedPhrase.rank,
             matchedPhrase.en,
             'adv'
           );
           tokens.push(
-            buildTargetToken(lang, origSpan, matchedPhrase.en, syn, matchedPhrase.targetStress, {
-              inflected: true,
-              isPhrase: true,
-              grammarNote: matchedPhrase.grammarNote || 'Phrase',
-              atSentenceStart: atStart,
-            })
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origSpan, matchedPhrase.en, syn, phraseTargetStress, {
+                inflected: true,
+                isPhrase: true,
+                grammarNote: matchedPhrase.grammarNote || 'Phrase',
+                atSentenceStart: atStart,
+              })
+            )
           );
-          subject = detectSubjectCue(lower, subject, false);
-          prevLower = winLowers[matchedPhrase.tokens.length - 1];
+          const lastTok = winLowers[matchedPhrase.tokens.length - 1];
+          if (
+            matchedPhrase.en === 'most of them' ||
+            matchedPhrase.en === 'some of them' ||
+            matchedPhrase.en === 'all of them' ||
+            matchedPhrase.en === 'both of them' ||
+            matchedPhrase.en === 'many of them' ||
+            matchedPhrase.en === 'few of them' ||
+            matchedPhrase.en === 'a lot of them' ||
+            matchedPhrase.en === 'a bunch of them'
+          ) {
+            subject = '3pl';
+          } else if (
+            matchedPhrase.en === 'all of us' ||
+            matchedPhrase.en === 'most of us' ||
+            matchedPhrase.en === 'some of us' ||
+            matchedPhrase.en === 'both of us'
+          ) {
+            subject = '1pl';
+          } else {
+            subject = detectSubjectCue(lower, subject, false);
+          }
+          if (
+            lastTok === "didn't" ||
+            matchedPhrase.en === 'did not' ||
+            matchedPhrase.en.endsWith("didn't even")
+          ) {
+            pastAuxCue = true;
+          } else {
+            pastAuxCue = false;
+          }
+          toInfCue = false;
+          advancePrev(lastTok, 'adv');
           i = endIdx + 1;
           continue;
         }
@@ -992,14 +1402,18 @@ export function weaveText(
         if (nxtMatch && nxtMatch.entry.pos === 'verb' && nxtMatch.engForm === 'base') {
           const origSpan = text.slice(chunk.start, chunks[win[1]].end);
           tokens.push(
-            buildTargetToken(lang, origSpan, `to ${nxtMatch.matchedBase}`, nxtMatch.entry, nxtMatch.entry.targetStress, {
-              inflected: true,
-              isPhrase: true,
-              grammarNote: 'Infinitive phrase',
-              atSentenceStart: atStart,
-            })
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origSpan, `to ${nxtMatch.matchedBase}`, nxtMatch.entry, nxtMatch.entry.targetStress, {
+                inflected: true,
+                isPhrase: true,
+                grammarNote: 'Infinitive phrase',
+                atSentenceStart: atStart,
+              })
+            )
           );
-          prevLower = nxtLower;
+          pastAuxCue = false;
+          toInfCue = false;
+          advancePrev(nxtLower, 'verb');
           i = win[1] + 1;
           continue;
         }
@@ -1007,7 +1421,7 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 3. Dynamic "be + [adverb?] + V-ing" / "be + being + V-pp"
+    // 3. Dynamic "be + [adverb?] + V-ing" / "be + being + V-pp" / "was/were + [adv?] + gone"
     // ------------------------------------------------------------------
     if (
       opts.usePhrases &&
@@ -1035,6 +1449,62 @@ export function weaveText(
       }
       if (win.length > vIdx && !isProperNounAt(chunks[win[vIdx]])) {
         const nxtLower = normalizeApostrophe(chunks[win[vIdx]].value);
+        // Russian: if present-tense "is/am/are" precedes a multi-word phrase like "getting closer" / "running out",
+        // drop the copula so Step 1 matches the idiomatic phrase instead of collapsing "is getting" -> "получит"!
+        if (
+          lang === 'ru' &&
+          !atStart &&
+          !isPassiveBeing &&
+          !midAdvEntry &&
+          (lower === 'is' || lower === 'am' || lower === 'are')
+        ) {
+          const pBucket = phrasesByFirst.get(nxtLower);
+          if (pBucket) {
+            const pWin = collectPhraseIndices(win[vIdx], 4);
+            const pWinLowers = pWin.map((ci) => normalizeApostrophe(chunks[ci].value));
+            const hasMultiPhrase = pBucket.some(
+              (p) =>
+                p.tokens.length >= 2 &&
+                p.tokens.length <= pWin.length &&
+                isRankActive(p.rank, opts) &&
+                p.tokens.every((tok, idx) => pWinLowers[idx] === tok)
+            );
+            if (hasMultiPhrase) {
+              advancePrev(lower, 'verb');
+              i += 2;
+              continue;
+            }
+          }
+        }
+        // Russian: "was/were + [adv?] + gone" -> "[adv?] исче́з/исче́зла/исче́зло/исче́зли"
+        if (lang === 'ru' && (lower === 'was' || lower === 'were') && nxtLower === 'gone' && isRankActive(250, opts)) {
+          const isPlGone = lower === 'were' || subject === '1pl' || subject === '2pl' || subject === '3pl';
+          const goneForm = isPlGone
+            ? 'исче́зли'
+            : subject === '3sg_f'
+              ? 'исче́зла'
+              : subject === '3sg_n'
+                ? 'исче́зло'
+                : 'исче́з';
+          const out = midAdvEntry ? `${midAdvEntry.targetStress} ${goneForm}` : goneForm;
+          const origSpan = text.slice(chunk.start, chunks[win[vIdx]].end);
+          const baseOut = midAdvEntry ? `${lower} ${midAdvOrig.toLowerCase()} gone` : `${lower} gone`;
+          const syn = makeSyntheticEntry(lang, out, 'was/were gone', 250, baseOut, 'verb');
+          tokens.push(
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origSpan, baseOut, syn, out, {
+                inflected: true,
+                isPhrase: true,
+                grammarNote: 'Past disappeared (“gone”)',
+                atSentenceStart: atStart,
+              })
+            )
+          );
+          pastAuxCue = false;
+          advancePrev('gone', 'verb');
+          i = win[vIdx] + 1;
+          continue;
+        }
         const nxtMatch = resolveWord(nxtLower, opts);
         const expectedForm = isPassiveBeing
           ? nxtMatch?.engForm === 'past' || nxtMatch?.engForm === 'pp'
@@ -1061,38 +1531,45 @@ export function weaveText(
             const origSpan = text.slice(chunk.start, chunks[win[vIdx]].end);
             const baseOut = midAdvEntry ? `${lower} ${midAdvOrig.toLowerCase()} ${nxtLower}` : `${lower} ${nxtLower}`;
             tokens.push(
-              buildTargetToken(lang, origSpan, baseOut, nxtMatch.entry, out, {
-                inflected: true,
-                isPhrase: true,
-                grammarNote: isPastBe ? 'Past progressive' : 'Present progressive',
-                atSentenceStart: atStart,
-              })
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origSpan, baseOut, nxtMatch.entry, out, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: isPastBe ? 'Past progressive' : 'Present progressive',
+                  atSentenceStart: atStart,
+                })
+              )
             );
-            prevLower = nxtLower;
+            pastAuxCue = false;
+            advancePrev(nxtLower, 'verb');
             i = win[vIdx] + 1;
             continue;
           }
+          const subjForProg: SubjectCue = lower === 'were' ? '3pl' : subject;
           const engForm: EngForm = isPastBe
             ? 'past'
-            : subject === '1sg' || lower === 'am'
+            : subjForProg === '1sg' || lower === 'am'
               ? 'base'
-              : subject === '3pl' || lower === 'are'
+              : subjForProg === '3pl' || subjForProg === '1pl' || subjForProg === '2pl' || lower === 'are'
                 ? 'base'
                 : 'pres3';
-          const conj = pickVerbForm(nxtMatch.entry.verb, engForm, subject, false);
+          const conj = pickVerbForm(nxtMatch.entry.verb, engForm, subjForProg, false);
           if (conj) {
             const origSpan = text.slice(chunk.start, chunks[win[vIdx]].end);
             const targetOut = midAdvEntry ? `${midAdvEntry.targetStress} ${conj.form}` : conj.form;
             const baseOut = midAdvEntry ? `${lower} ${midAdvOrig.toLowerCase()} ${nxtLower}` : `${lower} ${nxtLower}`;
             tokens.push(
-              buildTargetToken(lang, origSpan, baseOut, nxtMatch.entry, targetOut, {
-                inflected: true,
-                isPhrase: true,
-                grammarNote: conj.note,
-                atSentenceStart: atStart,
-              })
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origSpan, baseOut, nxtMatch.entry, targetOut, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: conj.note,
+                  atSentenceStart: atStart,
+                })
+              )
             );
-            prevLower = nxtLower;
+            pastAuxCue = false;
+            advancePrev(nxtLower, 'verb');
             i = win[vIdx] + 1;
             continue;
           }
@@ -1101,12 +1578,12 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 3b. Dynamic "have/has/had + [adverb?] + been" -> past copula
-    //     (Russian never uses "иметь был" — just "был/была/было/были")
+    // 3b. Dynamic "have/has/had/having + [adverb?] + been" -> past copula
+    //     AND Russian perfect auxiliary "had/has/have + [adv?] + V-pp" -> drop literal "have"
     // ------------------------------------------------------------------
     if (
       opts.usePhrases &&
-      (lower === 'had' || lower === 'has' || lower === 'have') &&
+      (lower === 'had' || lower === 'has' || lower === 'have' || lower === 'having') &&
       isRankActive(8, opts)
     ) {
       const win = collectPhraseIndices(i, 3);
@@ -1124,9 +1601,10 @@ export function weaveText(
         const isPluralSubj =
           subject === '3pl' ||
           subject === '2pl' ||
+          subject === '1pl' ||
           looksLikeEnglishPlural(prevLower);
-        const origSpan = text.slice(chunk.start, chunks[win[beenPos]].end);
-        const midAdv = beenPos === 2 ? resolveWord(normalizeApostrophe(chunks[win[1]].value), opts) : null;
+        const midLower = beenPos === 2 ? normalizeApostrophe(chunks[win[1]].value) : '';
+        const midAdv = beenPos === 2 ? resolveWord(midLower, opts) : null;
         if (lang === 'ru') {
           const copula = isPluralSubj
             ? 'бы́ли'
@@ -1135,20 +1613,55 @@ export function weaveText(
               : subject === '3sg_n'
                 ? 'бы́ло'
                 : 'был';
-          const out = midAdv ? `${midAdv.entry.targetStress} ${copula}` : copula;
-          const syn = makeSyntheticEntry(lang, out, 'had/has been', 8, `${lower} been`, 'verb');
-          tokens.push(
-            buildTargetToken(lang, origSpan, `${lower} been`, syn, out, {
-              inflected: true,
-              isPhrase: true,
-              grammarNote: 'Past passive / perfect (no literal “have”)',
-              atSentenceStart: atStart,
-            })
-          );
-          prevLower = 'been';
+          if (beenPos === 2 && !midAdv) {
+            // Preserve untranslated English adverb (e.g. "ever" at 50%) rather than deleting it
+            if (midLower === 'not' && isRankActive(3, opts)) {
+              const out = `не ${copula}`;
+              const origSpan = text.slice(chunk.start, chunks[win[beenPos]].end);
+              const syn = makeSyntheticEntry(lang, out, `${lower} not been`, 8, `${lower} not been`, 'verb');
+              tokens.push(
+                maybeApplyForcedCap(
+                  buildTargetToken(lang, origSpan, `${lower} not been`, syn, out, {
+                    inflected: true,
+                    isPhrase: true,
+                    grammarNote: 'Past perfect negation',
+                    atSentenceStart: atStart,
+                  })
+                )
+              );
+            } else {
+              tokens.push(maybeApplyForcedCap({ kind: 'text', value: chunks[win[1]].value + chunks[win[1] + 1].value }));
+              const syn = makeSyntheticEntry(lang, copula, `${lower} been`, 8, 'been', 'verb');
+              tokens.push(
+                buildTargetToken(lang, chunks[win[2]].value, 'been', syn, copula, {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Past passive / perfect (no literal “have”)',
+                  atSentenceStart: false,
+                })
+              );
+            }
+          } else {
+            const origSpan = text.slice(chunk.start, chunks[win[beenPos]].end);
+            const out = midAdv ? `${midAdv.entry.targetStress} ${copula}` : copula;
+            const syn = makeSyntheticEntry(lang, out, 'had/has been', 8, `${lower} been`, 'verb');
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origSpan, `${lower} been`, syn, out, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: 'Past passive / perfect (no literal “have”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+          }
+          pastAuxCue = false;
+          advancePrev('been', 'verb');
           i = win[beenPos] + 1;
           continue;
         } else {
+          const origSpan = text.slice(chunk.start, chunks[win[beenPos]].end);
           const aux =
             lower === 'had'
               ? isPluralSubj
@@ -1160,15 +1673,43 @@ export function weaveText(
           const out = midAdv ? `${midAdv.entry.targetStress} ${aux}` : aux;
           const syn = makeSyntheticEntry(lang, out, 'had/has been', 8, `${lower} been`, 'verb');
           tokens.push(
-            buildTargetToken(lang, origSpan, `${lower} been`, syn, out, {
-              inflected: true,
-              isPhrase: true,
-              grammarNote: 'Perfect passive',
-              atSentenceStart: atStart,
-            })
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origSpan, `${lower} been`, syn, out, {
+                inflected: true,
+                isPhrase: true,
+                grammarNote: 'Perfect passive',
+                atSentenceStart: atStart,
+              })
+            )
           );
-          prevLower = 'been';
+          pastAuxCue = false;
+          advancePrev('been', 'verb');
           i = win[beenPos] + 1;
+          continue;
+        }
+      }
+
+      // Russian: drop auxiliary "had/has/have" before a past participle ("had descended", "we had, indeed, killed")
+      if (
+        lang === 'ru' &&
+        !atStart &&
+        (lower === 'had' || lower === 'has' || lower === 'have') &&
+        hasFollowingParticiple(i)
+      ) {
+        if (i + 2 < chunks.length && chunks[i + 1].kind === 'sep' && isOnlySpaces(chunks[i + 1].value)) {
+          advancePrev(lower, 'verb');
+          i += 2;
+          continue;
+        }
+        // Parenthetical comma follows immediately ("we had, indeed, killed") — drop "had" and keep ", indeed,"
+        if (i + 1 < chunks.length && chunks[i + 1].kind === 'sep' && /^,\s+$/.test(chunks[i + 1].value)) {
+          // Trim trailing space emitted just before "had" so we don't produce "мы , indeed"
+          const prevTok = tokens[tokens.length - 1];
+          if (prevTok && prevTok.kind === 'text' && prevTok.value === ' ') {
+            tokens.pop();
+          }
+          advancePrev(lower, 'verb');
+          i += 1;
           continue;
         }
       }
@@ -1185,18 +1726,20 @@ export function weaveText(
       !atStart &&
       prevLower !== 'there' &&
       prevLower !== 'here' &&
+      !prevSep.endsWith('-') &&
       i + 2 < chunks.length &&
       chunks[i + 1].kind === 'sep' &&
       isOnlySpaces(chunks[i + 1].value) &&
       chunks[i + 2].kind === 'word'
     ) {
-      // Skip "is/am/are" and its following space; leave the acting predicate/noun intact
+      // Record prevLower so predicate cues like "THE DOOR IS OPEN" still detect "is"
+      advancePrev(lower, 'verb');
       i += 2;
       continue;
     }
 
     // ------------------------------------------------------------------
-    // 3d. Russian "like" as comparison ("dazzling, like fireworks") -> "как"
+    // 3d. Russian "like" as comparison ("Like I said", "dazzling, like fireworks") -> "как"
     // ------------------------------------------------------------------
     if (
       lang === 'ru' &&
@@ -1204,26 +1747,592 @@ export function weaveText(
       lower === 'like' &&
       isRankActive(14, opts)
     ) {
-      const prevSep = i > 0 && chunks[i - 1].kind === 'sep' ? chunks[i - 1].value : '';
       const afterComma = /[,;—–]/.test(prevSep);
       const isVerbSubjectBefore =
         !afterComma &&
         /^(i|you|we|they|he|she|it|who|that|to|really|also|always|never|still|don't|doesn't|didn't|won't|wouldn't|couldn't|shouldn't|can't|can|could|will|would|should|must|do|does|did)$/.test(
           prevLower
         );
-      if (afterComma || (prevLower && !isVerbSubjectBefore)) {
+      if (atStart || afterComma || (prevLower && !isVerbSubjectBefore)) {
         const syn = makeSyntheticEntry(lang, 'как', 'like, as', 14, 'like', 'prep');
         tokens.push(
-          buildTargetToken(lang, origWord, 'like', syn, 'как', {
-            inflected: true,
-            isPhrase: true,
-            grammarNote: 'Comparison (“as / like”)',
-            atSentenceStart: atStart,
-          })
+          maybeApplyForcedCap(
+            buildTargetToken(lang, origWord, 'like', syn, 'как', {
+              inflected: true,
+              isPhrase: true,
+              grammarNote: 'Comparison (“as / like”)',
+              atSentenceStart: atStart,
+            })
+          )
         );
-        prevLower = lower;
+        advancePrev(lower, 'prep');
         i++;
         continue;
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 3e. Russian contextual disambiguations (do-support questions, predicate
+    //     "open", "left", "gone", "right", "too", "pretty", pronoun "one",
+    //     demonstrative "that", clause ", which", phrasal particles)
+    // ------------------------------------------------------------------
+    if (lang === 'ru' && opts.usePhrases && !proper) {
+      // (a) Question do-support: "Did you see...?" / "Do you know...?" -> drop "Did/Do/Does"
+      if (atStart && (lower === 'do' || lower === 'does' || lower === 'did')) {
+        const win = collectPhraseIndices(i, 3);
+        if (win.length === 3 && SUBJECT_PRONS.has(normalizeApostrophe(chunks[win[1]].value))) {
+          if (lower === 'did') pastAuxCue = true;
+          forceSentenceStart = true;
+          advancePrev(lower, 'verb');
+          i += 2;
+          continue;
+        }
+      }
+
+      // (b) Predicate adjective "open" ("THE DOOR IS OPEN", "wide open") -> откры́т/откры́та/откры́то/откры́ты
+      if (lower === 'open' && BE_OR_OPEN_CUES.has(prevLower)) {
+        if (isRankActive(200, opts)) {
+          const openForm =
+            subject === '1pl' || subject === '2pl' || subject === '3pl'
+              ? 'откры́ты'
+              : subject === '3sg_f'
+                ? 'откры́та'
+                : subject === '3sg_n'
+                  ? 'откры́то'
+                  : 'откры́т';
+          const syn = makeSyntheticEntry(lang, openForm, 'open (adj.)', 200, 'open', 'adj');
+          tokens.push(
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origWord, 'open', syn, openForm, {
+                inflected: true,
+                isPhrase: false,
+                grammarNote: 'Predicate adjective (“open”)',
+                atSentenceStart: atStart,
+              })
+            )
+          );
+        } else {
+          tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+        }
+        advancePrev(lower, 'adj');
+        i++;
+        continue;
+      }
+
+      // (c) "left" disambiguation: direction ("turned left"), adjective ("my left hand"), remaining ("a minute left")
+      if (lower === 'left') {
+        if (LEFT_DIR_VERBS.has(prevLower)) {
+          if (isRankActive(221, opts)) {
+            const syn = makeSyntheticEntry(lang, 'нале́во', 'to the left', 221, 'left', 'adv');
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, 'left', syn, 'нале́во', {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Direction (“left”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+          } else {
+            tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          }
+          advancePrev(lower, 'adv');
+          i++;
+          continue;
+        }
+        if (LEFT_ADJ_BEFORE.has(prevLower)) {
+          const leftAdj = ENGLISH_TO_ENTRY.get('left');
+          if (leftAdj && isRankActive(leftAdj.rank, opts)) {
+            const win = collectPhraseIndices(i, 2);
+            if (win.length === 2 && !isProperNounAt(chunks[win[1]])) {
+              const nLower = normalizeApostrophe(chunks[win[1]].value);
+              const nMatch = resolveWord(nLower, opts);
+              if (nMatch && nMatch.entry.pos === 'noun' && nMatch.entry.noun) {
+                const isPl = nMatch.engForm === 'pl' || nMatch.entry.noun.gender === 'pl';
+                const gender = nMatch.entry.noun.gender;
+                const agreedAdj = agreeAdjGender(lang, leftAdj, gender, isPl);
+                const nounTarget = isPl && nMatch.entry.noun.plNom ? nMatch.entry.noun.plNom : nMatch.entry.targetStress;
+                const origSpan = text.slice(chunk.start, chunks[win[1]].end);
+                tokens.push(
+                  maybeApplyForcedCap(
+                    buildTargetToken(lang, origSpan, `left ${nMatch.matchedBase}`, nMatch.entry, `${agreedAdj} ${nounTarget}`, {
+                      inflected: true,
+                      isPhrase: true,
+                      grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
+                      atSentenceStart: atStart,
+                    })
+                  )
+                );
+                if (!isPrepBefore) {
+                  subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+                }
+                advancePrev(nLower, 'noun');
+                i = win[1] + 1;
+                continue;
+              }
+            }
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, 'left', leftAdj, leftAdj.targetStress, {
+                  inflected: false,
+                  grammarNote: 'Adjective (“left”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+          } else {
+            tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          }
+          advancePrev(lower, 'adj');
+          i++;
+          continue;
+        }
+        if (LEFT_REMAIN_BEFORE.has(prevLower)) {
+          if (isRankActive(564, opts)) {
+            const remForm =
+              subject === '1pl' || subject === '2pl' || subject === '3pl' || looksLikeEnglishPlural(prevLower)
+                ? 'оста́лись'
+                : subject === '3sg_f'
+                  ? 'оста́лась'
+                  : 'оста́лось';
+            const syn = makeSyntheticEntry(lang, remForm, 'left / remaining', 564, 'left', 'verb');
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, 'left', syn, remForm, {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Remaining (“left”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+          } else {
+            tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          }
+          advancePrev(lower, 'verb');
+          i++;
+          continue;
+        }
+      }
+
+      // (d) "gone" after be / adverb -> avoid mistranslating as "шли" ("walked")
+      if (
+        lower === 'gone' &&
+        (prevLower === 'am' ||
+          prevLower === 'is' ||
+          prevLower === 'are' ||
+          prevLower === 'was' ||
+          prevLower === 'were' ||
+          prevLower === 'be' ||
+          prevLower === 'been' ||
+          prevLower === 'all' ||
+          prevLower === 'long' ||
+          (MID_ADVERBS.has(prevLower) &&
+            (prev2Lower === 'am' ||
+              prev2Lower === 'is' ||
+              prev2Lower === 'are' ||
+              prev2Lower === 'was' ||
+              prev2Lower === 'were' ||
+              prev2Lower === 'been')))
+      ) {
+        tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+        advancePrev(lower, 'adj');
+        i++;
+        continue;
+      }
+
+      // (e) "right" before adverb/prep -> "пря́мо" (never "пра́вый"); tag question ", right?" -> "пра́вда"
+      if (lower === 'right') {
+        const win = collectPhraseIndices(i, 2);
+        const nxtLower = win.length === 2 ? normalizeApostrophe(chunks[win[1]].value) : '';
+        if (nxtLower && RIGHT_ADV_FOLLOWERS.has(nxtLower)) {
+          if (isRankActive(302, opts)) {
+            const syn = makeSyntheticEntry(lang, 'пря́мо', 'right (directly)', 302, 'right', 'adv');
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, 'right', syn, 'пря́мо', {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Intensifier (“right / directly”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+          } else {
+            tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          }
+          advancePrev(lower, 'adv');
+          i++;
+          continue;
+        }
+        if (/[,;—–]/.test(prevSep) && /^\s*\?/.test(nextSep)) {
+          if (isRankActive(150, opts)) {
+            const syn = makeSyntheticEntry(lang, 'пра́вда', 'right? (tag)', 150, 'right', 'adv');
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, 'right', syn, 'пра́вда', {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Tag question (“right?”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+          } else {
+            tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          }
+          advancePrev(lower, 'adv');
+          i++;
+          continue;
+        }
+        // Noun "their right of / a right to" -> "пра́во" (not adj. "пра́вый")
+        if (
+          (nxtLower === 'of' || nxtLower === 'to') &&
+          (prevLower === 'the' ||
+            prevLower === 'a' ||
+            prevLower === 'my' ||
+            prevLower === 'your' ||
+            prevLower === 'his' ||
+            prevLower === 'her' ||
+            prevLower === 'its' ||
+            prevLower === 'our' ||
+            prevLower === 'their' ||
+            prevLower === 'no' ||
+            prevLower === 'every')
+        ) {
+          if (isRankActive(220, opts)) {
+            const syn = makeSyntheticEntry(lang, 'пра́во', 'right (entitlement)', 220, 'right', 'noun');
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, 'right', syn, 'пра́во', {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Noun (“right / entitlement”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+          } else {
+            tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          }
+          advancePrev(lower, 'noun');
+          i++;
+          continue;
+        }
+        // Predicate "you're right" / "that's right" / "was right" -> short form прав/права́/пра́вы (not "пра́вый")
+        if (
+          !nxtLower ||
+          prevLower === 'am' ||
+          prevLower === 'is' ||
+          prevLower === 'are' ||
+          prevLower === 'was' ||
+          prevLower === 'were' ||
+          prevLower === 'be' ||
+          prevLower === 'been' ||
+          prevLower === "that's" ||
+          prevLower === "you're" ||
+          prevLower === "he's" ||
+          prevLower === "she's" ||
+          prevLower === "they're" ||
+          prevLower === "we're" ||
+          prevLower === "i'm" ||
+          prevLower === 'all' ||
+          prevLower === 'quite' ||
+          prevLower === 'dead' ||
+          prevLower === 'not'
+        ) {
+          if (isRankActive(220, opts) && (!nxtLower || !resolveWord(nxtLower, opts)?.entry.noun)) {
+            const shortRight =
+              subject === '1pl' || subject === '2pl' || subject === '3pl'
+                ? 'пра́вы'
+                : subject === '3sg_f'
+                  ? 'права́'
+                  : 'прав';
+            const syn = makeSyntheticEntry(lang, shortRight, 'right / correct', 220, 'right', 'adj');
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, 'right', syn, shortRight, {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Short adjective (“correct”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+            advancePrev(lower, 'adj');
+            i++;
+            continue;
+          }
+        }
+      }
+
+      // (f) "too" before adjective/adverb/participle -> "сли́шком" (never "то́же")
+      if (lower === 'too' && isOnlySpaces(nextSep)) {
+        const win = collectPhraseIndices(i, 2);
+        if (win.length === 2) {
+          const nxtLower = normalizeApostrophe(chunks[win[1]].value);
+          const nxtRes = resolveWord(nxtLower, opts);
+          const looksAdjOrAdv =
+            TOO_PRETTY_ADJ_HINTS.has(nxtLower) ||
+            nxtRes?.entry.pos === 'adj' ||
+            nxtRes?.entry.pos === 'adv' ||
+            nxtLower.endsWith('ed') ||
+            nxtLower.endsWith('ing') ||
+            nxtLower.endsWith('ly') ||
+            nxtLower.endsWith('ful') ||
+            nxtLower.endsWith('less') ||
+            nxtLower.endsWith('ous') ||
+            nxtLower.endsWith('ive') ||
+            nxtLower.endsWith('able') ||
+            nxtLower.endsWith('ible') ||
+            nxtLower.endsWith('al') ||
+            nxtLower.endsWith('ic') ||
+            nxtLower.endsWith('ish');
+          if (looksAdjOrAdv) {
+            if (isRankActive(250, opts)) {
+              const syn = makeSyntheticEntry(lang, 'сли́шком', 'too (excessively)', 250, 'too', 'adv');
+              tokens.push(
+                maybeApplyForcedCap(
+                  buildTargetToken(lang, origWord, 'too', syn, 'сли́шком', {
+                    inflected: true,
+                    isPhrase: false,
+                    grammarNote: 'Degree adverb (“too”)',
+                    atSentenceStart: atStart,
+                  })
+                )
+              );
+            } else {
+              tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+            }
+            advancePrev(lower, 'adv');
+            i++;
+            continue;
+          }
+        }
+      }
+
+      // (g) "pretty" before adjective/adverb/participle -> "дово́льно" (never "ми́ленький")
+      if (lower === 'pretty' && isOnlySpaces(nextSep)) {
+        const win = collectPhraseIndices(i, 2);
+        if (win.length === 2) {
+          const nxtLower = normalizeApostrophe(chunks[win[1]].value);
+          const nxtRes = resolveWord(nxtLower, opts);
+          const looksAdjOrAdv =
+            TOO_PRETTY_ADJ_HINTS.has(nxtLower) ||
+            nxtRes?.entry.pos === 'adj' ||
+            nxtRes?.entry.pos === 'adv' ||
+            nxtLower.endsWith('ed') ||
+            nxtLower.endsWith('ing') ||
+            nxtLower.endsWith('ly') ||
+            nxtLower.endsWith('ful') ||
+            nxtLower.endsWith('less') ||
+            nxtLower.endsWith('ous') ||
+            nxtLower.endsWith('ive') ||
+            nxtLower.endsWith('able') ||
+            nxtLower.endsWith('ible') ||
+            nxtLower.endsWith('al') ||
+            nxtLower.endsWith('ic') ||
+            nxtLower.endsWith('ish');
+          if (looksAdjOrAdv) {
+            if (isRankActive(250, opts)) {
+              const syn = makeSyntheticEntry(lang, 'дово́льно', 'pretty / fairly', 250, 'pretty', 'adv');
+              tokens.push(
+                maybeApplyForcedCap(
+                  buildTargetToken(lang, origWord, 'pretty', syn, 'дово́льно', {
+                    inflected: true,
+                    isPhrase: false,
+                    grammarNote: 'Degree adverb (“pretty / fairly”)',
+                    atSentenceStart: atStart,
+                  })
+                )
+              );
+            } else {
+              tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+            }
+            advancePrev(lower, 'adv');
+            i++;
+            continue;
+          }
+        }
+      }
+
+      // (h) Pronoun "one" after article / adjective ("the one", "the lucky one", "old one") -> keep English
+      if (lower === 'one' && (ONE_PRON_BEFORE.has(prevLower) || prevState.pos === 'adj')) {
+        tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+        advancePrev(lower, 'pron');
+        i++;
+        continue;
+      }
+
+      // (i) Dangling phrasal verb particles ("up", "off", "out", "away") & adverbial "over"
+      if (PHRASAL_PARTICLES.has(lower)) {
+        const afterVerb =
+          prevState.pos === 'verb' ||
+          PHRASAL_VERBS_BEFORE.has(prevLower) ||
+          looksLikePastParticiple(prevLower) ||
+          (prevLower.endsWith('ing') && prevLower.length > 4);
+        const afterVerbObj =
+          PHRASAL_OBJ_MID.has(prevLower) &&
+          (PHRASAL_VERBS_BEFORE.has(prev2Lower) ||
+            looksLikePastParticiple(prev2Lower) ||
+            (prev2Lower.endsWith('ing') && prev2Lower.length > 4));
+        const afterRightBack = prevLower === 'back' || prevLower === 'right';
+        const awayAfterDistance = lower === 'away' && AWAY_DISTANCE_BEFORE.has(prevLower);
+        if (afterVerb || afterVerbObj || afterRightBack || awayAfterDistance) {
+          tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          advancePrev(lower, 'adv');
+          i++;
+          continue;
+        }
+      }
+
+      if (lower === 'over') {
+        const win = collectPhraseIndices(i, 2);
+        const nxtLower = win.length === 2 ? normalizeApostrophe(chunks[win[1]].value) : '';
+        const noFollowingObj =
+          !isOnlySpaces(nextSep) ||
+          !nxtLower ||
+          OVER_NON_OBJECT_FOLLOWERS.has(nxtLower);
+        const afterMotionOrVerb =
+          prevState.pos === 'verb' ||
+          PHRASAL_VERBS_BEFORE.has(prevLower) ||
+          looksLikePastParticiple(prevLower);
+        if (noFollowingObj || (afterMotionOrVerb && (nxtLower === 'the' || nxtLower === 'a' || nxtLower === 'to' || !nxtLower))) {
+          tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+          advancePrev(lower, 'adv');
+          i++;
+          continue;
+        }
+      }
+
+      // (j) Demonstrative "that" at sentence start or after preposition -> "э́то" / agreed "тот/та/то" (never "что")
+      if (lower === 'that' && (atStart || PREPS_BEFORE_THAT.has(prevLower))) {
+        const win = collectPhraseIndices(i, 2);
+        if (win.length === 2 && !isProperNounAt(chunks[win[1]])) {
+          const nLower = normalizeApostrophe(chunks[win[1]].value);
+          const nMatch = resolveWord(nLower, opts);
+          if (nMatch && nMatch.entry.pos === 'noun' && nMatch.entry.noun && isRankActive(19, opts)) {
+            const isPl = nMatch.engForm === 'pl' || nMatch.entry.noun.gender === 'pl';
+            const gender = nMatch.entry.noun.gender;
+            const det = isPl ? 'те' : gender === 'f' ? 'та' : gender === 'n' ? 'то' : 'тот';
+            const nounTarget = isPl && nMatch.entry.noun.plNom ? nMatch.entry.noun.plNom : nMatch.entry.targetStress;
+            const origSpan = text.slice(chunk.start, chunks[win[1]].end);
+            tokens.push(
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origSpan, `that ${nMatch.matchedBase}`, nMatch.entry, `${det} ${nounTarget}`, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: 'Demonstrative (“that”)',
+                  atSentenceStart: atStart,
+                })
+              )
+            );
+            if (!isPrepBefore) {
+              subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+            }
+            advancePrev(nLower, 'noun');
+            i = win[1] + 1;
+            continue;
+          }
+        }
+        if (isRankActive(12, opts)) {
+          const syn = makeSyntheticEntry(lang, 'э́то', 'that (demonstrative)', 12, 'that', 'pron');
+          tokens.push(
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origWord, 'that', syn, 'э́то', {
+                inflected: true,
+                isPhrase: false,
+                grammarNote: 'Demonstrative (“that”)',
+                atSentenceStart: atStart,
+              })
+            )
+          );
+          subject = '3sg_n';
+          advancePrev(lower, 'pron');
+          i++;
+          continue;
+        }
+      }
+
+      // (k) Non-restrictive clause ", which was/is/means/made..." -> "что" (neuter, not masc. "который")
+      if (lower === 'which' && /[,;—–]/.test(prevSep) && isRankActive(7, opts)) {
+        const win = collectPhraseIndices(i, 2);
+        const nxtLower = win.length === 2 ? normalizeApostrophe(chunks[win[1]].value) : '';
+        if (
+          nxtLower === 'was' ||
+          nxtLower === 'is' ||
+          nxtLower === 'means' ||
+          nxtLower === 'meant' ||
+          nxtLower === 'made' ||
+          nxtLower === 'had' ||
+          nxtLower === 'would' ||
+          nxtLower === 'could' ||
+          nxtLower === 'should' ||
+          nxtLower === 'seemed'
+        ) {
+          const syn = makeSyntheticEntry(lang, 'что', 'which (clause)', 7, 'which', 'pron');
+          tokens.push(
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origWord, 'which', syn, 'что', {
+                inflected: true,
+                isPhrase: false,
+                grammarNote: 'Sentential relative (“which”)',
+                atSentenceStart: atStart,
+              })
+            )
+          );
+          subject = '3sg_n';
+          advancePrev(lower, 'pron');
+          i++;
+          continue;
+        }
+      }
+
+      // (l) "should" agreement ("you/we/they should" -> должны́, "she should" -> должна́, "it should" -> должно́)
+      if (lower === 'should' && isRankActive(116, opts)) {
+        const shouldForm =
+          subject === '1pl' || subject === '2pl' || subject === '3pl'
+            ? 'должны́'
+            : subject === '3sg_f'
+              ? 'должна́'
+              : subject === '3sg_n'
+                ? 'должно́'
+                : 'до́лжен';
+        const baseEntry = ENGLISH_TO_ENTRY.get('should');
+        if (baseEntry) {
+          tokens.push(
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origWord, 'should', baseEntry, shouldForm, {
+                inflected: shouldForm !== baseEntry.targetStress,
+                grammarNote: 'Modal adjective (agreed)',
+                atSentenceStart: atStart,
+              })
+            )
+          );
+          advancePrev(lower, 'verb');
+          i++;
+          continue;
+        }
+      }
+
+      // (m) Tag question ", remember?" -> 2pl "по́мните?" (not 3sg "по́мнит?")
+      if (lower === 'remember' && /[,;—–]/.test(prevSep) && /^\s*\?/.test(nextSep)) {
+        const remEntry = ENGLISH_TO_ENTRY.get('remember');
+        if (remEntry && isRankActive(remEntry.rank, opts) && remEntry.verb?.kind === 'ru' && remEntry.verb.pl2) {
+          tokens.push(
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origWord, 'remember', remEntry, remEntry.verb.pl2, {
+                inflected: true,
+                grammarNote: 'Tag question (2pl)',
+                atSentenceStart: atStart,
+              })
+            )
+          );
+          advancePrev(lower, 'verb');
+          i++;
+          continue;
+        }
       }
     }
 
@@ -1234,7 +2343,7 @@ export function weaveText(
       if (lang === 'ru' && lower in PREP_CASE) {
         const prepInfo = PREP_CASE[lower];
         if (isRankActive(prepInfo.rank, opts)) {
-          const win = collectPhraseIndices(i, 3);
+          const win = collectPhraseIndices(i, 4);
           let targetPos = 1;
           if (win.length >= 3 && ARTICLES.has(normalizeApostrophe(chunks[win[1]].value))) {
             targetPos = 2;
@@ -1242,21 +2351,32 @@ export function weaveText(
           if (win.length > targetPos && !isProperNounAt(chunks[win[targetPos]])) {
             const nounLower = normalizeApostrophe(chunks[win[targetPos]].value);
             const nounMatch = resolveWord(nounLower, opts);
-            if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
-              const isPl = nounMatch.engForm === 'pl';
+            // Guard noun-noun compounds ("in the stone room"): don't decline modifier noun as prep object
+            let isCompoundModifier = false;
+            if (win.length > targetPos + 1 && !isProperNounAt(chunks[win[targetPos + 1]])) {
+              const afterNounLower = normalizeApostrophe(chunks[win[targetPos + 1]].value);
+              const afterNounMatch = resolveWord(afterNounLower, opts);
+              if (afterNounMatch && afterNounMatch.entry.pos === 'noun') {
+                isCompoundModifier = true;
+              }
+            }
+            if (!isCompoundModifier && nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
+              const isPl = nounMatch.engForm === 'pl' || nounMatch.entry.noun.gender === 'pl';
               const inflectedNoun = pickNounCase(nounMatch.entry.noun, prepInfo.caseKey, isPl);
               if (inflectedNoun) {
                 const phraseRu = `${prepInfo.ruStress} ${inflectedNoun}`;
                 const origSpan = text.slice(chunk.start, chunks[win[targetPos]].end);
                 tokens.push(
-                  buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, phraseRu, {
-                    inflected: true,
-                    isPhrase: true,
-                    grammarNote: `${prepInfo.label} case${isPl ? ' (plural)' : ''}`,
-                    atSentenceStart: atStart,
-                  })
+                  maybeApplyForcedCap(
+                    buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, phraseRu, {
+                      inflected: true,
+                      isPhrase: true,
+                      grammarNote: `${prepInfo.label} case${isPl ? ' (plural)' : ''}`,
+                      atSentenceStart: atStart,
+                    })
+                  )
                 );
-                prevLower = nounLower;
+                advancePrev(nounLower, 'noun');
                 i = win[targetPos] + 1;
                 continue;
               }
@@ -1293,14 +2413,16 @@ export function weaveText(
               }
               const origSpan = text.slice(chunk.start, chunks[win[targetPos]].end);
               tokens.push(
-                buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, phraseEs, {
-                  inflected: true,
-                  isPhrase: true,
-                  grammarNote: `Preposition phrase${isPl ? ' (plural)' : gender === 'f' ? ' (fem.)' : gender === 'm' ? ' (masc.)' : ''}`,
-                  atSentenceStart: atStart,
-                })
+                maybeApplyForcedCap(
+                  buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, phraseEs, {
+                    inflected: true,
+                    isPhrase: true,
+                    grammarNote: `Preposition phrase${isPl ? ' (plural)' : gender === 'f' ? ' (fem.)' : gender === 'm' ? ' (masc.)' : ''}`,
+                    atSentenceStart: atStart,
+                  })
+                )
               );
-              prevLower = nounLower;
+              advancePrev(nounLower, 'noun');
               i = win[targetPos] + 1;
               continue;
             }
@@ -1347,15 +2469,17 @@ export function weaveText(
                     'noun'
                   );
                   tokens.push(
-                    buildTargetToken(lang, origSpan, ce.normEn, syn, ce.entry.targetStress, {
-                      inflected: true,
-                      isPhrase: ce.tokens.length > 1,
-                      isCustom: true,
-                      grammarNote: 'Custom entry (article absorbed)',
-                      atSentenceStart: atStart,
-                    })
+                    maybeApplyForcedCap(
+                      buildTargetToken(lang, origSpan, ce.normEn, syn, ce.entry.targetStress, {
+                        inflected: true,
+                        isPhrase: ce.tokens.length > 1,
+                        isCustom: true,
+                        grammarNote: 'Custom entry (article absorbed)',
+                        atSentenceStart: atStart,
+                      })
+                    )
                   );
-                  prevLower = cWinLowers[ce.tokens.length - 1];
+                  advancePrev(cWinLowers[ce.tokens.length - 1], 'noun');
                   i = endIdx + 1;
                   absorbedCustom = true;
                 }
@@ -1368,20 +2492,27 @@ export function weaveText(
 
         const w1Match = resolveWord(w1Lower, opts);
         if (w1Match && w1Match.entry.pos === 'noun') {
-          const isPl = w1Match.engForm === 'pl' && Boolean(w1Match.entry.noun?.plNom);
+          const isPl = (w1Match.engForm === 'pl' && Boolean(w1Match.entry.noun?.plNom)) || w1Match.entry.noun?.gender === 'pl';
           const gender = w1Match.entry.noun?.gender;
-          const nounTarget = isPl ? w1Match.entry.noun!.plNom : w1Match.entry.targetStress;
+          const nounTarget =
+            w1Match.engForm === 'pl' && w1Match.entry.noun?.plNom
+              ? w1Match.entry.noun.plNom
+              : w1Match.entry.targetStress;
           const origSpan = text.slice(chunk.start, chunks[win[1]].end);
           tokens.push(
-            buildTargetToken(lang, origSpan, w1Match.matchedBase, w1Match.entry, nounTarget, {
-              inflected: isPl,
-              isPhrase: false,
-              grammarNote: isPl ? 'Plural (article absorbed)' : 'Article absorbed',
-              atSentenceStart: atStart,
-            })
+            maybeApplyForcedCap(
+              buildTargetToken(lang, origSpan, w1Match.matchedBase, w1Match.entry, nounTarget, {
+                inflected: isPl,
+                isPhrase: false,
+                grammarNote: isPl ? 'Plural (article absorbed)' : 'Article absorbed',
+                atSentenceStart: atStart,
+              })
+            )
           );
-          subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
-          prevLower = w1Lower;
+          if (!isPrepBefore) {
+            subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+          }
+          advancePrev(w1Lower, 'noun');
           i = win[1] + 1;
           continue;
         }
@@ -1390,23 +2521,30 @@ export function weaveText(
           const w2Lower = normalizeApostrophe(chunks[win[2]].value);
           const w2Match = resolveWord(w2Lower, opts);
           if (w2Match && w2Match.entry.pos === 'noun' && w2Match.entry.noun) {
-            const isPl = w2Match.engForm === 'pl' && Boolean(w2Match.entry.noun.plNom);
+            const isPl = (w2Match.engForm === 'pl' && Boolean(w2Match.entry.noun.plNom)) || w2Match.entry.noun.gender === 'pl';
             const gender = w2Match.entry.noun.gender;
             const agreedAdj = w1Match.entry.adj
               ? agreeAdjGender(lang, w1Match.entry, gender, isPl)
               : w1Match.entry.targetStress;
-            const nounTarget = isPl ? w2Match.entry.noun.plNom : w2Match.entry.targetStress;
+            const nounTarget =
+              w2Match.engForm === 'pl' && w2Match.entry.noun.plNom
+                ? w2Match.entry.noun.plNom
+                : w2Match.entry.targetStress;
             const origSpan = text.slice(chunk.start, chunks[win[2]].end);
             tokens.push(
-              buildTargetToken(lang, origSpan, `${w1Match.matchedBase} ${w2Match.matchedBase}`, w2Match.entry, `${agreedAdj} ${nounTarget}`, {
-                inflected: true,
-                isPhrase: true,
-                grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'}, article absorbed)`,
-                atSentenceStart: atStart,
-              })
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origSpan, `${w1Match.matchedBase} ${w2Match.matchedBase}`, w2Match.entry, `${agreedAdj} ${nounTarget}`, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'}, article absorbed)`,
+                  atSentenceStart: atStart,
+                })
+              )
             );
-            subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
-            prevLower = w2Lower;
+            if (!isPrepBefore) {
+              subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+            }
+            advancePrev(w2Lower, 'noun');
             i = win[2] + 1;
             continue;
           }
@@ -1415,18 +2553,86 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 5. Dynamic "[det/poss/adj] + noun" -> gender/number agreement!
+    // 5. Dynamic "[det/poss] + [adj?] + noun" & "adj + noun" -> gender/number agreement!
     // ------------------------------------------------------------------
     if (opts.usePhrases && opts.includeInflections && !proper) {
-      const win = collectPhraseIndices(i, 2);
-      if (win.length === 2 && !isProperNounAt(chunks[win[1]])) {
+      const win = collectPhraseIndices(i, 3);
+      // 3-word Russian "poss + [adj] + noun" ("My whole face" -> "Моё це́лое лицо́", "my warm hands" -> "мои́ warm ру́ки")
+      if (lang === 'ru' && win.length === 3 && lower in POSS_DETERMINERS && !isProperNounAt(chunks[win[1]]) && !isProperNounAt(chunks[win[2]])) {
+        const poss = POSS_DETERMINERS[lower];
+        if (isRankActive(poss.rank, opts)) {
+          const w1Lower = normalizeApostrophe(chunks[win[1]].value);
+          const w2Lower = normalizeApostrophe(chunks[win[2]].value);
+          const w2Match = resolveWord(w2Lower, opts);
+          if (w2Match && w2Match.entry.pos === 'noun' && w2Match.entry.noun) {
+            const isPl = w2Match.engForm === 'pl' || w2Match.entry.noun.gender === 'pl';
+            const gender = w2Match.entry.noun.gender;
+            const agreedDet = isPl ? poss.pl : gender === 'f' ? poss.f : gender === 'n' ? poss.n : poss.m;
+            const w1Match = resolveWord(w1Lower, opts);
+            if (w1Match && w1Match.entry.pos === 'adj' && w1Match.engForm === 'base') {
+              const agreedAdj = w1Match.entry.adj
+                ? agreeAdjGender(lang, w1Match.entry, gender, isPl)
+                : w1Match.entry.targetStress;
+              const nounTarget =
+                w2Match.engForm === 'pl' && w2Match.entry.noun.plNom
+                  ? w2Match.entry.noun.plNom
+                  : w2Match.entry.targetStress;
+              const origSpan = text.slice(chunk.start, chunks[win[2]].end);
+              tokens.push(
+                maybeApplyForcedCap(
+                  buildTargetToken(
+                    lang,
+                    origSpan,
+                    `${lower} ${w1Match.matchedBase} ${w2Match.matchedBase}`,
+                    w2Match.entry,
+                    `${agreedDet} ${agreedAdj} ${nounTarget}`,
+                    {
+                      inflected: true,
+                      isPhrase: true,
+                      grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
+                      atSentenceStart: atStart,
+                    }
+                  )
+                )
+              );
+              if (!isPrepBefore) {
+                subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+              }
+              advancePrev(w2Lower, 'noun');
+              i = win[2] + 1;
+              continue;
+            }
+            if (!w1Match) {
+              // Agree possessive to the translated noun across an untranslated English modifier ("my bare hands" -> "мои́ bare ру́ки")
+              const syn = makeSyntheticEntry(lang, agreedDet, poss.gloss, poss.rank, lower, 'det');
+              tokens.push(
+                maybeApplyForcedCap(
+                  buildTargetToken(lang, origWord, lower, syn, agreedDet, {
+                    inflected: true,
+                    isPhrase: false,
+                    grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
+                    atSentenceStart: atStart,
+                  })
+                )
+              );
+              advancePrev(lower, 'det');
+              i++;
+              continue;
+            }
+          }
+        }
+      }
+
+      if (win.length >= 2 && !isProperNounAt(chunks[win[1]])) {
         const nxtLower = normalizeApostrophe(chunks[win[1]].value);
         const nounMatch = resolveWord(nxtLower, opts);
         if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
-          const isPl = nounMatch.engForm === 'pl';
+          const isPl = nounMatch.engForm === 'pl' || nounMatch.entry.noun.gender === 'pl';
           const gender = nounMatch.entry.noun.gender;
           const nounTarget =
-            isPl && nounMatch.entry.noun.plNom ? nounMatch.entry.noun.plNom : nounMatch.entry.targetStress;
+            nounMatch.engForm === 'pl' && nounMatch.entry.noun.plNom
+              ? nounMatch.entry.noun.plNom
+              : nounMatch.entry.targetStress;
 
           if (lang === 'ru') {
             const poss = POSS_DETERMINERS[lower];
@@ -1434,14 +2640,19 @@ export function weaveText(
               const agreedDet = isPl ? poss.pl : gender === 'f' ? poss.f : gender === 'n' ? poss.n : poss.m;
               const origSpan = text.slice(chunk.start, chunks[win[1]].end);
               tokens.push(
-                buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedDet} ${nounTarget}`, {
-                  inflected: true,
-                  isPhrase: true,
-                  grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
-                  atSentenceStart: atStart,
-                })
+                maybeApplyForcedCap(
+                  buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedDet} ${nounTarget}`, {
+                    inflected: true,
+                    isPhrase: true,
+                    grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
+                    atSentenceStart: atStart,
+                  })
+                )
               );
-              prevLower = nxtLower;
+              if (!isPrepBefore) {
+                subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+              }
+              advancePrev(nxtLower, 'noun');
               i = win[1] + 1;
               continue;
             }
@@ -1457,14 +2668,16 @@ export function weaveText(
                   : poss.sg;
               const origSpan = text.slice(chunk.start, chunks[win[1]].end);
               tokens.push(
-                buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedDet} ${nounTarget}`, {
-                  inflected: true,
-                  isPhrase: true,
-                  grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : 'masc.'})`,
-                  atSentenceStart: atStart,
-                })
+                maybeApplyForcedCap(
+                  buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedDet} ${nounTarget}`, {
+                    inflected: true,
+                    isPhrase: true,
+                    grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : 'masc.'})`,
+                    atSentenceStart: atStart,
+                  })
+                )
               );
-              prevLower = nxtLower;
+              advancePrev(nxtLower, 'noun');
               i = win[1] + 1;
               continue;
             }
@@ -1476,14 +2689,19 @@ export function weaveText(
             const origSpan = text.slice(chunk.start, chunks[win[1]].end);
             const combined = lang === 'es' ? `${nounTarget} ${agreedAdj}` : `${agreedAdj} ${nounTarget}`;
             tokens.push(
-              buildTargetToken(lang, origSpan, `${adjMatch.matchedBase} ${nounMatch.matchedBase}`, nounMatch.entry, combined, {
-                inflected: true,
-                isPhrase: true,
-                grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
-                atSentenceStart: atStart,
-              })
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origSpan, `${adjMatch.matchedBase} ${nounMatch.matchedBase}`, nounMatch.entry, combined, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
+                  atSentenceStart: atStart,
+                })
+              )
             );
-            prevLower = nxtLower;
+            if (!isPrepBefore) {
+              subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+            }
+            advancePrev(nxtLower, 'noun');
             i = win[1] + 1;
             continue;
           }
@@ -1493,14 +2711,16 @@ export function weaveText(
           if (isRankActive(poss.rank, opts)) {
             const syn = makeSyntheticEntry(lang, poss.pl, poss.gloss, poss.rank, lower, 'det');
             tokens.push(
-              buildTargetToken(lang, origWord, lower, syn, poss.pl, {
-                inflected: true,
-                isPhrase: false,
-                grammarNote: 'Agreed (plural)',
-                atSentenceStart: atStart,
-              })
+              maybeApplyForcedCap(
+                buildTargetToken(lang, origWord, lower, syn, poss.pl, {
+                  inflected: true,
+                  isPhrase: false,
+                  grammarNote: 'Agreed (plural)',
+                  atSentenceStart: atStart,
+                })
+              )
             );
-            prevLower = lower;
+            advancePrev(lower, 'det');
             i++;
             continue;
           }
@@ -1514,33 +2734,87 @@ export function weaveText(
     if (lower.includes("'")) {
       const rawContr = opts.usePhrases ? contractionMap[lower] : undefined;
       if (rawContr && isRankActive(rawContr.rank, opts)) {
-        const contrTarget = 'targetStress' in rawContr ? rawContr.targetStress : rawContr.target;
+        let contrTarget = 'targetStress' in rawContr ? rawContr.targetStress : rawContr.target;
+        let contrNote = rawContr.note;
+        let isConditionalBy = false;
+        if (lang === 'ru') {
+          // Disambiguate "'d" = "had" vs conditional "would" ("we'd both been", "she'd look")
+          if (lower in D_CONTRACTION_HAD_PRON) {
+            if (hasFollowingParticiple(i)) {
+              contrTarget = D_CONTRACTION_HAD_PRON[lower];
+              contrNote = 'Contraction (had)';
+            } else {
+              isConditionalBy = true;
+            }
+          } else if (lower === "wasn't") {
+            contrTarget =
+              subject === '3sg_f' ? 'не была́' : subject === '3sg_n' ? 'не бы́ло' : 'не был';
+          } else if (lower === "couldn't") {
+            contrTarget =
+              subject === '1pl' || subject === '2pl' || subject === '3pl'
+                ? 'не могли́'
+                : subject === '3sg_f'
+                  ? 'не могла́'
+                  : subject === '3sg_n'
+                    ? 'не могло́'
+                    : 'не мог';
+          } else if (lower === "can't") {
+            contrTarget =
+              subject === '1sg'
+                ? 'не могу́'
+                : subject === '1pl'
+                  ? 'не мо́жем'
+                  : subject === '2pl'
+                    ? 'не мо́жете'
+                    : subject === '3pl'
+                      ? 'не мо́гут'
+                      : 'не мо́жет';
+          } else if (lower === "won't") {
+            contrTarget =
+              subject === '1sg'
+                ? 'не бу́ду'
+                : subject === '1pl'
+                  ? 'не бу́дем'
+                  : subject === '2pl'
+                    ? 'не бу́дете'
+                    : subject === '3pl'
+                      ? 'не бу́дут'
+                      : 'не бу́дет';
+          }
+        }
         const syn = makeSyntheticEntry(lang, contrTarget, rawContr.gloss, rawContr.rank, lower, 'pron');
         tokens.push(
-          buildTargetToken(lang, origWord, lower, syn, contrTarget, {
-            inflected: true,
-            isPhrase: true,
-            grammarNote: rawContr.note,
-            atSentenceStart: atStart,
-          })
+          maybeApplyForcedCap(
+            buildTargetToken(lang, origWord, lower, syn, contrTarget, {
+              inflected: true,
+              isPhrase: true,
+              grammarNote: contrNote,
+              atSentenceStart: atStart,
+            })
+          )
         );
         subject = detectSubjectCue(lower, subject, false);
-        prevLower = lower;
+        pastAuxCue = lower === "didn't" || isConditionalBy;
+        toInfCue = false;
+        advancePrev(lower, 'pron');
         i++;
         continue;
       }
-      tokens.push({ kind: 'text', value: origWord });
+      tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
       subject = detectSubjectCue(lower, subject, proper);
-      prevLower = lower;
+      toInfCue = false;
+      advancePrev(lower, '');
       i++;
       continue;
     }
 
     // Skip mid-sentence proper nouns
     if (proper) {
-      tokens.push({ kind: 'text', value: origWord });
+      tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
       subject = '3sg_m';
-      prevLower = lower;
+      pastAuxCue = false;
+      toInfCue = false;
+      advancePrev(lower, 'noun');
       i++;
       continue;
     }
@@ -1550,25 +2824,117 @@ export function weaveText(
     // ------------------------------------------------------------------
     const resolved = resolveWord(lower, opts);
     if (!resolved) {
-      tokens.push({ kind: 'text', value: origWord });
-      subject = detectSubjectCue(lower, subject, false);
-      prevLower = lower;
+      tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+      if (!isPrepBefore && looksLikeEnglishPlural(lower) && (prevState.pos === 'det' || prevState.pos === 'adj' || prevLower === 'the' || prevLower === 'those' || prevLower === 'these' || prevLower === 'many' || prevLower === 'some' || prevLower === 'several' || prevLower === 'all' || prevLower === 'both' || prevLower === 'my' || prevLower === 'your' || prevLower === 'his' || prevLower === 'her' || prevLower === 'our' || prevLower === 'their')) {
+        subject = '3pl';
+      } else {
+        subject = detectSubjectCue(lower, subject, false);
+      }
+      if (lower === 'to') {
+        toInfCue = true;
+      } else if (!(MID_ADVERBS.has(lower) || lower === 'not' || lower.endsWith('ly'))) {
+        toInfCue = false;
+      }
+      if (!MID_ADVERBS.has(lower) && !SUBJECT_PRONS.has(lower)) {
+        pastAuxCue = false;
+      }
+      advancePrev(lower, '');
       i++;
       continue;
     }
 
     const { entry, matchedBase, inflected, engForm } = resolved;
+    const afterCausativeObj = OBJECT_PRONS.has(prevLower) && CAUSATIVE_VERBS.has(prev2Lower);
+
+    // Symmetric POS guards for English noun/verb homographs ("could light", "didn't dream",
+    // "how to work", "a full night's rest", "Great show", "the use of")
+    if (lang === 'ru' && opts.usePhrases) {
+      const inStrictVerbContext =
+        MODALS.has(prevLower) ||
+        prevLower === "don't" ||
+        prevLower === "doesn't" ||
+        prevLower === "didn't" ||
+        (prevLower === 'to' && TO_VERB_PRECEDERS.has(prev2Lower));
+      if (entry.pos === 'noun' && inStrictVerbContext) {
+        tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+        pastAuxCue = false;
+        toInfCue = false;
+        advancePrev(lower, 'verb');
+        i++;
+        continue;
+      }
+      const inStrictNounContext =
+        !afterCausativeObj &&
+        (ARTICLES.has(prevLower) ||
+          prevLower === 'my' ||
+          prevLower === 'your' ||
+          prevLower === 'his' ||
+          prevLower === 'its' ||
+          prevLower === 'our' ||
+          prevLower === 'their' ||
+          prevLower.endsWith("'s") ||
+          (prevState.pos === 'adj' && !QUANTIFIER_OR_PRED_ADJ.has(prevLower)));
+      if (
+        entry.pos === 'verb' &&
+        (engForm === 'base' || (engForm === 'ing' && ARTICLES.has(prevLower))) &&
+        inStrictNounContext
+      ) {
+        tokens.push(maybeApplyForcedCap({ kind: 'text', value: origWord }));
+        pastAuxCue = false;
+        toInfCue = false;
+        advancePrev(lower, 'noun');
+        i++;
+        continue;
+      }
+    }
+
     let targetStressOverride: string | null = null;
     let grammarNote: string | undefined;
 
     if (opts.includeInflections) {
-      const afterToOrModal = prevLower === 'to' || MODALS.has(prevLower);
-      if (entry.pos === 'verb' && entry.verb) {
-        const conj = pickVerbForm(entry.verb, engForm, subject, afterToOrModal);
-        if (conj) {
-          targetStressOverride = conj.form;
-          grammarNote = conj.note;
+      const afterToOrModal = prevLower === 'to' || toInfCue || MODALS.has(prevLower) || afterCausativeObj;
+      if (lang === 'ru' && lower === 'be') {
+        // Bare English "be" is infinitive (or imperative at sentence start) — never present "есть"
+        if (atStart && entry.verb?.kind === 'ru' && entry.verb.impSg) {
+          targetStressOverride = entry.verb.impSg;
+          grammarNote = 'Imperative';
         }
+      } else if (lang === 'ru' && lower === 'were') {
+        const isSubjunctiveSg = prevLower === 'i' || prevLower === 'he' || prevLower === 'she' || prevLower === 'it';
+        targetStressOverride = isSubjunctiveSg ? (subject === '3sg_f' ? 'была́' : subject === '3sg_n' ? 'бы́ло' : 'был') : 'бы́ли';
+        grammarNote = isSubjunctiveSg ? 'Past singular' : 'Past plural';
+      } else if (lang === 'ru' && lower === 'was') {
+        targetStressOverride = subject === '3sg_f' ? 'была́' : subject === '3sg_n' ? 'бы́ло' : 'был';
+        grammarNote = subject === '3sg_f' ? 'Past feminine' : subject === '3sg_n' ? 'Past neuter' : 'Past masculine';
+      } else if (entry.pos === 'verb' && entry.verb) {
+        const effectiveEngForm: EngForm = engForm === 'base' && (prevLower === "didn't" || pastAuxCue) ? 'past' : engForm;
+        const afterContractedBe =
+          IS_CONTRACTED_BE.has(prevLower) || (MID_ADVERBS.has(prevLower) && IS_CONTRACTED_BE.has(prev2Lower));
+        const isNonFiniteIng = lang === 'ru' && engForm === 'ing' && !afterContractedBe;
+        if (isNonFiniteIng) {
+          // Keep infinitive for English gerunds & participial "-ing" ("about killing", "but killing", "looking up", "tired of sitting")
+          targetStressOverride = null;
+          grammarNote = 'Gerund / participle (infinitive)';
+        } else if (
+          lang === 'ru' &&
+          effectiveEngForm === 'base' &&
+          (atStart || prevLower === 'please') &&
+          !AUX_VERBS.has(lower) &&
+          !afterToOrModal &&
+          entry.verb.kind === 'ru' &&
+          entry.verb.impSg
+        ) {
+          targetStressOverride = entry.verb.impSg;
+          grammarNote = 'Imperative';
+        } else {
+          const conj = pickVerbForm(entry.verb, effectiveEngForm, subject, afterToOrModal);
+          if (conj) {
+            targetStressOverride = conj.form;
+            grammarNote = conj.note;
+          }
+        }
+        pastAuxCue = false;
+        toInfCue = false;
       } else if (entry.pos === 'noun' && entry.noun && engForm === 'pl' && entry.noun.plNom) {
         targetStressOverride = entry.noun.plNom;
         grammarNote = 'Plural';
@@ -1579,15 +2945,36 @@ export function weaveText(
     }
 
     tokens.push(
-      buildTargetToken(lang, origWord, matchedBase, entry, targetStressOverride, {
-        inflected: inflected || Boolean(targetStressOverride),
-        grammarNote,
-        atSentenceStart: atStart,
-      })
+      maybeApplyForcedCap(
+        buildTargetToken(lang, origWord, matchedBase, entry, targetStressOverride, {
+          inflected: inflected || Boolean(targetStressOverride),
+          grammarNote,
+          atSentenceStart: atStart,
+        })
+      )
     );
 
-    subject = detectSubjectCue(lower, subject, false);
-    prevLower = lower;
+    if (entry.pos === 'noun' && entry.noun && !isPrepBefore) {
+      const isPl = engForm === 'pl' || entry.noun.gender === 'pl';
+      subject = isPl
+        ? '3pl'
+        : entry.noun.gender === 'f'
+          ? '3sg_f'
+          : entry.noun.gender === 'n'
+            ? '3sg_n'
+            : '3sg_m';
+    } else {
+      subject = detectSubjectCue(lower, subject, false);
+    }
+    if (lower === 'would' && lang === 'ru') {
+      pastAuxCue = true;
+    } else if (entry.pos !== 'adv' && !MID_ADVERBS.has(lower) && !SUBJECT_PRONS.has(lower)) {
+      pastAuxCue = false;
+    }
+    if (entry.pos !== 'adv' && !MID_ADVERBS.has(lower) && lower !== 'not') {
+      toInfCue = false;
+    }
+    advancePrev(lower, entry.pos);
     i++;
   }
 

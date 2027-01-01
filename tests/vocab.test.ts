@@ -223,7 +223,7 @@ describe('Spanish pack & inflection engine', () => {
   it('handles Russian had been / plural possessives / modal negation / comparative like / omitted present to be', () => {
     installLanguagePackRows('ru', loadPackRows('ru'));
     expect(renderPlain('My shoelaces had been frayed out.', makeOpts({ wordLimit: 1000 }))).toBe(
-      'Мои shoelaces были frayed наружу.'
+      'Мои shoelaces были frayed out.'
     );
     expect(renderPlain('shoelaces had been frayed', makeOpts({ wordLimit: 1000 }))).toBe(
       'shoelaces были frayed'
@@ -277,5 +277,60 @@ describe('Spanish pack & inflection engine', () => {
         })
       )
     ).toBe('the wonderland');
+  });
+
+  it('prevents dictionary trigger hijacks, POS-mismatched stemming, and stray copulas/auxiliaries', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    const mid = makeOpts({ wordLimit: 550 }); // ~70% mix level
+
+    // POS-checked stemming & cleaned triggers
+    expect(renderPlain('A loud hissing sound followed.', mid)).toContain('hissing');
+    expect(renderPlain('A loud hissing sound followed.', mid)).not.toContain('его');
+    expect(renderPlain('We found the boss.', mid)).toBe('Мы нашли начальник.');
+    expect(renderPlain('in the next several minutes.', mid)).toContain('минуты');
+    expect(renderPlain('in the next several minutes.', mid)).not.toContain('протокол');
+    expect(renderPlain("You're welcome.", mid)).toBe('Пожалуйста.');
+    expect(renderPlain('What the fuck was that?', mid)).not.toContain('бляд');
+    expect(renderPlain('I was supposed to be safe.', mid)).toContain('safe');
+    expect(renderPlain('I was supposed to be safe.', mid)).not.toContain('сейф');
+    expect(renderPlain('in at least five years.', mid)).toContain('годы');
+    expect(renderPlain('in at least five years.', mid)).not.toContain('лета');
+
+    // Bare "be", hyphenated compounds, having been, pluperfect & "'d" = had vs would
+    expect(renderPlain("There'll be a test later.", mid)).toBe('Будет a test позже.');
+    expect(renderPlain('this-is-non-negotiable rules', mid)).not.toContain('есть');
+    expect(renderPlain('having been assigned', mid)).toBe('был assigned');
+    expect(renderPlain('the lowest it had ever been.', mid)).toBe('the lowest это когда-либо было.');
+    expect(renderPlain("We'd both been swept aside.", mid)).toBe('Мы оба были swept aside.');
+    expect(renderPlain("It'd been tall, taller than I'd imagined.", mid)).toBe(
+      'Это было высокий, выше чем я представил.'
+    );
+    expect(renderPlain('But we had, indeed, found the boss.', mid)).toBe('Но мы, indeed, нашли начальник.');
+    expect(renderPlain("she'd look like any other person.", mid)).toBe('она бы смотрела как любой другой человек.');
+
+    // Dialogue, imperatives, predicate "open", "getting closer", do-support, "should" agreement, possessive "her"
+    expect(
+      renderPlain(
+        'YOU HAVE TO STAND UP. THE HOUSE IS ON FIRE. THE DOOR IS OPEN, BUT THE FIRE IS GETTING CLOSER. HURRY.',
+        mid
+      )
+    ).toBe('ВЫ ДОЛЖНЫ ВСТАТЬ. ДОМ В ОГНЕ. ДВЕРЬ ОТКРЫТА, НО ОГОНЬ ПРИБЛИЖАЕТСЯ. СПЕШИ.');
+    expect(renderPlain('If you’re saying something to us, I can’t hear you.', mid)).toBe(
+      'Если вы скажете что-то к нам, я не могу слышать вас.'
+    );
+    expect(renderPlain('Did you see your lantern?', mid)).toBe('Вы видели ваш lantern?');
+    expect(renderPlain('You should see them.', mid)).toBe('Вы должны видеть их.');
+    expect(renderPlain('for her face', mid)).toBe('для её лицо');
+    expect(renderPlain('My whole face felt chilled.', mid)).toBe('Моё целое лицо чувствовало chilled.');
+    expect(renderPlain('Like I said, that was pretty strange.', mid)).toBe(
+      'Как я сказал, это было довольно strange.'
+    );
+    expect(renderPlain('They were just gone.', mid)).toBe('Они просто исчезли.');
+    expect(renderPlain("I didn't dream.", mid)).toBe('Я не dream.');
+    expect(renderPlain("a full night's rest.", mid)).toBe("a full night's rest.");
+    expect(renderPlain('The travelers could light their lanterns.', mid)).toContain('могли light');
+    expect(renderPlain('to finally give me a moment.', mid)).toBe('to наконец дать мне момент.');
+    expect(renderPlain('The night was too dark, too.', mid)).toBe('Ночь была слишком dark, тоже.');
+    expect(renderPlain('a mile away', mid)).toBe('a mile away');
   });
 });
