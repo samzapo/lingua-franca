@@ -1,6 +1,17 @@
 import './styles.css';
 import { parseBookFile } from './mobi/parser';
 import type { BookBlock, ParsedBook } from './mobi/types';
+import {
+  ADS_ENABLED,
+  getAdsState,
+  hideBottomBanner,
+  initAdsAndConsent,
+  onAdsStateChange,
+  showBottomBanner,
+  showPrivacyOptions,
+  type AdsState,
+} from './monetization/ads';
+import { isAndroidNative, registerBackButtonHandler } from './native/backButton';
 import { SAMPLE_BOOKS, loadSampleBook } from './samples/books';
 import {
   deleteBookFromLibrary,
@@ -25,6 +36,7 @@ import {
   type ReadingLayout,
   type TranslitMode,
 } from './state/store';
+import { closeCreditsModal, isCreditsModalOpen, openCreditsModal } from './ui/credits';
 import { ICONS } from './ui/icons';
 import { extractOriginalFromSelection, type ExtractedSelection } from './ui/selection';
 import { canSpeakRussian, speakRussian } from './ui/speech';
@@ -126,6 +138,237 @@ let activeSelection: ExtractedSelection | null = null;
 let activeSelectionReqId = 0;
 
 const app = document.getElementById('app')!;
+
+const NEURAL_CONFIRM_STORAGE_KEY = 'lingua_franca_neural_confirmed_v1';
+const NEURAL_CONFIRM_MODAL_ID = 'neural-confirm-modal-backdrop';
+let adsState: AdsState = getAdsState();
+let neuralDownloadConfirmed = false;
+try {
+  neuralDownloadConfirmed = localStorage.getItem(NEURAL_CONFIRM_STORAGE_KEY) === '1';
+} catch {
+  neuralDownloadConfirmed = false;
+}
+
+function readBottomSafeAreaInsetPx(): number {
+  const probe = document.createElement('div');
+  probe.style.position = 'fixed';
+  probe.style.visibility = 'hidden';
+  probe.style.pointerEvents = 'none';
+  probe.style.paddingBottom = 'env(safe-area-inset-bottom, 0px)';
+  document.body.appendChild(probe);
+  const px = parseFloat(getComputedStyle(probe).paddingBottom) || 0;
+  probe.remove();
+  return Math.round(px);
+}
+
+function getEffectiveBannerHeightPx(): number {
+  return adsState.bannerVisible && adsState.bannerHeightPx > 0
+    ? Math.round(adsState.bannerHeightPx)
+    : 0;
+}
+
+function getBottomChromeInsetPx(): number {
+  return getEffectiveBannerHeightPx() + readBottomSafeAreaInsetPx();
+}
+
+function applyAdsLayout(next: AdsState): void {
+  const prevHeight = getEffectiveBannerHeightPx();
+  const prevPrivacy = adsState.privacyOptionsRequired;
+  adsState = next;
+  const h = getEffectiveBannerHeightPx();
+  document.documentElement.style.setProperty('--ad-banner-height', `${h}px`);
+  document.documentElement.classList.toggle('has-ad-banner', h > 0);
+  if (h !== prevHeight && settings.layout === 'page' && currentBook) {
+    requestAnimationFrame(() => measurePagination(true));
+  }
+  if (prevPrivacy !== next.privacyOptionsRequired) {
+    if (settingsOpen) renderApp();
+    if (isCreditsModalOpen()) showCreditsModal();
+  }
+}
+
+function syncAdBannerVisibility(): void {
+  if (!ADS_ENABLED || !adsState.enabled || !adsState.canRequestAds) {
+    if (adsState.bannerVisible) {
+      void hideBottomBanner().catch(() => {});
+    }
+    return;
+  }
+  if (adsState.mode === 'always') {
+    void showBottomBanner().catch(() => {});
+  } else if (adsState.mode === 'library-only') {
+    if (currentBook) {
+      void hideBottomBanner().catch(() => {});
+    } else {
+      void showBottomBanner().catch(() => {});
+    }
+  } else if (adsState.bannerVisible) {
+    void hideBottomBanner().catch(() => {});
+  }
+}
+
+function showCreditsModal(): void {
+  const shouldCloseMenus = settingsOpen || samplesMenuOpen;
+  settingsOpen = false;
+  samplesMenuOpen = false;
+  if (shouldCloseMenus) renderApp();
+  openCreditsModal({
+    showPrivacyOptions: adsState.privacyOptionsRequired,
+    onOpenPrivacyOptions: () => {
+      void showPrivacyOptions().catch(() => {});
+    },
+  });
+}
+
+function markNeuralDownloadConfirmed(): void {
+  neuralDownloadConfirmed = true;
+  try {
+    localStorage.setItem(NEURAL_CONFIRM_STORAGE_KEY, '1');
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
+function getConnectionInfo(): { saveData: boolean; cellular: boolean } {
+  const nav = navigator as Navigator & {
+    connection?: { saveData?: boolean; type?: string };
+  };
+  const conn = nav.connection;
+  return {
+    saveData: Boolean(conn?.saveData),
+    cellular: conn?.type === 'cellular',
+  };
+}
+
+function isNeuralConfirmModalOpen(): boolean {
+  return Boolean(document.getElementById(NEURAL_CONFIRM_MODAL_ID));
+}
+
+function closeNeuralConfirmModal(): void {
+  const el = document.getElementById(NEURAL_CONFIRM_MODAL_ID);
+  if (el) el.remove();
+}
+
+function openNeuralConfirmModal(onConfirm: () => void): void {
+  closeNeuralConfirmModal();
+  const backdrop = document.createElement('div');
+  backdrop.id = NEURAL_CONFIRM_MODAL_ID;
+  backdrop.className = 'modal-backdrop';
+  backdrop.addEventListener('click', (ev) => {
+    if (ev.target === backdrop) closeNeuralConfirmModal();
+  });
+
+  const dialog = document.createElement('div');
+  dialog.className = 'modal-card';
+  dialog.setAttribute('role', 'dialog');
+  dialog.setAttribute('aria-modal', 'true');
+  dialog.setAttribute('aria-labelledby', 'neural-confirm-title');
+  dialog.addEventListener('click', (ev) => ev.stopPropagation());
+
+  const header = document.createElement('div');
+  header.className = 'modal-header';
+  const titleWrap = document.createElement('div');
+  const title = document.createElement('h2');
+  title.id = 'neural-confirm-title';
+  title.className = 'modal-title';
+  title.textContent = 'Download Neural AI Model?';
+  const subtitle = document.createElement('div');
+  subtitle.className = 'modal-subtitle';
+  subtitle.textContent = 'On-device translation · Xenova/opus-mt-en-ru';
+  titleWrap.append(title, subtitle);
+
+  const closeBtn = makeButton(ICONS.x, 'btn btn-ghost btn-icon modal-close-btn', () => {
+    closeNeuralConfirmModal();
+  });
+  closeBtn.setAttribute('aria-label', 'Close');
+  header.append(titleWrap, closeBtn);
+
+  const body = document.createElement('div');
+  body.className = 'modal-body';
+
+  const desc = document.createElement('p');
+  desc.className = 'credits-copy';
+  desc.textContent =
+    'Full-sentence Neural AI translation requires a one-time download of about 110 MB (Helsinki-NLP / OPUS-MT, CC-BY 4.0). The model is cached on your device for offline reuse so future sessions do not download it again. Wi-Fi is recommended.';
+  body.appendChild(desc);
+
+  const conn = getConnectionInfo();
+  if (conn.saveData || conn.cellular) {
+    const warn = document.createElement('div');
+    warn.className = 'modal-callout modal-callout-warn';
+    warn.textContent = conn.saveData
+      ? 'Data Saver is active on this device. Downloading ~110 MB may use metered mobile data. Switch to Wi-Fi if you prefer to avoid data charges.'
+      : 'You appear to be on a cellular connection. Downloading ~110 MB may use mobile data. Switch to Wi-Fi if you prefer to avoid data charges.';
+    body.appendChild(warn);
+  } else {
+    const note = document.createElement('div');
+    note.className = 'modal-callout';
+    note.textContent =
+      'All translation runs locally on your device after download. Your book text is never uploaded anywhere.';
+    body.appendChild(note);
+  }
+
+  const footer = document.createElement('div');
+  footer.className = 'modal-footer';
+  const cancelBtn = makeButton('Cancel', 'btn modal-secondary-btn', () => {
+    closeNeuralConfirmModal();
+  });
+  const confirmBtn = makeButton('Download & Enable', 'btn btn-primary', () => {
+    markNeuralDownloadConfirmed();
+    closeNeuralConfirmModal();
+    onConfirm();
+  });
+  footer.append(cancelBtn, confirmBtn);
+
+  dialog.append(header, body, footer);
+  backdrop.appendChild(dialog);
+  document.body.appendChild(backdrop);
+}
+
+function requestNeuralModelAccess(onProceed: () => void): void {
+  if (getNeuralState().status !== 'idle' || neuralDownloadConfirmed) {
+    onProceed();
+    return;
+  }
+  openNeuralConfirmModal(onProceed);
+}
+
+function configureBookFileInput(input: HTMLInputElement): void {
+  input.type = 'file';
+  input.className = 'hidden';
+  const isAndroid = isAndroidNative() || /android/i.test(navigator.userAgent);
+  // Android ACTION_GET_CONTENT grays out .epub/.mobi/.prc/.azw when given extension-only accept filters
+  if (!isAndroid) {
+    input.accept = '.epub,.mobi,.prc,.azw,.html,.htm,.txt,.md';
+  }
+  input.addEventListener('change', () => {
+    const f = input.files?.[0];
+    if (f) void handleFileSelected(f);
+    input.value = '';
+  });
+}
+
+function returnToLibrary(): void {
+  saveBookProgress();
+  hideGloss();
+  hideSelectionCard();
+  cancelNeuralTranslation();
+  neuralTranslating = false;
+  currentBook = null;
+  persisted.lastOpenedBookId = null;
+  persistNow();
+  activeDrawer = 'none';
+  settingsOpen = false;
+  samplesMenuOpen = false;
+  recomputePotential();
+  recomputeStats();
+  renderApp();
+  syncAdBannerVisibility();
+  void listLibraryBooks().then((list) => {
+    savedLibrary = list;
+    if (!currentBook) renderApp();
+  });
+}
 
 function persistNow(): void {
   persisted.settings = { ...settings };
@@ -467,6 +710,7 @@ function openBook(
   recomputePotential();
   recomputeStats();
   renderApp();
+  syncAdBannerVisibility();
 
   if (saved && settings.layout === 'scroll' && saved.scrollRatio > 0.005) {
     requestAnimationFrame(() => {
@@ -799,15 +1043,16 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
   const rect = info.el.getBoundingClientRect();
   const cardRect = card.getBoundingClientRect();
   const margin = 10;
+  const bottomLimit = window.innerHeight - getBottomChromeInsetPx() - margin;
 
   let leftPos = rect.left + rect.width / 2 - cardRect.width / 2;
   leftPos = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, leftPos));
 
   let topPos = rect.bottom + 8;
-  if (topPos + cardRect.height + margin > window.innerHeight) {
+  if (topPos + cardRect.height > bottomLimit) {
     topPos = rect.top - cardRect.height - 8;
   }
-  topPos = Math.max(margin, topPos);
+  topPos = Math.max(margin, Math.min(bottomLimit - cardRect.height, topPos));
 
   card.style.left = `${leftPos}px`;
   card.style.top = `${topPos}px`;
@@ -1001,7 +1246,12 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
       });
   };
 
-  const aiBtn = makeButton(`${ICONS.sparkles}<span>AI</span>`, 'gloss-action-btn', runAiTranslate, 'Translate this selection with on-device Neural AI');
+  const aiBtn = makeButton(
+    `${ICONS.sparkles}<span>AI</span>`,
+    'gloss-action-btn',
+    () => requestNeuralModelAccess(runAiTranslate),
+    'Translate this selection with on-device Neural AI'
+  );
   aiBtn.style.flex = '0 0 auto';
 
   actions.append(addBtn, aiBtn);
@@ -1020,10 +1270,11 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   const cardRect = card.getBoundingClientRect();
   const margin = 12;
   const r = selInfo.rect;
+  const bottomLimit = window.innerHeight - getBottomChromeInsetPx() - 54;
   let leftPos = r.left + r.width / 2 - cardRect.width / 2;
   leftPos = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, leftPos));
   let topPos = r.bottom + 10;
-  if (topPos + cardRect.height + margin > window.innerHeight - 54) {
+  if (topPos + cardRect.height + margin > bottomLimit) {
     topPos = r.top - cardRect.height - 10;
   }
   topPos = Math.max(64, topPos);
@@ -1183,26 +1434,7 @@ function renderTopbar(): HTMLElement {
   const brand = makeButton(
     `<span class="brand-mark">${ICONS.bookOpen}</span><span>lingua-franca</span><span class="brand-badge">EN → RU</span>`,
     'brand',
-    () => {
-      saveBookProgress();
-      hideGloss();
-      hideSelectionCard();
-      cancelNeuralTranslation();
-      neuralTranslating = false;
-      currentBook = null;
-      persisted.lastOpenedBookId = null;
-      persistNow();
-      activeDrawer = 'none';
-      settingsOpen = false;
-      samplesMenuOpen = false;
-      recomputePotential();
-      recomputeStats();
-      renderApp();
-      void listLibraryBooks().then((list) => {
-        savedLibrary = list;
-        if (!currentBook) renderApp();
-      });
-    },
+    () => returnToLibrary(),
     'Back to library / drop screen'
   );
   left.appendChild(brand);
@@ -1228,14 +1460,7 @@ function renderTopbar(): HTMLElement {
   right.className = 'topbar-right';
 
   const fileInput = document.createElement('input');
-  fileInput.type = 'file';
-  fileInput.accept = '.epub,.mobi,.prc,.azw,.html,.htm,.txt,.md';
-  fileInput.className = 'hidden';
-  fileInput.addEventListener('change', () => {
-    const f = fileInput.files?.[0];
-    if (f) void handleFileSelected(f);
-    fileInput.value = '';
-  });
+  configureBookFileInput(fileInput);
   right.appendChild(fileInput);
 
   right.appendChild(
@@ -1504,19 +1729,25 @@ function renderControlbar(): HTMLElement {
       `${ICONS.sparkles}<span>Neural AI</span>`,
       `chip-toggle ${settings.neuralMode ? 'active' : ''}`,
       () => {
-        settings.neuralMode = !settings.neuralMode;
         if (settings.neuralMode) {
-          settings.bookPercent = 100;
-        }
-        persistNow();
-        recomputeStats();
-        renderApp();
-        if (settings.neuralMode && currentBook) {
-          scheduleNeuralVisiblePage(120);
-        } else {
+          settings.neuralMode = false;
+          persistNow();
+          recomputeStats();
+          renderApp();
           cancelNeuralTranslation();
           neuralTranslating = false;
+          return;
         }
+        requestNeuralModelAccess(() => {
+          settings.neuralMode = true;
+          settings.bookPercent = 100;
+          persistNow();
+          recomputeStats();
+          renderApp();
+          if (currentBook) {
+            scheduleNeuralVisiblePage(120);
+          }
+        });
       },
       'Toggle full-sentence on-device Neural AI translation (Xenova/opus-mt-en-ru, ~110 MB cached once)'
     )
@@ -1575,9 +1806,9 @@ function renderWelcome(): HTMLElement {
   const hero = document.createElement('div');
   hero.className = 'hero';
   hero.innerHTML = `
-    <span class="hero-eyebrow">Browser-Only Diglot Reader · ${isFullDictLoaded ? `${TOTAL_VOCAB_COUNT.toLocaleString()} Words + Phrases` : '22,000+ Words Loading'}</span>
-    <h1>Read any English book with only the Russian you know.</h1>
-    <p>Drop a DRM-free <strong>.epub</strong> or <strong>.mobi</strong> ebook to slide smoothly from <strong>0%</strong> to <strong>100%</strong> Russian—powered by OpenRussian conjugations, case agreement, contractions, and whole-phrase translation. Everything runs privately in your browser.</p>
+    <span class="hero-eyebrow">Progressive Diglot Reader · Russian · ${isFullDictLoaded ? `${TOTAL_VOCAB_COUNT.toLocaleString()} Words + Phrases` : '22,000+ Words Loading'}</span>
+    <h1>Read English books, learning Russian progressively.</h1>
+    <p>Open a DRM-free <strong>.epub</strong> or <strong>.mobi</strong> ebook to slide smoothly from <strong>0%</strong> to <strong>100%</strong> Russian—currently supporting Russian, with conjugations, case agreement, contractions, and whole-phrase translation. Everything runs privately on your device.</p>
   `;
   card.appendChild(hero);
 
@@ -1591,19 +1822,12 @@ function renderWelcome(): HTMLElement {
   const dz = document.createElement('div');
   dz.className = 'dropzone';
   const hiddenInput = document.createElement('input');
-  hiddenInput.type = 'file';
-  hiddenInput.accept = '.epub,.mobi,.prc,.azw,.html,.htm,.txt,.md';
-  hiddenInput.className = 'hidden';
-  hiddenInput.addEventListener('change', () => {
-    const f = hiddenInput.files?.[0];
-    if (f) void handleFileSelected(f);
-    hiddenInput.value = '';
-  });
+  configureBookFileInput(hiddenInput);
 
   dz.innerHTML = `
     <div class="dropzone-icon">${ICONS.upload}</div>
-    <div class="dropzone-title">Drop your .epub or .mobi ebook here, or click to browse</div>
-    <div class="dropzone-sub">Supports DRM-free .epub, .mobi, .prc, .azw, plus .html &amp; .txt. Zero uploads, zero backend.</div>
+    <div class="dropzone-title">Open your .epub or .mobi ebook, or drop it here</div>
+    <div class="dropzone-sub">Supports DRM-free .epub, .mobi, .prc, .azw, plus .html, .txt &amp; .md. Zero uploads, zero backend.</div>
   `;
   dz.appendChild(hiddenInput);
   dz.addEventListener('click', () => hiddenInput.click());
@@ -1748,6 +1972,20 @@ function renderWelcome(): HTMLElement {
   samples.appendChild(grid);
   card.appendChild(samples);
 
+  const welcomeLinks = document.createElement('div');
+  welcomeLinks.className = 'welcome-footer-links';
+  const aboutBtn = makeButton('About & Licenses', 'footer-link-btn', () => showCreditsModal());
+  const privacyLink = document.createElement('a');
+  privacyLink.href = './privacy.html';
+  privacyLink.target = '_blank';
+  privacyLink.rel = 'noopener noreferrer';
+  privacyLink.className = 'footer-link-btn';
+  privacyLink.textContent = 'Privacy Policy';
+  const langNote = document.createElement('span');
+  langNote.textContent = 'Currently supporting Russian';
+  welcomeLinks.append(langNote, aboutBtn, privacyLink);
+  card.appendChild(welcomeLinks);
+
   wrap.appendChild(card);
   return wrap;
 }
@@ -1806,10 +2044,12 @@ function buildChapterContent(inner: HTMLElement): void {
     const msg = document.createElement('span');
     msg.textContent = `Dictionary max reached (${chCov.toFixed(1)}% of chapter using ${TOTAL_VOCAB_COUNT.toLocaleString()} words + phrases). Want full fluent Russian on the visible page?`;
     const btn = makeButton('Translate page (Neural AI)', 'neural-banner-btn', () => {
-      settings.neuralMode = true;
-      persistNow();
-      renderApp();
-      scheduleNeuralVisiblePage(120);
+      requestNeuralModelAccess(() => {
+        settings.neuralMode = true;
+        persistNow();
+        renderApp();
+        scheduleNeuralVisiblePage(120);
+      });
     });
     banner.append(msg, btn);
     inner.appendChild(banner);
@@ -2143,12 +2383,12 @@ function renderVocabDrawer(): HTMLElement {
   renderVocabListOnly(listWrap);
   body.appendChild(listWrap);
 
-  const attr = document.createElement('div');
-  attr.style.fontSize = '10.5px';
-  attr.style.color = 'var(--text-muted)';
-  attr.style.paddingTop = '8px';
-  attr.style.textAlign = 'center';
-  attr.textContent = 'Lexicon: OpenRussian (CC BY-SA 4.0) & FrequencyWords';
+  const attr = makeButton(
+    'Lexicon: OpenRussian (CC BY-SA 4.0) & FrequencyWords · Licenses',
+    'vocab-attr-btn',
+    () => showCreditsModal(),
+    'View full data, model, and software attributions'
+  );
   body.appendChild(attr);
 
   drawer.append(header, body);
@@ -2532,6 +2772,24 @@ function renderSettingsPopover(): HTMLElement {
     })
   );
 
+  const divider = document.createElement('div');
+  divider.className = 'settings-divider';
+  pop.appendChild(divider);
+
+  pop.appendChild(
+    makeButton('About & Licenses', 'btn', () => showCreditsModal(), 'View attributions, licenses, and privacy policy')
+  );
+
+  if (adsState.privacyOptionsRequired) {
+    pop.appendChild(
+      makeButton('Privacy Options', 'btn', () => {
+        settingsOpen = false;
+        renderApp();
+        void showPrivacyOptions().catch(() => {});
+      }, 'Manage your privacy and ad consent preferences')
+    );
+  }
+
   return pop;
 }
 
@@ -2581,11 +2839,15 @@ function renderFooter(): HTMLElement {
   if (!currentBook) {
     const left = document.createElement('div');
     left.className = 'footer-status';
-    left.textContent = `${TOTAL_VOCAB_COUNT.toLocaleString()} Russian entries + phrases · OpenRussian CC BY-SA 4.0 · 100% client-side`;
+    left.textContent = `Progressive diglot reader · Russian (${TOTAL_VOCAB_COUNT.toLocaleString()} entries + phrases) · 100% on-device`;
+    const right = document.createElement('div');
+    right.className = 'footer-right';
     const hints = document.createElement('div');
     hints.className = 'footer-hints';
     hints.innerHTML = `<span><span class="kbd">S</span> Stress</span><span><span class="kbd">T</span> Translit</span><span><span class="kbd">G</span> Gloss</span><span><span class="kbd">F</span> Fullscreen</span>`;
-    footer.append(left, hints);
+    const aboutBtn = makeButton('About & Licenses', 'footer-link-btn', () => showCreditsModal());
+    right.append(hints, aboutBtn);
+    footer.append(left, right);
     return footer;
   }
 
@@ -2753,6 +3015,14 @@ document.addEventListener('keydown', (ev) => {
   }
 
   if (ev.key === 'Escape') {
+    if (isNeuralConfirmModalOpen()) {
+      closeNeuralConfirmModal();
+      return;
+    }
+    if (isCreditsModalOpen()) {
+      closeCreditsModal();
+      return;
+    }
     hideGloss();
     hideSelectionCard();
     if (settingsOpen || samplesMenuOpen || activeDrawer !== 'none') {
@@ -2870,6 +3140,50 @@ onNeuralStateChange(() => {
   if (settings.neuralMode && currentBook) updateNeuralBannerOnly();
 });
 
+onAdsStateChange((state) => {
+  applyAdsLayout(state);
+});
+
+registerBackButtonHandler(() => {
+  if (isNeuralConfirmModalOpen()) {
+    closeNeuralConfirmModal();
+    return true;
+  }
+  if (isCreditsModalOpen()) {
+    closeCreditsModal();
+    return true;
+  }
+  if (document.getElementById('selection-card')) {
+    hideSelectionCard();
+    window.getSelection()?.removeAllRanges();
+    return true;
+  }
+  if (activeGloss || document.getElementById('gloss-card')) {
+    hideGloss();
+    return true;
+  }
+  if (settingsOpen) {
+    settingsOpen = false;
+    renderApp();
+    return true;
+  }
+  if (samplesMenuOpen) {
+    samplesMenuOpen = false;
+    renderApp();
+    return true;
+  }
+  if (activeDrawer !== 'none') {
+    activeDrawer = 'none';
+    renderApp();
+    return true;
+  }
+  if (currentBook) {
+    returnToLibrary();
+    return true;
+  }
+  return false;
+});
+
 async function hydrateFromDevice(): Promise<void> {
   let restoredBackup = false;
   // If localStorage had no saved data (e.g. cleared independently), recover from IndexedDB backup
@@ -2923,7 +3237,16 @@ async function hydrateFromDevice(): Promise<void> {
 }
 
 // Initial instant paint with Core 1,000, then restore saved books/state and load full 21K lexicon
+applyAdsLayout(getAdsState());
 updateActiveRankCutoff();
 renderApp();
-void hydrateFromDevice();
+void hydrateFromDevice().then(() => {
+  syncAdBannerVisibility();
+});
 void loadFullDictionary();
+void initAdsAndConsent()
+  .then((state) => {
+    applyAdsLayout(state);
+    syncAdBannerVisibility();
+  })
+  .catch(() => {});
