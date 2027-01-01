@@ -54,6 +54,7 @@ async function getTranslator(): Promise<TranslatorFn> {
             wasm?: {
               numThreads?: number;
               proxy?: boolean;
+              wasmPaths?: string;
             };
           };
         };
@@ -68,10 +69,15 @@ async function getTranslator(): Promise<TranslatorFn> {
     mod.env.allowLocalModels = false;
     mod.env.useBrowserCache = true;
     // GitHub Pages and Capacitor Android WebView serve without COOP/COEP headers,
-    // so force single-threaded WASM inside this worker.
+    // so force single-threaded WASM inside this worker. Point wasmPaths at our
+    // bundled dist/onnx/ pair so no JS/WASM runtime is fetched from a CDN.
     if (mod.env.backends?.onnx?.wasm) {
       mod.env.backends.onnx.wasm.numThreads = 1;
       mod.env.backends.onnx.wasm.proxy = false;
+      const workerUrl = import.meta.url;
+      mod.env.backends.onnx.wasm.wasmPaths = workerUrl.includes('/assets/')
+        ? new URL('../onnx/', workerUrl).href
+        : new URL('/onnx/', workerUrl).href;
     }
 
     FILE_PROGRESS.clear();

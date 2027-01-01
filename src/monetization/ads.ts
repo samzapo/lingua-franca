@@ -45,6 +45,8 @@ let state: AdsState = {
 let initPromise: Promise<AdsState> | null = null;
 let listenersAttached = false;
 let bannerCreated = false;
+let bannerShowing = false;
+let lastReportedBannerHeightPx = 0;
 let bannerHandles: PluginListenerHandle[] = [];
 
 function isNative(): boolean {
@@ -151,9 +153,12 @@ export function initAdsAndConsent(): Promise<AdsState> {
           BannerAdPluginEvents.SizeChanged,
           (info) => {
             const height = Math.max(0, Math.round(info.height || 0));
-            if (height > 0 && state.bannerVisible) {
-              updateState({ bannerHeightPx: height });
-            } else if (height === 0 && !state.bannerVisible) {
+            if (height > 0) {
+              lastReportedBannerHeightPx = height;
+              if (state.bannerVisible || bannerShowing) {
+                updateState({ bannerHeightPx: height });
+              }
+            } else if (!state.bannerVisible && !bannerShowing) {
               updateState({ bannerHeightPx: 0 });
             }
           }
@@ -161,6 +166,8 @@ export function initAdsAndConsent(): Promise<AdsState> {
         const failHandle = await AdMob.addListener(
           BannerAdPluginEvents.FailedToLoad,
           () => {
+            bannerShowing = false;
+            lastReportedBannerHeightPx = 0;
             updateState({ bannerVisible: false, bannerHeightPx: 0 });
           }
         );
@@ -203,6 +210,7 @@ export async function showBottomBanner(): Promise<boolean> {
     return true;
   }
 
+  bannerShowing = true;
   try {
     const { AdMob, BannerAdPosition, BannerAdSize } = await import(
       '@capacitor-community/admob'
@@ -211,9 +219,13 @@ export async function showBottomBanner(): Promise<boolean> {
     if (bannerCreated) {
       await AdMob.resumeBanner();
       const size = await AdMob.getBannerSize().catch(() => ({ width: 0, height: 0 }));
+      const resolvedHeight = Math.max(
+        lastReportedBannerHeightPx,
+        Math.round(size.height || 0)
+      );
       updateState({
         bannerVisible: true,
-        bannerHeightPx: Math.max(0, Math.round(size.height || 0)),
+        bannerHeightPx: resolvedHeight,
       });
       return true;
     }
@@ -232,15 +244,22 @@ export async function showBottomBanner(): Promise<boolean> {
       width: 0,
       height: 0,
     }));
+    const resolvedHeight = Math.max(
+      lastReportedBannerHeightPx,
+      Math.round(adaptive.height || 0)
+    );
     updateState({
       bannerVisible: true,
-      bannerHeightPx: Math.max(0, Math.round(adaptive.height || 0)),
+      bannerHeightPx: resolvedHeight,
     });
     return true;
   } catch {
     bannerCreated = false;
+    lastReportedBannerHeightPx = 0;
     updateState({ bannerVisible: false, bannerHeightPx: 0 });
     return false;
+  } finally {
+    bannerShowing = false;
   }
 }
 
@@ -251,6 +270,7 @@ export async function hideBottomBanner(): Promise<void> {
   if (!bannerCreated && !state.bannerVisible) {
     return;
   }
+  bannerShowing = false;
   try {
     const { AdMob } = await import('@capacitor-community/admob');
     await AdMob.hideBanner();
