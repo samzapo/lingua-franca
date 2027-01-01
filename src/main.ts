@@ -1042,7 +1042,7 @@ function hideGloss(): void {
   if (existing) existing.remove();
 }
 
-function openGloss(info: ActiveGloss, speakWord: string): void {
+function openGloss(info: ActiveGloss, lemmaWord: string): void {
   if (activeGloss?.el && activeGloss.el !== info.el) {
     activeGloss.el.classList.remove('active-word');
   }
@@ -1127,11 +1127,17 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
 
   const activeMeta = getActiveMeta();
   if (canSpeak() && activeMeta) {
+    const displayed = info.targetDisplay;
+    const isAllCaps =
+      displayed.length > 1 &&
+      displayed === displayed.toUpperCase() &&
+      displayed !== displayed.toLowerCase();
+    const spokenText = isAllCaps ? displayed.toLowerCase() : displayed;
     actions.appendChild(
       makeButton(
         `${ICONS.volume}<span>Listen</span>`,
         'gloss-action-btn',
-        () => speakText(speakWord, activeMeta.ttsLang),
+        () => speakText(spokenText, activeMeta.ttsLang),
         `Pronounce in ${activeMeta.name}`
       )
     );
@@ -1181,7 +1187,7 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
           recomputeStats();
           hideGloss();
           renderApp();
-          showToast(`Skipped “${speakWord}” — kept in English`);
+          showToast(`Skipped “${lemmaWord}” — kept in English`);
         },
         'Keep this word in English across the whole book'
       )
