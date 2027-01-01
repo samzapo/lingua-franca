@@ -1350,7 +1350,7 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
 
   const rankEl = document.createElement('div');
   rankEl.className = 'gloss-rank';
-  rankEl.textContent = info.isCustom ? 'Custom' : `#${info.rank}`;
+  rankEl.textContent = info.isCustom ? 'Custom' : info.rank > 0 ? `#${info.rank}` : 'Matched';
   top.append(left, rankEl);
 
   const meaningEl = document.createElement('div');
@@ -1498,17 +1498,23 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
         `${ICONS.check}<span>${isBl ? 'Restore' : 'Learn'}</span>`,
         'gloss-action-btn',
         () => {
-          excludedRanks.delete(info.rank);
-          includedRanks.add(info.rank);
-          persistNow();
-          recomputeStats();
-          hideGloss();
-          renderApp();
-          showToast(
-            isBl
-              ? `Restored “${lemmaWord}” from Blacklist`
-              : `Pinned “${lemmaWord}” — kept in ${activeMeta?.name ?? 'target language'}`
-          );
+          if (info.rank > 0) {
+            excludedRanks.delete(info.rank);
+            includedRanks.add(info.rank);
+            persistNow();
+            recomputeStats();
+            hideGloss();
+            renderApp();
+            showToast(
+              isBl
+                ? `Restored “${lemmaWord}” from Blacklist`
+                : `Pinned “${lemmaWord}” — kept in ${activeMeta?.name ?? 'target language'}`
+            );
+          } else {
+            addOrUpdateCustomEntry(info.original, info.targetDisplay, { blacklisted: false });
+            hideGloss();
+            showToast(`Added “${info.original}” → “${info.targetDisplay}” to Custom Dictionary`);
+          }
         },
         `Keep this word in ${activeMeta?.name ?? 'target language'} across the whole book`
       )

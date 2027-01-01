@@ -92,12 +92,12 @@ const outPath = opts.out
   ? path.resolve(opts.out)
   : path.join(workDir, `${slug}-${opts.lang}-${opts.mode}-report.txt`);
 
-const generatedTestPath = path.join(workDir, `audit_${slug}_${opts.lang}.test.ts`);
+const generatedTestPath = path.join(workDir, `audit_${slug}_${opts.lang}_${process.pid}.test.ts`);
 const template = fs.readFileSync(TEMPLATE_PATH, 'utf8');
 const filled = template.replaceAll('__REPO_ROOT__', REPO_ROOT.replace(/\\/g, '/'));
 fs.writeFileSync(generatedTestPath, filled, 'utf8');
 
-const configPath = path.join(workDir, 'vitest.audit.config.mjs');
+const configPath = path.join(workDir, `vitest.audit.${process.pid}.config.mjs`);
 fs.writeFileSync(
   configPath,
   `export default { test: { include: [${JSON.stringify(generatedTestPath)}], testTimeout: 600000 } };\n`,

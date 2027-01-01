@@ -130,21 +130,53 @@ async function getTranslator(model: string): Promise<TranslatorFn> {
   return loadPromise;
 }
 
-function splitLongText(text: string): string[] {
-  if (text.length <= 260) return [text];
-  const sentences = text.match(/[^.!?]+[.!?]+["”’)]*\s*|[^.!?]+$/g) || [text];
-  const chunks: string[] = [];
-  let buf = '';
-  for (const s of sentences) {
-    if (buf && buf.length + s.length > 260) {
-      chunks.push(buf.trim());
-      buf = s;
+const ABBREV_END_RE =
+  /(?:^|[\s(“"'])(?:Mr|Mrs|Ms|Dr|St|Prof|Jr|Sr|vs|etc|vol|no|ch|fig|eq|a\.m|p\.m|u\.s|[A-Za-z])\.$/i;
+
+/**
+ * Split a paragraph into individual sentences for sentence-level Opus-MT models.
+ * Batching multiple sentences into one MarianMT call causes the model to drop
+ * middle sentences or fall into greedy repetition loops.
+ */
+export function splitIntoSentences(text: string): string[] {
+  const trimmed = text.trim();
+  if (!trimmed) return [];
+  // Split only at whitespace following sentence-ending punctuation so internal dots (a.m., U.S., 3.14) stay intact
+  const raw = trimmed.split(/(?<=[.!?]["”’)\]]*)\s+/);
+  const sentences: string[] = [];
+  for (const seg of raw) {
+    const clean = seg.trim();
+    if (!clean) continue;
+    const prev = sentences.length > 0 ? sentences[sentences.length - 1] : '';
+    const startsLowerDialogueTag = sentences.length > 0 && /^[a-z]/.test(clean) && /[?!]["”’)\]]+$/.test(prev);
+    if (sentences.length > 0 && (ABBREV_END_RE.test(prev) || startsLowerDialogueTag)) {
+      sentences[sentences.length - 1] += ' ' + clean;
+    } else if (sentences.length > 0 && clean.length <= 2 && /^[.!?'"”’)\]]+$/.test(clean)) {
+      sentences[sentences.length - 1] += clean;
     } else {
-      buf += s;
+      sentences.push(clean);
     }
   }
-  if (buf.trim()) chunks.push(buf.trim());
-  return chunks;
+  // Sub-split unusually long run-on sentences (> 260 chars) on semicolons / em-dashes
+  const out: string[] = [];
+  for (const s of sentences) {
+    if (s.length <= 260) {
+      out.push(s);
+      continue;
+    }
+    const sub = s.match(/[^;—–]+(?:[;—–]+|$)/g) || [s];
+    let buf = '';
+    for (const piece of sub) {
+      if (buf && buf.length + piece.length > 240) {
+        out.push(buf.trim());
+        buf = piece;
+      } else {
+        buf += piece;
+      }
+    }
+    if (buf.trim()) out.push(buf.trim());
+  }
+  return out;
 }
 
 workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
@@ -171,10 +203,12 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
       try {
         const pipe = await getTranslator(msg.model);
         const trimmed = msg.text.trim();
-        const tokenCap = Math.min(180, Math.max(24, Math.ceil(trimmed.length * 0.85) + 16));
+        const tokenCap = Math.min(200, Math.max(24, Math.ceil(trimmed.length * 0.9) + 20));
         const res = await pipe(trimmed, {
           num_beams: 1,
           do_sample: false,
+          repetition_penalty: 1.15,
+          no_repeat_ngram_size: 3,
           max_new_tokens: tokenCap,
         });
         workerScope.postMessage({
@@ -218,14 +252,16 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
             continue;
           }
 
-          const parts = splitLongText(trimmed);
+          const parts = splitIntoSentences(trimmed);
           const outParts: string[] = [];
           for (const part of parts) {
             if (canceledJobId === msg.jobId) return;
-            const tokenCap = Math.min(180, Math.max(24, Math.ceil(part.length * 0.75) + 16));
+            const tokenCap = Math.min(200, Math.max(24, Math.ceil(part.length * 0.9) + 20));
             const res = await pipe(part, {
               num_beams: 1,
               do_sample: false,
+              repetition_penalty: 1.15,
+              no_repeat_ngram_size: 3,
               max_new_tokens: tokenCap,
             });
             outParts.push(res[0]?.translation_text?.trim() || part);

@@ -255,20 +255,30 @@ describe('reverseWeaveNeuralText (Russian)', () => {
     expect(inv?.englishDisplay).toBe('telescope');
   });
 
-  it('marks unmatched capitalized proper nouns as unmatched so English-base fallback prevents unhighlighted foreign words', () => {
+  it('aligns transliterated proper nouns back to English while marking unalignable foreign tokens as unmatched', () => {
     installLanguagePackRows('ru', RU_TEST_ROWS);
     invalidateReverseIndex();
 
-    const tokens = reverseWeaveNeuralText(
+    const alignedTokens = reverseWeaveNeuralText(
       'Сказал Шерлок в городе Оксфорд.',
       'Said Sherlock in the city of Oxford.',
       makeOpts({ lang: 'ru', wordLimit: 100 })
     );
+    const fallbacks = alignedTokens
+      .filter((t): t is Extract<ReverseToken, { kind: 'fallback-en' }> => t.kind === 'fallback-en')
+      .map((t) => t.englishDisplay);
+    expect(fallbacks).toContain('Sherlock');
+    expect(fallbacks).toContain('Oxford');
+    expect(hasUnmatchedTarget(alignedTokens)).toBe(false);
 
-    const unmatchedValues = tokens.filter((t) => t.kind === 'unmatched').map((t) => t.value);
-    expect(unmatchedValues).toContain('Шерлок');
-    expect(unmatchedValues).toContain('Оксфорд');
-    expect(hasUnmatchedTarget(tokens)).toBe(true);
+    const unknownTokens = reverseWeaveNeuralText(
+      'Сказал крякозябра в городе.',
+      'He spoke in the city.',
+      makeOpts({ lang: 'ru', wordLimit: 100 })
+    );
+    const unmatchedValues = unknownTokens.filter((t) => t.kind === 'unmatched').map((t) => t.value);
+    expect(unmatchedValues).toContain('крякозябра');
+    expect(hasUnmatchedTarget(unknownTokens)).toBe(true);
   });
 
   it('matches inflected custom entries via stem fallback and strips punctuation from multi-word custom phrases', () => {
@@ -365,7 +375,7 @@ describe('reverseWeaveNeuralText (Spanish)', () => {
 });
 
 describe('pickContextualEnglishGloss', () => {
-  it('prefers the synonym present in the original English sentence', () => {
+  it('prefers the synonym or irregular inflection present in the original English sentence', () => {
     const entry: VocabEntry = {
       rank: 10,
       target: 'сказать',
@@ -376,12 +386,19 @@ describe('pickContextualEnglishGloss', () => {
       translit: 'skazátʹ',
       translitPlain: 'skazatʹ',
     };
-    const picked = pickContextualEnglishGloss(entry, [
+    const pickedIrreg = pickContextualEnglishGloss(entry, [
       { lower: 'she', orig: 'She' },
       { lower: 'told', orig: 'told' },
       { lower: 'me', orig: 'me' },
     ]);
-    expect(picked).toBe('say');
+    expect(pickedIrreg).toBe('told');
+
+    const pickedDefault = pickContextualEnglishGloss(entry, [
+      { lower: 'the', orig: 'The' },
+      { lower: 'door', orig: 'door' },
+      { lower: 'opened', orig: 'opened' },
+    ]);
+    expect(pickedDefault).toBe('say');
 
     const pickedExact = pickContextualEnglishGloss(entry, [
       { lower: 'please', orig: 'Please' },
@@ -389,6 +406,55 @@ describe('pickContextualEnglishGloss', () => {
       { lower: 'us', orig: 'us' },
     ]);
     expect(pickedExact).toBe('tell');
+  });
+
+  it('prefers primary gloss over deduplicated secondary en[0] and avoids spurious prefix matches', () => {
+    const vezEntry: VocabEntry = {
+      rank: 268,
+      target: 'vez',
+      targetStress: 'vez',
+      pos: 'noun',
+      gloss: 'time, instance',
+      en: ['instance', 'stead'],
+      translit: '',
+      translitPlain: '',
+    };
+    expect(pickContextualEnglishGloss(vezEntry, [{ lower: 'once', orig: 'once' }])).toBe('time');
+
+    const nightEntry: VocabEntry = {
+      rank: 180,
+      target: 'ночь',
+      targetStress: 'ночь',
+      pos: 'noun',
+      gloss: 'night',
+      en: ['night'],
+      translit: 'nochʹ',
+      translitPlain: 'nochʹ',
+    };
+    // Must not falsely match unrelated compound "nightmares"
+    expect(pickContextualEnglishGloss(nightEntry, [{ lower: 'nightmares', orig: 'nightmares' }])).toBe('night');
+
+    const hourEntry: VocabEntry = {
+      rank: 120,
+      target: 'час',
+      targetStress: 'час',
+      pos: 'noun',
+      gloss: 'hour, time',
+      en: ['hour'],
+      translit: 'chas',
+      translitPlain: 'chas',
+    };
+    // Position-aware scoring prefers nearby "hours" over distant "time"
+    const sourceWords = [
+      { lower: 'every', orig: 'Every' },
+      { lower: 'time', orig: 'time' },
+      { lower: 'we', orig: 'we' },
+      { lower: 'walked', orig: 'walked' },
+      { lower: 'for', orig: 'for' },
+      { lower: 'three', orig: 'three' },
+      { lower: 'hours', orig: 'hours' },
+    ];
+    expect(pickContextualEnglishGloss(hourEntry, sourceWords, 0.9)).toBe('hours');
   });
 });
 
@@ -451,5 +517,130 @@ describe('reverseWeaveNeuralText with real language packs', () => {
     expect(fallbackCount).toBeGreaterThanOrEqual(1);
     const rebuilt = partial.map((t) => (t.kind === 'text' || t.kind === 'unmatched' ? t.value : t.surface)).join('');
     expect(rebuilt).toBe(neuralEs);
+  });
+
+  it('disambiguates Russian homographs, avoids false verb stems, and restores prefix & ё stress', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    invalidateReverseIndex();
+
+    // душ ("shower") vs душа ("soul") and замки ("locks") vs замок ("castle")
+    const showerTokens = reverseWeaveNeuralText(
+      'Он принял тёплый душ, а замки были слишком большими.',
+      'He took a warm shower, and the locks were too large.',
+      makeOpts({ lang: 'ru', wordLimit: 200 })
+    );
+    const showerEn = showerTokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'fallback-en' }> =>
+        t.kind === 'fallback-en' && t.surface === 'душ'
+    );
+    expect(showerEn?.englishDisplay).toBe('shower');
+    const locksEn = showerTokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'fallback-en' }> =>
+        t.kind === 'fallback-en' && t.surface === 'замки'
+    );
+    expect(locksEn?.englishDisplay).toBe('locks');
+
+    // пыталась -> tried (never "torture"), стоящего -> стоять (never стоить "cost")
+    const verbTokens = reverseWeaveNeuralText(
+      'Она пыталась увидеть человека, стоящего у двери в зеленую комнату.',
+      'She tried to see the person standing by the door into the green room.',
+      makeOpts({ lang: 'ru', wordLimit: 120 })
+    );
+    expect(hasUnmatchedTarget(verbTokens)).toBe(false);
+    const triedTok = verbTokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'fallback-en' }> =>
+        t.kind === 'fallback-en' && t.surface === 'пыталась'
+    );
+    expect(triedTok?.englishDisplay).toBe('tried');
+    const standingTok = verbTokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'kept' }> =>
+        t.kind === 'kept' && t.surface === 'стоящего'
+    );
+    expect(standingTok?.entry.target).toBe('стоять');
+
+    // Prefix stress + ё restoration on inflected adjectives
+    const stressTokens = reverseWeaveNeuralText(
+      'Она посмотрела на зеленую траву и съела яблоко.',
+      'She looked at the green grass and ate an apple.',
+      makeOpts({ lang: 'ru', wordLimit: 5000 })
+    );
+    const byLower = new Map(
+      stressTokens
+        .filter((t): t is Extract<ReverseToken, { kind: 'kept' }> => t.kind === 'kept')
+        .map((t) => [t.surface.toLowerCase(), t])
+    );
+    expect(byLower.get('посмотрела')?.targetStressDisplay).toBe('посмотре́ла');
+    expect(byLower.get('зеленую')?.targetStressDisplay).toBe('зелёную');
+    expect(byLower.get('съела')?.entry.target).toBe('есть');
+  });
+
+  it('handles Russian hyphenated indefinites, participles, gerunds, soft ordinals, compounds, and ASCII dialogue dashes', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    invalidateReverseIndex();
+
+    const tokens = reverseWeaveNeuralText(
+      '- Какая-то девушка, проливая воду, подошла к третьей двери; Но кто-то поставил трехногый стол.',
+      '"Some girl, spilling water, walked up to the third door; But someone placed a three-legged table."',
+      makeOpts({ lang: 'ru', wordLimit: 2500 })
+    );
+    expect(hasUnmatchedTarget(tokens)).toBe(false);
+    const surfaces = new Set(
+      tokens
+        .filter((t): t is Extract<ReverseToken, { kind: 'kept' | 'fallback-en' }> =>
+          t.kind === 'kept' || t.kind === 'fallback-en'
+        )
+        .map((t) => t.surface.toLowerCase())
+    );
+    expect(surfaces.has('какая-то')).toBe(true);
+    expect(surfaces.has('проливая')).toBe(true);
+    expect(surfaces.has('третьей')).toBe(true);
+    expect(surfaces.has('но')).toBe(true);
+    expect(surfaces.has('кто-то')).toBe(true);
+    expect(surfaces.has('трехногый')).toBe(true);
+  });
+
+  it('handles Spanish closed-class traps, enclitics, -mente adverbs, inverted punctuation, and Alice alignment', () => {
+    installLanguagePackRows('es', loadPackRows('es'));
+    invalidateReverseIndex();
+
+    const tokens = reverseWeaveNeuralText(
+      'De repente, Alicia trató de sentarse lentamente; ¿qué podría hacer usted a la puerta? ¡Adiós!',
+      'Suddenly, Alice tried to sit down slowly; what could you do at the door? Goodbye!',
+      makeOpts({ lang: 'es', wordLimit: 110 })
+    );
+    expect(hasUnmatchedTarget(tokens)).toBe(false);
+
+    const aTok = tokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'kept' }> =>
+        t.kind === 'kept' && t.surface.toLowerCase() === 'a'
+    );
+    expect(aTok).toBeDefined();
+    expect(aTok?.entry.gloss).not.toMatch(/bishop/i);
+
+    const repenteTok = tokens.find(
+      (t) => (t.kind === 'kept' || t.kind === 'fallback-en') && t.surface === 'repente'
+    );
+    expect(repenteTok).toBeDefined();
+    if (repenteTok?.kind === 'fallback-en') {
+      expect(repenteTok.englishDisplay.toLowerCase()).not.toBe('fit');
+    }
+
+    const aliciaTok = tokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'fallback-en' }> =>
+        t.kind === 'fallback-en' && t.surface === 'Alicia'
+    );
+    expect(aliciaTok?.englishDisplay).toBe('Alice');
+
+    const tratoTok = tokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'fallback-en' }> =>
+        t.kind === 'fallback-en' && t.surface === 'trató'
+    );
+    expect(tratoTok?.englishDisplay).toBe('tried');
+
+    const ustedTok = tokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'kept' }> =>
+        t.kind === 'kept' && t.surface === 'usted'
+    );
+    expect(ustedTok).toBeDefined();
   });
 });

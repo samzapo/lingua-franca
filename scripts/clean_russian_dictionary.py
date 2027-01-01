@@ -30,6 +30,9 @@ GLOSS_OVERRIDES = {
     "голубой": "light blue, sky blue",
     "крестный": "godfather",
     "казаться": "seem",
+    "замок": "castle, lock",
+    "душ": "shower",
+    "пока": "while, until, bye",
 }
 
 # Remove noisy/hijacking English triggers where an inflected, passive, or rare

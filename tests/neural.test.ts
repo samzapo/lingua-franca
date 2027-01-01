@@ -7,6 +7,7 @@ import {
   startChapterNeuralTranslation,
   translateSnippetNeural,
 } from '../src/vocab/neural';
+import { splitIntoSentences } from '../src/vocab/neural.worker';
 
 describe('Neural translation model guardrails', () => {
   it('starts with no active model so it never silently translates into Russian', () => {
@@ -52,5 +53,31 @@ describe('Neural translation model guardrails', () => {
       error: '',
       model: '',
     });
+  });
+});
+
+describe('splitIntoSentences', () => {
+  it('splits multi-sentence paragraphs while preserving abbreviations and time markers', () => {
+    const parts = splitIntoSentences(
+      'Dr. Smith met Mrs. Reed at 2:30 a.m. in the hall. “Is it late?” she asked! Yes.'
+    );
+    expect(parts).toEqual([
+      'Dr. Smith met Mrs. Reed at 2:30 a.m. in the hall.',
+      '“Is it late?” she asked!',
+      'Yes.',
+    ]);
+  });
+
+  it('sub-splits very long run-on sentences (> 260 chars) along semicolons and em-dashes', () => {
+    const longClause =
+      'Alice walked down the long hallway lined with glass doors and brass lamps; ' +
+      'she tried every single lock along the northern wall with the little golden key; ' +
+      'she looked under the wooden table and behind the red velvet curtain—' +
+      'yet not a single door would open into the bright garden outside.';
+    expect(longClause.length).toBeGreaterThan(260);
+    const parts = splitIntoSentences(longClause);
+    expect(parts.length).toBeGreaterThanOrEqual(2);
+    expect(parts.every((p) => p.length <= 260)).toBe(true);
+    expect(parts.join(' ').replace(/—\s+/g, '—').replace(/\s+/g, ' ')).toBe(longClause);
   });
 });
