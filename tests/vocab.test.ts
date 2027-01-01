@@ -140,6 +140,21 @@ describe('Russian pack & inflection engine', () => {
     expect(renderPlain('3:15 AM', makeOpts({ usePhrases: false }))).toBe('3:15 AM');
   });
 
+  it('keeps Roman numerals intact in chapter headings and outlines without breaking pronoun "I"', () => {
+    installLanguagePackRows('es', loadPackRows('es'));
+    expect(renderPlain('Chapter I — Down the Rabbit-Hole')).toContain(' I —');
+    expect(renderPlain('Chapter I — Down the Rabbit-Hole')).not.toContain('yo');
+    expect(renderPlain('Part II')).toContain(' II');
+    expect(renderPlain('World War I')).toContain(' I');
+    expect(renderPlain('I')).toBe('I');
+    expect(renderPlain('I think that I know.')).toBe('Creo que sé.');
+
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    expect(renderPlain('Chapter I — Down the Rabbit-Hole')).toContain(' I —');
+    expect(renderPlain('Chapter I — Down the Rabbit-Hole')).not.toContain('я');
+    expect(renderPlain('I think that I know.')).toContain('Я');
+  });
+
   it('collapses "be + [adverb] + V-ing" cleanly and handles colloquial phrases', () => {
     installLanguagePackRows('ru', loadPackRows('ru'));
     expect(renderPlain('You were just walking.')).toBe('Вы просто шли.');

@@ -702,6 +702,28 @@ function getRussianTimeOfDay(hour: number, period: 'am' | 'pm'): { ruStress: str
  * 3) Dynamic Russian phrase agreement (prep+case, poss/adj+noun, be+V-ing, have+just+V-ed, to+V)
  * 4) Full OpenRussian verb conjugations, noun plurals, and adjective comparatives
  */
+const ROMAN_NUMERAL_RE = /^(?=[IVXLC]{2,}$)L?X{0,3}(IX|IV|V?I{0,3})$/;
+const ROMAN_I_CUE_BEFORE_RE =
+  /\b(?:chapter|ch|part|pt|book|bk|act|scene|section|sec|volume|vol|no|num|figure|fig|table|appendix|article|canto|stanza|war|type|mark|mk|grade|class|level|tier|phase|stage|episode|ep|king|queen|prince|pope|henry|george|james|charles|edward|elizabeth|louis|john|paul|richard|william|alexander|nicholas|peter|ivan|catherine|philip|frederick|napoleon|caesar|pius|leo|gregory|benedict)\.?\s+$/i;
+const ROMAN_I_AFTER_RE = /^\s*(?:[.—–:\-]|$)/;
+
+function isStandaloneRomanNumeral(origWord: string, text: string, start: number, end: number): boolean {
+  if (ROMAN_NUMERAL_RE.test(origWord)) return true;
+  if (origWord !== 'I' && origWord !== 'V' && origWord !== 'X') return false;
+  const before = text.slice(Math.max(0, start - 20), start);
+  if (ROMAN_I_CUE_BEFORE_RE.test(before)) return true;
+  // Bare heading / outline marker like "I", "I.", "I — Title"
+  if (start === 0) {
+    const after = text.slice(end, end + 6);
+    if (ROMAN_I_AFTER_RE.test(after) && !/^\s*[.!]\s*$/.test(text.slice(end)) || text.trim() === origWord) {
+      if (text.trim() === origWord || /^\s*[—–:\-]/.test(after) || /^\s*\.(?:\s+[A-Z]|\s*$)/.test(after)) {
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
 export function weaveText(
   text: string,
   opts: WeaveOptions,
@@ -870,7 +892,7 @@ export function weaveText(
         continue;
       }
     }
-    if (origWord === 'US') {
+    if (origWord === 'US' || isStandaloneRomanNumeral(origWord, text, chunk.start, chunk.end)) {
       tokens.push({ kind: 'text', value: origWord });
       prevLower = lower;
       i++;
