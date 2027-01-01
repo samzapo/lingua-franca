@@ -2,6 +2,7 @@ import { ICONS } from './icons';
 
 export interface CreditsModalOptions {
   onClose?: () => void;
+  onOpenFeedback?: () => void;
 }
 
 const MODAL_ID = 'credits-modal-backdrop';
@@ -87,7 +88,7 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   title.textContent = 'About & Licenses';
   const subtitle = document.createElement('div');
   subtitle.className = 'modal-subtitle';
-  subtitle.textContent = 'lingua-franca v0.2.0 — Progressive Diglot Ebook Reader';
+  subtitle.textContent = 'lingua-franca v0.2.1 — Progressive Diglot Ebook Reader';
   titleWrap.append(title, subtitle);
 
   const closeBtn = document.createElement('button');
@@ -212,6 +213,18 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   privacyLink.className = 'btn modal-secondary-btn';
   privacyLink.textContent = 'Privacy Policy';
   privacyRow.appendChild(privacyLink);
+
+  if (opts.onOpenFeedback) {
+    const fbBtn = document.createElement('button');
+    fbBtn.type = 'button';
+    fbBtn.className = 'btn modal-secondary-btn';
+    fbBtn.textContent = 'Report Bug / Feature';
+    fbBtn.addEventListener('click', () => {
+      closeCreditsModal();
+      opts.onOpenFeedback?.();
+    });
+    privacyRow.appendChild(fbBtn);
+  }
 
   legalSec.appendChild(privacyRow);
   body.appendChild(legalSec);

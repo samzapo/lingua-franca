@@ -1,7 +1,7 @@
 {
   "name": "lingua-franca",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Progressive diglot ebook reader (.epub/.mobi) with opt-in downloadable language packs (Spanish & Russian) and zero backend required.",
   "type": "module",
   "scripts": {

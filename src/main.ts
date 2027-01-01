@@ -27,6 +27,12 @@ import {
   type TranslitMode,
 } from './state/store';
 import { closeCreditsModal, isCreditsModalOpen, openCreditsModal } from './ui/credits';
+import {
+  closeFeedbackModal,
+  installErrorCapture,
+  isFeedbackModalOpen,
+  openFeedbackModal,
+} from './ui/feedback';
 import { ICONS } from './ui/icons';
 import { extractOriginalFromSelection, type ExtractedSelection } from './ui/selection';
 import { canSpeak, speakText } from './ui/speech';
@@ -295,12 +301,42 @@ function getBottomChromeInsetPx(): number {
   return readBottomSafeAreaInsetPx();
 }
 
+declare const __APP_VERSION__: string;
+declare const __APP_BUILD_ID__: string;
+
 function showCreditsModal(): void {
   const shouldCloseMenus = settingsOpen || samplesMenuOpen;
   settingsOpen = false;
   samplesMenuOpen = false;
   if (shouldCloseMenus) renderApp();
-  openCreditsModal();
+  openCreditsModal({
+    onOpenFeedback: () => showFeedbackModal('bug'),
+  });
+}
+
+function showFeedbackModal(defaultKind: 'bug' | 'feature' = 'bug'): void {
+  const shouldCloseMenus = settingsOpen || samplesMenuOpen;
+  settingsOpen = false;
+  samplesMenuOpen = false;
+  if (shouldCloseMenus) renderApp();
+  openFeedbackModal({
+    defaultKind,
+    getContext: () => ({
+      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.2.1',
+      buildId: typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__ : 'dev',
+      platform: isAndroidNative() ? 'android-capacitor' : 'web',
+      activeLanguage: settings.activeLanguage,
+      installedLanguages: installedPacks.map((p) => p.lang),
+      bookLoaded: Boolean(currentBook),
+      bookFormat: currentBook?.metadata.format,
+      chapterIndex: currentChapterIndex,
+      chapterCount: currentBook?.chapters.length,
+      bookPercent: settings.bookPercent,
+      neuralMode: settings.neuralMode,
+      layout: settings.layout,
+      theme: settings.theme,
+    }),
+  });
 }
 
 function markNeuralDownloadConfirmed(): void {
@@ -1273,7 +1309,7 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   } else if (selInfo.hadRussian && !selInfo.hadEnglish) {
     const note = document.createElement('div');
     note.className = 'selection-mixed-note';
-    note.textContent = 'Recovered original English from woven Russian.';
+    note.textContent = 'Recovered original English from woven text.';
     card.appendChild(note);
   }
 
@@ -1374,18 +1410,37 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
 
   card.append(input, statusLine, actions);
 
-  // Position cleanly near the selection on desktop (mobile uses CSS bottom sheet)
-  const cardRect = card.getBoundingClientRect();
+  // Position strictly clear of the selected text on BOTH mobile and desktop:
+  // - If selection is in the bottom half of the viewport, dock at the TOP (above selection).
+  // - If selection is in the top half, dock at the BOTTOM (below selection).
   const margin = 12;
   const r = selInfo.rect;
+  const selCenterY = (r.top + r.bottom) / 2;
+  const inBottomHalf = selCenterY > window.innerHeight / 2;
+  card.classList.toggle('dock-top', inBottomHalf);
+  card.classList.toggle('dock-bottom', !inBottomHalf);
+
+  const cardRect = card.getBoundingClientRect();
+  const topChrome =
+    (document.querySelector('.topbar')?.getBoundingClientRect().bottom ?? 56) +
+    Math.max(0, (document.querySelector('.controlbar')?.getBoundingClientRect().height ?? 48));
   const bottomLimit = window.innerHeight - getBottomChromeInsetPx() - 54;
   let leftPos = r.left + r.width / 2 - cardRect.width / 2;
   leftPos = Math.max(margin, Math.min(window.innerWidth - cardRect.width - margin, leftPos));
-  let topPos = r.bottom + 10;
-  if (topPos + cardRect.height + margin > bottomLimit) {
-    topPos = r.top - cardRect.height - 10;
+
+  let topPos: number;
+  if (inBottomHalf) {
+    topPos = Math.max(topChrome + 8, r.top - cardRect.height - 12);
+    // Guarantee the card stays strictly above the selection when room exists
+    if (topPos + cardRect.height > r.top - 6 && r.top - 6 - (topChrome + 8) > 80) {
+      topPos = topChrome + 8;
+    }
+  } else {
+    topPos = r.bottom + 12;
+    if (topPos + cardRect.height > bottomLimit) {
+      topPos = Math.max(topChrome + 8, bottomLimit - cardRect.height);
+    }
   }
-  topPos = Math.max(64, topPos);
   card.style.left = `${leftPos}px`;
   card.style.top = `${topPos}px`;
 
@@ -3039,6 +3094,10 @@ function renderSettingsPopover(): HTMLElement {
   pop.appendChild(divider);
 
   pop.appendChild(
+    makeButton('Report Bug / Feature', 'btn', () => showFeedbackModal('bug'), 'Report an issue or suggest a feature')
+  );
+
+  pop.appendChild(
     makeButton('About & Licenses', 'btn', () => showCreditsModal(), 'View attributions, licenses, and privacy policy')
   );
 
@@ -3104,8 +3163,9 @@ function renderFooter(): HTMLElement {
     if (metaFt?.hasTranslit) parts.push(`<span><span class="kbd">T</span> Translit</span>`);
     parts.push(`<span><span class="kbd">G</span> Gloss</span>`, `<span><span class="kbd">F</span> Fullscreen</span>`);
     hints.innerHTML = parts.join('');
+    const feedbackBtn = makeButton('Feedback / Bugs', 'footer-link-btn', () => showFeedbackModal('bug'));
     const aboutBtn = makeButton('About & Licenses', 'footer-link-btn', () => showCreditsModal());
-    right.append(hints, aboutBtn);
+    right.append(hints, feedbackBtn, aboutBtn);
     footer.append(left, right);
     return footer;
   }
@@ -3398,6 +3458,10 @@ onNeuralStateChange(() => {
 });
 
 registerBackButtonHandler(() => {
+  if (isFeedbackModalOpen()) {
+    closeFeedbackModal();
+    return true;
+  }
   if (isNeuralConfirmModalOpen()) {
     closeNeuralConfirmModal();
     return true;
@@ -3489,6 +3553,9 @@ async function hydrateFromDevice(): Promise<void> {
     renderApp();
   }
 }
+
+// Capture recent runtime errors for opt-in bug report context (never includes book prose)
+installErrorCapture();
 
 // Initial paint with ZERO language packs pre-downloaded; restore cached packs/books if present
 updateActiveRankCutoff();
