@@ -113,4 +113,13 @@ describe('Persisted state normalization', () => {
     expect(state.customEntriesByLang.ru?.[0].blacklisted).toBe(true);
     expect(state.customEntriesByLang.ru?.[1].blacklisted).toBe(false);
   });
+
+  it('preserves tempFlashcardRanksByLang independently per language', () => {
+    const state = normalizePersistedState({
+      settings: { activeLanguage: 'ru' },
+      tempFlashcardRanksByLang: { ru: [510, 525], es: [320] },
+    });
+    expect(state.tempFlashcardRanksByLang.ru).toEqual([510, 525]);
+    expect(state.tempFlashcardRanksByLang.es).toEqual([320]);
+  });
 });

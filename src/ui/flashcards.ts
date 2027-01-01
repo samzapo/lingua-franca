@@ -175,6 +175,54 @@ export function buildFlashcardDeck(input: BuildFlashcardDeckInput): FlashcardDec
   };
 }
 
+export interface FlashcardLevelUpResult {
+  prevPct: number;
+  nextPct: number;
+  newCutoff: number;
+  clearedTempCount: number;
+}
+
+/**
+ * Step the translation slider up by +5% (capped at 100%) when all flashcards in the deck
+ * are completed, removing temporary flashcard adds (and any redundant pins now covered by
+ * the new slider level) while preserving deliberate user pins above the new cutoff.
+ */
+export function applyFlashcardLevelUp(params: {
+  bookPercent: number;
+  includedRanks: Set<number>;
+  tempFlashcardRanks: Set<number>;
+  cumulativeCoverage: Uint32Array;
+  dictLength: number;
+  hasBook: boolean;
+}): FlashcardLevelUpResult {
+  const { bookPercent, includedRanks, tempFlashcardRanks, cumulativeCoverage, dictLength, hasBook } = params;
+  const prevPct = Math.max(0, Math.min(100, Math.round(bookPercent)));
+  const nextPct = Math.min(100, prevPct + 5);
+
+  const newCutoff = hasBook && cumulativeCoverage.length > 1
+    ? rankCutoffForPercent(nextPct, cumulativeCoverage, dictLength)
+    : nextPct >= 100
+      ? dictLength
+      : nextPct <= 0
+        ? 0
+        : Math.max(25, Math.round(Math.pow(nextPct / 100, 3.0) * dictLength));
+
+  const clearedTempCount = tempFlashcardRanks.size;
+  for (const r of tempFlashcardRanks) {
+    includedRanks.delete(r);
+  }
+  tempFlashcardRanks.clear();
+
+  // Also tidy any non-temp pins now naturally covered by the new slider cutoff
+  for (const r of Array.from(includedRanks)) {
+    if (r <= newCutoff) {
+      includedRanks.delete(r);
+    }
+  }
+
+  return { prevPct, nextPct, newCutoff, clearedTempCount };
+}
+
 const FLASHCARDS_MODAL_ID = 'flashcards-modal-backdrop';
 let keydownHandler: ((ev: KeyboardEvent) => void) | null = null;
 
@@ -197,6 +245,8 @@ export interface OpenFlashcardsOptions {
   showStress: boolean;
   onMarkLearned: (card: FlashcardItem) => void;
   onMarkStillLearning: (card: FlashcardItem) => void;
+  onDeckComplete?: () => FlashcardLevelUpResult | null;
+  onContinueNextLevel?: () => void;
 }
 
 function makeModalBtn(
@@ -217,7 +267,7 @@ function makeModalBtn(
 export function openFlashcardsModal(opts: OpenFlashcardsOptions): void {
   closeFlashcardsModal();
 
-  const { deck, meta, showStress, onMarkLearned, onMarkStillLearning } = opts;
+  const { deck, meta, showStress, onMarkLearned, onMarkStillLearning, onDeckComplete, onContinueNextLevel } = opts;
 
   let activeFilter: FlashcardFilter = 'all';
   let sessionCards: FlashcardItem[] = deck.cards.slice();
@@ -226,6 +276,7 @@ export function openFlashcardsModal(opts: OpenFlashcardsOptions): void {
   let showHint = false;
   let reviewedCount = 0;
   const learnedIds = new Set<string>();
+  let deckCompletedResult: FlashcardLevelUpResult | null = null;
 
   const backdrop = document.createElement('div');
   backdrop.id = FLASHCARDS_MODAL_ID;
@@ -341,14 +392,38 @@ export function openFlashcardsModal(opts: OpenFlashcardsOptions): void {
     if (sessionCards.length === 0) {
       const empty = document.createElement('div');
       empty.className = 'flashcard-empty';
-      if (learnedIds.size > 0 && deck.cards.length > 0) {
-        empty.innerHTML = `<strong>Session complete!</strong><br/>You learned ${learnedIds.size} card${learnedIds.size === 1 ? '' : 's'}.`;
-        const restart = makeModalBtn('Study Again', 'btn btn-primary', () => {
-          learnedIds.clear();
-          reviewedCount = 0;
-          rebuildSession(false);
-        });
-        footer.appendChild(restart);
+      if (deckCompletedResult) {
+        const { prevPct, nextPct, clearedTempCount } = deckCompletedResult;
+        const clearedNote =
+          clearedTempCount > 0
+            ? `<br/>Cleared ${clearedTempCount} temporary dictionary add${clearedTempCount === 1 ? '' : 's'} — now built into your level.`
+            : '';
+        if (nextPct > prevPct) {
+          empty.innerHTML = `<strong>Level up! ${prevPct}% → ${nextPct}%</strong><br/>All ${deck.cards.length} flashcard${deck.cards.length === 1 ? '' : 's'} complete.${clearedNote}`;
+        } else {
+          empty.innerHTML = `<strong>All flashcards complete!</strong><br/>You reviewed all ${deck.cards.length} card${deck.cards.length === 1 ? '' : 's'}.${clearedNote}`;
+        }
+        if (nextPct < 100 && onContinueNextLevel) {
+          footer.appendChild(
+            makeModalBtn(
+              `Study next 5% (${nextPct}%→${Math.min(100, nextPct + 5)}%)`,
+              'btn btn-primary',
+              () => onContinueNextLevel()
+            )
+          );
+        }
+        footer.appendChild(
+          makeModalBtn('Done', 'btn modal-secondary-btn', () => closeFlashcardsModal())
+        );
+      } else if (learnedIds.size > 0 && deck.cards.length > 0) {
+        const remaining = deck.cards.length - learnedIds.size;
+        empty.innerHTML = `<strong>${activeFilter === 'blacklist' ? 'Blacklist' : 'Next 5%'} cards complete!</strong><br/>${remaining} card${remaining === 1 ? '' : 's'} left in the full deck to step up +5%.`;
+        footer.appendChild(
+          makeModalBtn(`Show remaining (${remaining})`, 'btn btn-primary', () => {
+            activeFilter = 'all';
+            rebuildSession(false);
+          })
+        );
       } else {
         empty.textContent =
           activeFilter === 'blacklist'
@@ -507,11 +582,23 @@ export function openFlashcardsModal(opts: OpenFlashcardsOptions): void {
             if (index >= sessionCards.length) index = 0;
             flipped = false;
             showHint = false;
+            if (
+              !deckCompletedResult &&
+              deck.cards.length > 0 &&
+              deck.cards.every((c) => learnedIds.has(c.id))
+            ) {
+              deckCompletedResult = onDeckComplete?.() ?? {
+                prevPct: deck.lowPct,
+                nextPct: deck.highPct,
+                newCutoff: 0,
+                clearedTempCount: 0,
+              };
+            }
             render();
           },
           card.source === 'blacklist'
             ? 'Remove from Blacklist and keep translated'
-            : 'Pin this word in your target language'
+            : 'Temporarily add to your dictionary (cleared once you complete this +5% deck)'
         )
       );
     }

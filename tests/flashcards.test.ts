@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { buildFlashcardDeck } from '../src/ui/flashcards';
+import { applyFlashcardLevelUp, buildFlashcardDeck } from '../src/ui/flashcards';
 import type { VocabEntry } from '../src/vocab/types';
 
 function makeEntry(rank: number, target: string, gloss: string): VocabEntry {
@@ -110,5 +110,50 @@ describe('buildFlashcardDeck', () => {
     expect(deck.blacklistCount).toBe(1);
     expect(deck.next5Count).toBe(0);
     expect(deck.cards[0].target).toBe('ciudad');
+  });
+});
+
+describe('applyFlashcardLevelUp', () => {
+  it('steps bookPercent up by +5%, clears temporary flashcard adds and redundant pins, and preserves deliberate pins above the new cutoff', () => {
+    const cum = new Uint32Array([0, 50, 70, 73, 75, 85, 100]);
+    const includedRanks = new Set<number>([3, 4, 2, 6]); // 3 & 4 temp adds; 2 now <= cutoff; 6 deliberate high pin
+    const tempFlashcardRanks = new Set<number>([3, 4]);
+
+    const res = applyFlashcardLevelUp({
+      bookPercent: 70,
+      includedRanks,
+      tempFlashcardRanks,
+      cumulativeCoverage: cum,
+      dictLength: 6,
+      hasBook: true,
+    });
+
+    expect(res.prevPct).toBe(70);
+    expect(res.nextPct).toBe(75);
+    expect(res.newCutoff).toBe(4);
+    expect(res.clearedTempCount).toBe(2);
+    expect(tempFlashcardRanks.size).toBe(0);
+    expect(Array.from(includedRanks)).toEqual([6]);
+  });
+
+  it('caps at 100% and still clears temporary adds', () => {
+    const cum = new Uint32Array([0, 50, 98, 100]);
+    const includedRanks = new Set<number>([3]);
+    const tempFlashcardRanks = new Set<number>([3]);
+
+    const res = applyFlashcardLevelUp({
+      bookPercent: 98,
+      includedRanks,
+      tempFlashcardRanks,
+      cumulativeCoverage: cum,
+      dictLength: 3,
+      hasBook: true,
+    });
+
+    expect(res.prevPct).toBe(98);
+    expect(res.nextPct).toBe(100);
+    expect(res.clearedTempCount).toBe(1);
+    expect(tempFlashcardRanks.size).toBe(0);
+    expect(includedRanks.size).toBe(0);
   });
 });

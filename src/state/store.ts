@@ -51,6 +51,8 @@ export interface PersistedState {
   settings: AppSettings;
   excludedRanksByLang: Partial<Record<LanguageId, number[]>>;
   includedRanksByLang: Partial<Record<LanguageId, number[]>>;
+  /** Temporary dictionary rank adds granted by hitting "Got it" on next-5% flashcards; cleared on +5% step-up */
+  tempFlashcardRanksByLang: Partial<Record<LanguageId, number[]>>;
   customEntriesByLang: Partial<Record<LanguageId, CustomDictEntry[]>>;
   progressByBook: Record<string, BookProgress>;
   /** Most recently open book ID so refreshing resumes right where you left off */
@@ -100,6 +102,7 @@ interface LegacyState {
   customEntries?: LegacyCustomEntry[];
   excludedRanksByLang?: Partial<Record<LanguageId, number[]>>;
   includedRanksByLang?: Partial<Record<LanguageId, number[]>>;
+  tempFlashcardRanksByLang?: Partial<Record<LanguageId, number[]>>;
   customEntriesByLang?: Partial<Record<LanguageId, LegacyCustomEntry[]>>;
   progressByBook?: Record<string, BookProgress>;
   lastOpenedBookId?: string | null;
@@ -147,6 +150,13 @@ export function normalizePersistedState(
     includedRanksByLang.ru = safe.includedRanks;
   }
 
+  const tempFlashcardRanksByLang: Partial<Record<LanguageId, number[]>> = {};
+  if (safe.tempFlashcardRanksByLang && typeof safe.tempFlashcardRanksByLang === 'object') {
+    for (const [k, v] of Object.entries(safe.tempFlashcardRanksByLang)) {
+      if (isLanguageId(k) && Array.isArray(v)) tempFlashcardRanksByLang[k] = v;
+    }
+  }
+
   const customEntriesByLang: Partial<Record<LanguageId, CustomDictEntry[]>> = {};
   if (safe.customEntriesByLang && typeof safe.customEntriesByLang === 'object') {
     for (const [k, v] of Object.entries(safe.customEntriesByLang)) {
@@ -170,6 +180,7 @@ export function normalizePersistedState(
     },
     excludedRanksByLang,
     includedRanksByLang,
+    tempFlashcardRanksByLang,
     customEntriesByLang,
     progressByBook:
       safe.progressByBook && typeof safe.progressByBook === 'object'

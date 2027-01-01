@@ -34,6 +34,7 @@ import {
   openFeedbackModal,
 } from './ui/feedback';
 import {
+  applyFlashcardLevelUp,
   buildFlashcardDeck,
   closeFlashcardsModal,
   isFlashcardsModalOpen,
@@ -138,6 +139,9 @@ const excludedRanks = new Set<number>(
 const includedRanks = new Set<number>(
   settings.activeLanguage ? persisted.includedRanksByLang[settings.activeLanguage] ?? [] : []
 );
+const tempFlashcardRanks = new Set<number>(
+  settings.activeLanguage ? persisted.tempFlashcardRanksByLang[settings.activeLanguage] ?? [] : []
+);
 let customEntries: CustomDictEntry[] = settings.activeLanguage
   ? [...(persisted.customEntriesByLang[settings.activeLanguage] ?? [])]
   : [];
@@ -167,10 +171,12 @@ function isPackInstalledLocal(lang: LanguageId): boolean {
 function loadPerLangUserSets(lang: LanguageId | null): void {
   excludedRanks.clear();
   includedRanks.clear();
+  tempFlashcardRanks.clear();
   customEntries = [];
   if (!lang) return;
   for (const r of persisted.excludedRanksByLang[lang] ?? []) excludedRanks.add(r);
   for (const r of persisted.includedRanksByLang[lang] ?? []) includedRanks.add(r);
+  for (const r of persisted.tempFlashcardRanksByLang[lang] ?? []) tempFlashcardRanks.add(r);
   customEntries = [...(persisted.customEntriesByLang[lang] ?? [])];
 }
 
@@ -178,6 +184,7 @@ function savePerLangUserSets(lang: LanguageId | null): void {
   if (!lang) return;
   persisted.excludedRanksByLang[lang] = Array.from(excludedRanks);
   persisted.includedRanksByLang[lang] = Array.from(includedRanks);
+  persisted.tempFlashcardRanksByLang[lang] = Array.from(tempFlashcardRanks);
   persisted.customEntriesByLang[lang] = [...customEntries];
 }
 
@@ -2960,7 +2967,7 @@ function renderVocabDrawer(): HTMLElement {
     ['book', 'In Book'],
     ['all', 'All'],
     ['hidden', `Blacklist (${totalBlacklistCount})`],
-    ['custom', `Custom (${activeCustomCount})`],
+    ['custom', `Custom (${activeCustomCount + tempFlashcardRanks.size})`],
   ];
   for (const [id, label] of tabDefs) {
     tabs.appendChild(
@@ -3036,11 +3043,12 @@ function renderVocabDrawer(): HTMLElement {
     body.appendChild(sortRow);
   }
 
-  if (excludedRanks.size > 0 || includedRanks.size > 0) {
+  if (excludedRanks.size > 0 || includedRanks.size > 0 || tempFlashcardRanks.size > 0) {
     body.appendChild(
       makeButton(`${ICONS.rotateCcw}<span>Reset custom word overrides</span>`, 'btn', () => {
         excludedRanks.clear();
         includedRanks.clear();
+        tempFlashcardRanks.clear();
         persistNow();
         recomputeStats();
         renderApp();
@@ -3102,7 +3110,11 @@ function openFlashcardsFromUi(): void {
         recomputeStats();
       } else if (card.rank !== undefined) {
         excludedRanks.delete(card.rank);
-        if (card.rank > activeRankCutoff || card.source === 'next5') {
+        if (card.source === 'next5') {
+          // Temporary dictionary add for the active +5% flashcard band; removed when deck completes
+          includedRanks.add(card.rank);
+          tempFlashcardRanks.add(card.rank);
+        } else if (card.rank > activeRankCutoff) {
           includedRanks.add(card.rank);
         }
         persistNow();
@@ -3122,11 +3134,39 @@ function openFlashcardsFromUi(): void {
       } else if (card.rank !== undefined) {
         excludedRanks.add(card.rank);
         includedRanks.delete(card.rank);
+        tempFlashcardRanks.delete(card.rank);
         persistNow();
         recomputeStats();
       }
       if (currentBook) rerenderReaderContentOnly();
       else updateWelcomePreviewOnly();
+    },
+    onDeckComplete: () => {
+      const res = applyFlashcardLevelUp({
+        bookPercent: settings.bookPercent,
+        includedRanks,
+        tempFlashcardRanks,
+        cumulativeCoverage,
+        dictLength: TOTAL_VOCAB_COUNT,
+        hasBook: Boolean(currentBook),
+      });
+      settings.bookPercent = res.nextPct;
+      persistNow();
+      recomputeStats();
+      renderApp();
+      if (res.nextPct > res.prevPct) {
+        const tempNote =
+          res.clearedTempCount > 0
+            ? ` (cleared ${res.clearedTempCount} temp add${res.clearedTempCount === 1 ? '' : 's'})`
+            : '';
+        showToast(`Level up! Now at ${res.nextPct}%${tempNote}`);
+      } else {
+        showToast('All flashcards complete!');
+      }
+      return res;
+    },
+    onContinueNextLevel: () => {
+      openFlashcardsFromUi();
     },
   });
 }
@@ -3144,7 +3184,21 @@ function renderVocabListOnly(container: HTMLElement): void {
         e.targetStress.toLowerCase().includes(vocabSearch)
       );
     });
-    if (filtered.length === 0) {
+    const tempEntries =
+      tempFlashcardRanks.size > 0
+        ? ACTIVE_DICT.filter((e) => {
+            if (!tempFlashcardRanks.has(e.rank)) return false;
+            if (!vocabSearch) return true;
+            return (
+              e.target.toLowerCase().includes(vocabSearch) ||
+              (e.translitPlain && e.translitPlain.toLowerCase().includes(vocabSearch)) ||
+              e.gloss.toLowerCase().includes(vocabSearch) ||
+              e.en.some((w) => w.includes(vocabSearch))
+            );
+          })
+        : [];
+
+    if (filtered.length === 0 && tempEntries.length === 0) {
       const empty = document.createElement('div');
       empty.style.fontSize = '12.5px';
       empty.style.color = 'var(--text-muted)';
@@ -3210,6 +3264,48 @@ function renderVocabListOnly(container: HTMLElement): void {
         renderVocabListOnly(container);
       });
       right.append(bl, del);
+      row.append(main, right);
+      container.appendChild(row);
+    }
+
+    for (const te of tempEntries) {
+      const row = document.createElement('div');
+      row.className = 'vocab-row';
+      const main = document.createElement('div');
+      main.className = 'vocab-row-main';
+      const top = document.createElement('div');
+      top.className = 'vocab-row-top';
+      const ru = document.createElement('span');
+      ru.className = 'vocab-row-ru';
+      ru.textContent =
+        activeMetaV?.hasStress && settings.showStress ? te.targetStress : te.target;
+      const rk = document.createElement('span');
+      rk.className = 'vocab-row-rank';
+      rk.textContent = `#${te.rank} · Temp · Next 5%`;
+      top.append(ru, rk);
+      const gl = document.createElement('div');
+      gl.className = 'vocab-row-gloss';
+      gl.textContent = te.gloss;
+      main.append(top, gl);
+
+      const right = document.createElement('div');
+      right.className = 'vocab-row-right';
+      if (canSpeak() && activeMetaV) {
+        const spk = makeButton(ICONS.volume, 'tiny-toggle', () => speakText(te.target, activeMetaV.ttsLang), 'Pronounce');
+        spk.style.padding = '0 6px';
+        right.appendChild(spk);
+      }
+      right.appendChild(
+        makeButton('Remove', 'tiny-toggle off', () => {
+          tempFlashcardRanks.delete(te.rank);
+          includedRanks.delete(te.rank);
+          persistNow();
+          recomputeStats();
+          if (currentBook) rerenderReaderContentOnly();
+          else updateWelcomePreviewOnly();
+          renderVocabListOnly(container);
+        })
+      );
       row.append(main, right);
       container.appendChild(row);
     }
@@ -4138,6 +4234,7 @@ async function hydrateFromDevice(): Promise<void> {
       settings = { ...backup.settings };
       persisted.excludedRanksByLang = { ...backup.excludedRanksByLang };
       persisted.includedRanksByLang = { ...backup.includedRanksByLang };
+      persisted.tempFlashcardRanksByLang = { ...backup.tempFlashcardRanksByLang };
       persisted.customEntriesByLang = { ...backup.customEntriesByLang };
       persisted.progressByBook = { ...backup.progressByBook };
       persisted.lastOpenedBookId = backup.lastOpenedBookId;
