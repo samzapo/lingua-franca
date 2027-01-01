@@ -130,6 +130,10 @@ function getActiveMeta(): LanguagePackMeta | null {
   return settings.activeLanguage ? getLanguageMeta(settings.activeLanguage) : null;
 }
 
+function isNeuralActive(): boolean {
+  return Boolean(settings.neuralMode && settings.activeLanguage && isPackLoaded && getActiveMeta());
+}
+
 function getPreviewText(): string {
   return getActiveMeta()?.previewText ?? DEFAULT_PREVIEW_TEXT;
 }
@@ -228,6 +232,7 @@ async function handleRemovePack(lang: LanguageId): Promise<void> {
     settings.neuralMode = false;
     cancelNeuralTranslation();
     neuralTranslating = false;
+    setActiveNeuralModel('');
     loadPerLangUserSets(null);
     persistNow();
     clearActiveDictionary();
@@ -322,7 +327,7 @@ function showFeedbackModal(defaultKind: 'bug' | 'feature' = 'bug'): void {
   openFeedbackModal({
     defaultKind,
     getContext: () => ({
-      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.2.1',
+      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.2.2',
       buildId: typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__ : 'dev',
       platform: isAndroidNative() ? 'android-capacitor' : 'web',
       activeLanguage: settings.activeLanguage,
@@ -521,7 +526,7 @@ function formatCutoffLabel(): string {
   if (!isPackLoaded || TOTAL_VOCAB_COUNT === 0) {
     return 'No language pack';
   }
-  if (settings.neuralMode && settings.bookPercent >= 100) {
+  if (isNeuralActive() && settings.bookPercent >= 100) {
     return '100% · Neural AI';
   }
   if (settings.bookPercent >= 100) {
@@ -748,6 +753,13 @@ function collectVisibleNeuralItems(): { idx: number; text: string }[] {
 
 function triggerNeuralVisiblePage(): void {
   if (!currentBook || !settings.neuralMode) return;
+  if (!getActiveMeta() || !isPackLoaded) {
+    settings.neuralMode = false;
+    cancelNeuralTranslation();
+    neuralTranslating = false;
+    setActiveNeuralModel('');
+    return;
+  }
   const items = collectVisibleNeuralItems();
 
   if (items.length === 0) {
@@ -785,7 +797,7 @@ function triggerNeuralVisiblePage(): void {
 }
 
 function scheduleNeuralVisiblePage(delayMs = 220): void {
-  if (!settings.neuralMode || !currentBook) return;
+  if (!isNeuralActive() || !currentBook) return;
   if (neuralScrollTimer !== null) window.clearTimeout(neuralScrollTimer);
   neuralScrollTimer = window.setTimeout(() => {
     neuralScrollTimer = null;
@@ -845,7 +857,7 @@ function openBook(
     requestAnimationFrame(() => measurePagination(true));
   }
 
-  if (settings.neuralMode) {
+  if (isNeuralActive()) {
     scheduleNeuralVisiblePage(180);
   }
 
@@ -1392,9 +1404,17 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
 
   const aiBtn = makeButton(
     `${ICONS.sparkles}<span>AI</span>`,
-    'gloss-action-btn',
-    () => requestNeuralModelAccess(runAiTranslate),
-    'Translate this selection with on-device Neural AI'
+    `gloss-action-btn ${!activeMetaSel || !isPackLoaded ? 'is-dimmed' : ''}`,
+    () => {
+      if (!activeMetaSel || !isPackLoaded) {
+        showToast('Download a language pack first');
+        return;
+      }
+      requestNeuralModelAccess(runAiTranslate);
+    },
+    activeMetaSel && isPackLoaded
+      ? 'Translate this selection with on-device Neural AI'
+      : 'Download a language pack first to use Neural AI'
   );
   aiBtn.style.flex = '0 0 auto';
 
@@ -1445,7 +1465,7 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   card.style.top = `${topPos}px`;
 
   // Auto-upgrade with Neural AI instantaneously if the worker model is already loaded & warm
-  if (!existingCustom && getNeuralState().status === 'ready') {
+  if (!existingCustom && activeMetaSel && isPackLoaded && getNeuralState().status === 'ready') {
     runAiTranslate();
   }
 }
@@ -1536,7 +1556,7 @@ function goPage(delta: number): void {
     applyPageTransform();
     saveBookProgress();
     updateFooterOnly();
-    if (settings.neuralMode) scheduleNeuralVisiblePage(280);
+    if (isNeuralActive()) scheduleNeuralVisiblePage(280);
   } else if (delta > 0 && currentChapterIndex + 1 < currentBook.chapters.length) {
     currentChapterIndex++;
     currentPageIndex = 0;
@@ -1544,7 +1564,7 @@ function goPage(delta: number): void {
     renderApp();
     requestAnimationFrame(() => {
       measurePagination(false);
-      if (settings.neuralMode) scheduleNeuralVisiblePage(280);
+      if (isNeuralActive()) scheduleNeuralVisiblePage(280);
     });
   } else if (delta < 0 && currentChapterIndex > 0) {
     currentChapterIndex--;
@@ -1553,7 +1573,7 @@ function goPage(delta: number): void {
     renderApp();
     requestAnimationFrame(() => {
       measurePagination(true);
-      if (settings.neuralMode) scheduleNeuralVisiblePage(280);
+      if (isNeuralActive()) scheduleNeuralVisiblePage(280);
     });
   }
 }
@@ -1579,9 +1599,9 @@ function goChapter(index: number): void {
   if (settings.layout === 'page') {
     requestAnimationFrame(() => {
       measurePagination(false);
-      if (settings.neuralMode) scheduleNeuralVisiblePage(280);
+      if (isNeuralActive()) scheduleNeuralVisiblePage(280);
     });
-  } else if (settings.neuralMode) {
+  } else if (isNeuralActive()) {
     scheduleNeuralVisiblePage(120);
   }
 }
@@ -1735,12 +1755,16 @@ function renderControlbar(): HTMLElement {
   const bar = document.createElement('div');
   bar.className = 'controlbar';
 
+  const metaCtrl = getActiveMeta();
+  const hasActivePack = Boolean(metaCtrl && isPackLoaded);
+  const neuralActive = isNeuralActive();
+
   const sliderGroup = document.createElement('div');
   sliderGroup.className = 'slider-group';
 
   const lbl = document.createElement('span');
   lbl.className = 'control-label';
-  lbl.textContent = 'Russian Level';
+  lbl.textContent = hasActivePack && metaCtrl ? `${metaCtrl.name} Level` : 'Language Level';
 
   const range = document.createElement('input');
   range.type = 'range';
@@ -1748,46 +1772,63 @@ function renderControlbar(): HTMLElement {
   range.min = '0';
   range.max = '100';
   range.step = '1';
-  range.value = String(settings.bookPercent);
+  range.value = String(hasActivePack ? settings.bookPercent : 0);
+  range.disabled = !hasActivePack;
+  if (!hasActivePack) {
+    range.title = 'Download a language pack first';
+  }
 
-  const pill = document.createElement('span');
-  pill.className = 'word-count-pill';
-  pill.id = 'word-count-pill';
-  pill.textContent = formatCutoffLabel();
+  let pill: HTMLElement;
+  if (hasActivePack) {
+    pill = document.createElement('span');
+    pill.className = 'word-count-pill';
+    pill.id = 'word-count-pill';
+    pill.textContent = formatCutoffLabel();
+  } else {
+    pill = makeButton(
+      'No language pack',
+      'word-count-pill is-empty',
+      () => returnToLibrary(),
+      'Choose a language pack to download'
+    );
+    pill.id = 'word-count-pill';
+  }
 
   const presets = document.createElement('div');
   presets.className = 'preset-pills';
   for (const val of [25, 50, 70, 85, 100]) {
     const pBtn = makeButton(
       `${val}%`,
-      `preset-pill ${settings.bookPercent === val ? 'active' : ''}`,
+      `preset-pill ${hasActivePack && settings.bookPercent === val ? 'active' : ''}`,
       () => {
+        if (!hasActivePack) return;
         settings.bookPercent = val;
         persistNow();
         recomputeStats();
         renderApp();
       }
     );
+    pBtn.disabled = !hasActivePack;
     presets.appendChild(pBtn);
   }
 
   const coverage = document.createElement('span');
   coverage.className = 'coverage-badge';
   coverage.id = 'coverage-badge';
-  const metaCtrl = getActiveMeta();
-  const dictLabel = isPackLoaded
+  const dictLabel = hasActivePack
     ? `${metaCtrl?.shortCode ?? ''} ${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K`.trim()
     : 'No pack';
-  if (bookStats) {
+  if (hasActivePack && bookStats) {
     coverage.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictLabel}`;
-  } else if (isPackLoaded) {
+  } else if (hasActivePack) {
     const pStats = computePreviewCoverage();
     coverage.innerHTML = `<span class="dict-status-dot"></span>${pStats.coveragePct.toFixed(1)}% preview · ${dictLabel}`;
   } else {
-    coverage.textContent = 'Select a language pack below';
+    coverage.textContent = currentBook ? 'Pick a language pack' : 'Select a language pack below';
   }
 
   range.addEventListener('input', () => {
+    if (!hasActivePack) return;
     settings.bookPercent = Number(range.value);
     recomputeStats();
     pill.textContent = formatCutoffLabel();
@@ -1805,6 +1846,7 @@ function renderControlbar(): HTMLElement {
     }
   });
   range.addEventListener('change', () => {
+    if (!hasActivePack) return;
     persistNow();
     if (activeDrawer !== 'none') renderApp();
     if (settings.layout === 'page' && currentBook) {
@@ -1820,15 +1862,21 @@ function renderControlbar(): HTMLElement {
   toggleGroup.appendChild(
     makeButton(
       `Phrases`,
-      `chip-toggle ${settings.usePhrases ? 'active' : ''}`,
+      `chip-toggle ${hasActivePack && settings.usePhrases ? 'active' : ''} ${!hasActivePack ? 'is-dimmed' : ''}`,
       () => {
+        if (!hasActivePack) {
+          showToast('Download a language pack first');
+          return;
+        }
         settings.usePhrases = !settings.usePhrases;
         persistNow();
         recomputePotential();
         recomputeStats();
         renderApp();
       },
-      'Translate multi-word phrases, contractions, and grammatical agreement'
+      hasActivePack
+        ? 'Translate multi-word phrases, contractions, and grammatical agreement'
+        : 'Download a language pack first'
     )
   );
 
@@ -1897,9 +1945,9 @@ function renderControlbar(): HTMLElement {
   toggleGroup.appendChild(
     makeButton(
       `${ICONS.sparkles}<span>Neural AI</span>`,
-      `chip-toggle ${settings.neuralMode ? 'active' : ''}`,
+      `chip-toggle ${neuralActive ? 'active' : ''} ${!hasActivePack ? 'is-dimmed' : ''}`,
       () => {
-        if (!metaCtrl) {
+        if (!hasActivePack || !metaCtrl) {
           showToast('Download a language pack first');
           return;
         }
@@ -1923,7 +1971,7 @@ function renderControlbar(): HTMLElement {
           }
         });
       },
-      metaCtrl
+      hasActivePack && metaCtrl
         ? `Toggle full-sentence on-device Neural AI translation (${metaCtrl.neuralModel}, ~110 MB cached once)`
         : 'Download a language pack first to use Neural AI'
     )
@@ -2278,7 +2326,10 @@ function renderWelcome(): HTMLElement {
   privacyLink.className = 'footer-link-btn';
   privacyLink.textContent = 'Privacy Policy';
   const langNote = document.createElement('span');
-  langNote.textContent = 'Currently supporting Russian';
+  const activeWelcomeMeta = getActiveMeta();
+  langNote.textContent = activeWelcomeMeta && isPackLoaded
+    ? `Active pack: ${activeWelcomeMeta.name}`
+    : 'Opt-in packs: Spanish & Russian';
   welcomeLinks.append(langNote, aboutBtn, privacyLink);
   card.appendChild(welcomeLinks);
 
@@ -2302,7 +2353,7 @@ function buildChapterContent(inner: HTMLElement): void {
   const metaRight = document.createElement('span');
   const chCov = chapterCoverageCache.get(ch.id) ?? 0;
   const activeMetaHdr = getActiveMeta();
-  metaRight.textContent = settings.neuralMode
+  metaRight.textContent = isNeuralActive()
     ? `${ch.wordCount.toLocaleString()} words · Neural AI`
     : activeMetaHdr && isPackLoaded
       ? `${ch.wordCount.toLocaleString()} words · ${chCov.toFixed(1)}% ${activeMetaHdr.name}`
@@ -2430,7 +2481,7 @@ function renderBlockBody(
   seenInChapter: Set<number>
 ): void {
   el.dataset.neuralIdx = String(blockIdx);
-  if (settings.neuralMode) {
+  if (isNeuralActive()) {
     const cached = getCachedTranslation(blk.text);
     if (cached) {
       el.classList.add('neural-block');
@@ -2485,7 +2536,7 @@ function renderReaderViewport(): HTMLElement {
     let scrollTick: number | null = null;
     vp.addEventListener('scroll', () => {
       hideGloss();
-      if (settings.neuralMode) scheduleNeuralVisiblePage(360);
+      if (isNeuralActive()) scheduleNeuralVisiblePage(360);
       if (scrollTick !== null) return;
       scrollTick = window.setTimeout(() => {
         scrollTick = null;
@@ -2552,9 +2603,13 @@ function renderVocabDrawer(): HTMLElement {
 
   const header = document.createElement('div');
   header.className = 'drawer-header';
+  const dictMeta = getActiveMeta();
   const title = document.createElement('div');
   title.className = 'drawer-title';
-  title.textContent = `Russian Dictionary (${TOTAL_VOCAB_COUNT.toLocaleString()})`;
+  title.textContent =
+    dictMeta && isPackLoaded
+      ? `${dictMeta.name} Dictionary (${TOTAL_VOCAB_COUNT.toLocaleString()})`
+      : 'Dictionary (No pack)';
   header.append(
     title,
     makeButton(ICONS.x, 'btn btn-ghost btn-icon', () => {
@@ -2620,7 +2675,8 @@ function renderVocabDrawer(): HTMLElement {
   const searchInput = document.createElement('input');
   searchInput.type = 'search';
   searchInput.className = 'input-field';
-  searchInput.placeholder = 'Search Russian or English...';
+  searchInput.placeholder =
+    dictMeta && isPackLoaded ? `Search ${dictMeta.name} or English...` : 'Search words...';
   searchInput.value = vocabSearch;
   searchInput.addEventListener('input', () => {
     vocabSearch = searchInput.value.trim().toLowerCase();
@@ -2693,7 +2749,9 @@ function renderVocabDrawer(): HTMLElement {
   body.appendChild(listWrap);
 
   const attr = makeButton(
-    'Lexicon: OpenRussian (CC BY-SA 4.0) & FrequencyWords · Licenses',
+    dictMeta && isPackLoaded
+      ? `Lexicon: ${dictMeta.sourceLabel} (${dictMeta.licenseLabel}) · Licenses`
+      : 'Licenses & Data Attributions',
     'vocab-attr-btn',
     () => showCreditsModal(),
     'View full data, model, and software attributions'
@@ -3354,11 +3412,13 @@ document.addEventListener('keydown', (ev) => {
   }
 
   if (ev.key === 's' || ev.key === 'S') {
+    if (!getActiveMeta()?.hasStress) return;
     settings.showStress = !settings.showStress;
     persistNow();
     renderApp();
     showToast(`Stress marks ${settings.showStress ? 'on' : 'off'}`);
   } else if (ev.key === 't' || ev.key === 'T') {
+    if (!getActiveMeta()?.hasTranslit) return;
     const order: TranslitMode[] = ['hover', 'inline', 'off'];
     settings.translitMode = order[(order.indexOf(settings.translitMode) + 1) % order.length];
     persistNow();
@@ -3454,7 +3514,7 @@ onDictionaryLoaded(() => {
 });
 
 onNeuralStateChange(() => {
-  if (settings.neuralMode && currentBook) updateNeuralBannerOnly();
+  if (isNeuralActive() && currentBook) updateNeuralBannerOnly();
 });
 
 registerBackButtonHandler(() => {
@@ -3529,10 +3589,15 @@ async function hydrateFromDevice(): Promise<void> {
 
   if (settings.activeLanguage && isPackInstalledLocal(settings.activeLanguage)) {
     await activateInstalledLanguage(settings.activeLanguage, { silent: true });
-  } else if (settings.activeLanguage && !isPackInstalledLocal(settings.activeLanguage)) {
-    // Active language cache was cleared externally — revert cleanly to none installed
+  } else {
+    // Active language is unset or its cache was cleared — keep Neural AI disarmed
+    const changed = Boolean(settings.activeLanguage || settings.neuralMode);
     settings.activeLanguage = null;
-    persistNow();
+    settings.neuralMode = false;
+    cancelNeuralTranslation();
+    neuralTranslating = false;
+    setActiveNeuralModel('');
+    if (changed) persistNow();
   }
 
   savedLibrary = await listLibraryBooks();

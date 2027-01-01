@@ -21,9 +21,7 @@ interface WorkerOutMessage {
   message?: string;
 }
 
-const DEFAULT_MODEL = 'Xenova/opus-mt-en-ru';
-
-let currentModel = DEFAULT_MODEL;
+let currentModel = '';
 let loadedModel = '';
 let status: NeuralStatus = 'idle';
 let errorText = '';
@@ -66,7 +64,7 @@ export function setActiveNeuralModel(model: string): void {
   if (model === currentModel) return;
   cancelNeuralTranslation();
   currentModel = model;
-  if (loadedModel !== model) {
+  if (!model || loadedModel !== model) {
     status = 'idle';
     loadProgress = 0;
     loadDetail = '';
@@ -95,6 +93,7 @@ export function getNeuralState(): {
 }
 
 export function getCachedTranslation(text: string, model = currentModel): string | undefined {
+  if (!model) return undefined;
   return translationCache.get(cacheKey(model, text));
 }
 
@@ -215,6 +214,9 @@ export function cancelNeuralTranslation(): void {
 export function translateSnippetNeural(text: string, model = currentModel): Promise<string> {
   const trimmed = text.trim();
   if (!trimmed) return Promise.resolve('');
+  if (!model) {
+    return Promise.reject(new Error('Download a language pack first to use Neural AI.'));
+  }
   const cached = translationCache.get(cacheKey(model, trimmed));
   if (cached) return Promise.resolve(cached);
 
@@ -248,6 +250,14 @@ export function startChapterNeuralTranslation(
   model = currentModel
 ): { queued: number } {
   cancelNeuralTranslation();
+
+  if (!model) {
+    status = 'idle';
+    errorText = '';
+    notify();
+    callbacks.onError('Download a language pack first to use Neural AI.');
+    return { queued: 0 };
+  }
 
   const missing = items.filter(
     (it) => it.text.trim().length > 0 && !translationCache.has(cacheKey(model, it.text))

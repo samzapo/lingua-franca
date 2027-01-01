@@ -13,11 +13,12 @@ describe('Persisted state normalization', () => {
     expect(empty.lastOpenedBookId).toBeNull();
   });
 
-  it('migrates legacy v2 Russian state seamlessly without forcing auto-download', () => {
+  it('migrates legacy v2 Russian state seamlessly without forcing auto-download or Neural AI', () => {
     const migrated = normalizePersistedState({
       settings: {
         ...DEFAULT_SETTINGS,
         bookPercent: 85,
+        neuralMode: true,
         theme: 'dark',
         layout: 'page',
       },
@@ -33,6 +34,7 @@ describe('Persisted state normalization', () => {
     });
 
     expect(migrated.settings.activeLanguage).toBeNull();
+    expect(migrated.settings.neuralMode).toBe(false);
     expect(migrated.settings.bookPercent).toBe(85);
     expect(migrated.settings.theme).toBe('dark');
     expect(migrated.settings.layout).toBe('page');
@@ -42,6 +44,28 @@ describe('Persisted state normalization', () => {
     expect(migrated.customEntriesByLang.ru?.[0].targetStress).toBe('мармела́д');
     expect(migrated.progressByBook.ep_abc.chapterIndex).toBe(4);
     expect(migrated.lastOpenedBookId).toBe('ep_abc');
+  });
+
+  it('disarms neuralMode whenever activeLanguage is null', () => {
+    const noLang = normalizePersistedState({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        activeLanguage: null,
+        neuralMode: true,
+      },
+    });
+    expect(noLang.settings.activeLanguage).toBeNull();
+    expect(noLang.settings.neuralMode).toBe(false);
+
+    const withLang = normalizePersistedState({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        activeLanguage: 'es',
+        neuralMode: true,
+      },
+    });
+    expect(withLang.settings.activeLanguage).toBe('es');
+    expect(withLang.settings.neuralMode).toBe(true);
   });
 
   it('preserves multi-language state for Spanish and Russian independently', () => {

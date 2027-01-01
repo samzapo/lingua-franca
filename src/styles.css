@@ -430,8 +430,47 @@ button {
   background: var(--accent-soft);
   padding: 3px 9px;
   border-radius: 999px;
-  min-width: 82px;
+  min-width: 108px;
   text-align: center;
+  white-space: nowrap;
+  border: 1px solid transparent;
+}
+
+.word-count-pill.is-empty {
+  cursor: pointer;
+  color: var(--text-muted);
+  background: var(--bg-elevated);
+  border-color: var(--border-strong);
+}
+
+.word-count-pill.is-empty:hover {
+  color: var(--text-main);
+  border-color: var(--accent);
+}
+
+.range-input:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.range-input:disabled::-webkit-slider-thumb {
+  cursor: not-allowed;
+  background: var(--text-muted);
+}
+
+.range-input:disabled::-moz-range-thumb {
+  cursor: not-allowed;
+  background: var(--text-muted);
+}
+
+.preset-pill:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.chip-toggle.is-dimmed,
+.gloss-action-btn.is-dimmed {
+  opacity: 0.5;
 }
 
 .preset-pills {
@@ -1576,19 +1615,6 @@ button {
   border-radius: 50%;
   background: var(--teal);
   margin-right: 4px;
-}
-
-.word-count-pill {
-  font-family: var(--font-mono);
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--accent);
-  background: var(--accent-soft);
-  padding: 3px 9px;
-  border-radius: 999px;
-  min-width: 108px;
-  text-align: center;
-  white-space: nowrap;
 }
 
 .ru-word.custom-word {

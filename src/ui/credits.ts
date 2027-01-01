@@ -88,7 +88,7 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   title.textContent = 'About & Licenses';
   const subtitle = document.createElement('div');
   subtitle.className = 'modal-subtitle';
-  subtitle.textContent = 'lingua-franca v0.2.1 — Progressive Diglot Ebook Reader';
+  subtitle.textContent = 'lingua-franca v0.2.2 — Progressive Diglot Ebook Reader';
   titleWrap.append(title, subtitle);
 
   const closeBtn = document.createElement('button');

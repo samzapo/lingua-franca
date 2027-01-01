@@ -1,7 +1,7 @@
 {
   "name": "lingua-franca",
   "short_name": "lingua-franca",
-  "description": "A progressive diglot ebook reader that weaves target-language vocabulary into English ebooks (currently supporting Russian).",
+  "description": "A progressive diglot ebook reader that weaves target-language vocabulary into English ebooks with opt-in downloadable language packs (Spanish & Russian).",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

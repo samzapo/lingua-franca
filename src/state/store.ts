@@ -162,6 +162,8 @@ export function normalizePersistedState(
       ...DEFAULT_SETTINGS,
       ...rawSettings,
       activeLanguage,
+      // Never allow Neural AI to stay armed without an active language pack
+      neuralMode: activeLanguage !== null ? Boolean(rawSettings.neuralMode) : false,
     },
     excludedRanksByLang,
     includedRanksByLang,
