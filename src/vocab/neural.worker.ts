@@ -1,15 +1,15 @@
 /**
- * Dedicated ES Module Web Worker for on-device English -> Russian translation
- * using @huggingface/transformers (Xenova/opus-mt-en-ru, quantized q8 ONNX).
+ * Dedicated ES Module Web Worker for on-device English -> target-language translation
+ * using @huggingface/transformers (Helsinki-NLP OPUS-MT quantized q8 ONNX models).
  *
  * Keeping ONNX Runtime WASM compilation and decoding off the main thread prevents
  * UI freezes, and setting num_beams: 1 (greedy decoding) cuts mobile inference
- * latency by ~4x-6x vs the model's default beam search (num_beams: 4).
+ * latency by ~4x-6x vs beam search.
  */
 
 type WorkerInMessage =
-  | { type: 'translate'; jobId: number; items: { idx: number; text: string }[] }
-  | { type: 'translate-snippet'; reqId: number; text: string }
+  | { type: 'translate'; model: string; jobId: number; items: { idx: number; text: string }[] }
+  | { type: 'translate-snippet'; model: string; reqId: number; text: string }
   | { type: 'cancel'; jobId: number };
 
 interface TransformersProgress {
@@ -30,20 +30,23 @@ const workerScope = globalThis as unknown as {
   postMessage: (msg: unknown) => void;
 };
 
+let activeModel = '';
 let translator: TranslatorFn | null = null;
 let loadPromise: Promise<TranslatorFn> | null = null;
 let canceledJobId = -1;
 
 const FILE_PROGRESS = new Map<string, { loaded: number; total: number }>();
 
-function emitProgress(phase: 'download' | 'compile', pct: number, detail: string): void {
-  workerScope.postMessage({ type: 'model-progress', phase, progress: pct, detail });
+function emitProgress(phase: 'download' | 'compile', pct: number, detail: string, model: string): void {
+  workerScope.postMessage({ type: 'model-progress', phase, progress: pct, detail, model });
 }
 
-async function getTranslator(): Promise<TranslatorFn> {
-  if (translator) return translator;
-  if (loadPromise) return loadPromise;
+async function getTranslator(model: string): Promise<TranslatorFn> {
+  if (translator && activeModel === model) return translator;
+  if (loadPromise && activeModel === model) return loadPromise;
 
+  activeModel = model;
+  translator = null;
   loadPromise = (async () => {
     const mod = (await import('@huggingface/transformers')) as unknown as {
       env: {
@@ -61,16 +64,13 @@ async function getTranslator(): Promise<TranslatorFn> {
       };
       pipeline: (
         task: string,
-        model: string,
+        modelId: string,
         options?: Record<string, unknown>
       ) => Promise<TranslatorFn>;
     };
 
     mod.env.allowLocalModels = false;
     mod.env.useBrowserCache = true;
-    // GitHub Pages and Capacitor Android WebView serve without COOP/COEP headers,
-    // so force single-threaded WASM inside this worker. Point wasmPaths at our
-    // bundled dist/onnx/ pair so no JS/WASM runtime is fetched from a CDN.
     if (mod.env.backends?.onnx?.wasm) {
       mod.env.backends.onnx.wasm.numThreads = 1;
       mod.env.backends.onnx.wasm.proxy = false;
@@ -83,7 +83,7 @@ async function getTranslator(): Promise<TranslatorFn> {
     FILE_PROGRESS.clear();
     let reportedCompile = false;
 
-    const pipe = await mod.pipeline('translation', 'Xenova/opus-mt-en-ru', {
+    const pipe = await mod.pipeline('translation', model, {
       dtype: 'q8',
       progress_callback: (info: TransformersProgress) => {
         if (info.status === 'progress' && info.file && typeof info.total === 'number' && info.total > 0) {
@@ -96,7 +96,7 @@ async function getTranslator(): Promise<TranslatorFn> {
           }
           const pct = sumTotal > 0 ? Math.min(99, Math.round((sumLoaded / sumTotal) * 100)) : 0;
           const shortFile = info.file.split('/').pop() || info.file;
-          emitProgress('download', pct, shortFile);
+          emitProgress('download', pct, shortFile, model);
         } else if (info.status === 'done' && !reportedCompile) {
           let allDone = true;
           for (const v of FILE_PROGRESS.values()) {
@@ -107,17 +107,22 @@ async function getTranslator(): Promise<TranslatorFn> {
           }
           if (allDone && FILE_PROGRESS.size >= 2) {
             reportedCompile = true;
-            emitProgress('compile', 100, 'Compiling WASM model…');
+            emitProgress('compile', 100, 'Compiling WASM model…', model);
           }
         }
       },
     });
 
-    translator = pipe;
-    workerScope.postMessage({ type: 'model-ready' });
+    if (activeModel === model) {
+      translator = pipe;
+      workerScope.postMessage({ type: 'model-ready', model });
+    }
     return pipe;
   })().catch((err) => {
-    loadPromise = null;
+    if (activeModel === model) {
+      loadPromise = null;
+      activeModel = '';
+    }
     throw err;
   });
 
@@ -151,7 +156,7 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
   if (msg.type === 'translate-snippet') {
     void (async () => {
       try {
-        const pipe = await getTranslator();
+        const pipe = await getTranslator(msg.model);
         const trimmed = msg.text.trim();
         const tokenCap = Math.min(180, Math.max(24, Math.ceil(trimmed.length * 0.85) + 16));
         const res = await pipe(trimmed, {
@@ -161,6 +166,7 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
         });
         workerScope.postMessage({
           type: 'snippet-done',
+          model: msg.model,
           reqId: msg.reqId,
           source: msg.text,
           translated: res[0]?.translation_text?.trim() || trimmed,
@@ -176,7 +182,7 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
   if (msg.type === 'translate') {
     void (async () => {
       try {
-        const pipe = await getTranslator();
+        const pipe = await getTranslator(msg.model);
         let done = 0;
         const total = msg.items.length;
 
@@ -184,11 +190,11 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
           if (canceledJobId === msg.jobId) return;
 
           const trimmed = item.text.trim();
-          // Skip punctuation/number-only headings like "[ 1 ]"
           if (!/[A-Za-z]/.test(trimmed)) {
             done++;
             workerScope.postMessage({
               type: 'item-done',
+              model: msg.model,
               jobId: msg.jobId,
               idx: item.idx,
               source: item.text,
@@ -215,6 +221,7 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
           done++;
           workerScope.postMessage({
             type: 'item-done',
+            model: msg.model,
             jobId: msg.jobId,
             idx: item.idx,
             source: item.text,

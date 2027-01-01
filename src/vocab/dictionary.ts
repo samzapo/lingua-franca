@@ -1,13 +1,14 @@
-import coreRaw from './russian-core.json';
 import { transliterateRussian } from './translit';
 import {
   POS_CODE_TO_POS,
   type AdjForms,
   type CompactVocabRow,
+  type EsVerbForms,
+  type LanguageId,
   type NounForms,
   type PartOfSpeech,
   type PosCode,
-  type VerbForms,
+  type RuVerbForms,
   type VocabEntry,
 } from './types';
 
@@ -25,8 +26,9 @@ export const POS_LABELS: Record<PartOfSpeech, string> = {
   intj: 'Interjection',
 };
 
-function decodeVerbForms(arr: string[]): VerbForms {
+function decodeRuVerbForms(arr: string[]): RuVerbForms {
   return {
+    kind: 'ru',
     pastM: arr[0] || '',
     pastF: arr[1] || '',
     pastN: arr[2] || '',
@@ -41,10 +43,38 @@ function decodeVerbForms(arr: string[]): VerbForms {
   };
 }
 
-function decodeNounForms(arr: string[]): NounForms {
+function decodeEsVerbForms(arr: string[]): EsVerbForms {
+  return {
+    kind: 'es',
+    pretSg1: arr[0] || '',
+    pretSg2: arr[1] || '',
+    pretSg3: arr[2] || '',
+    pretPl1: arr[3] || '',
+    pretPl2: arr[4] || '',
+    pretPl3: arr[5] || '',
+    presSg1: arr[6] || '',
+    presSg2: arr[7] || '',
+    presSg3: arr[8] || '',
+    presPl1: arr[9] || '',
+    presPl2: arr[10] || '',
+    presPl3: arr[11] || '',
+    impSg: arr[12] || '',
+    gerund: arr[13] || '',
+    pp: arr[14] || '',
+    impfSg3: arr[15] || '',
+  };
+}
+
+function decodeNounForms(lang: LanguageId, arr: string[]): NounForms {
   const g = arr[0];
   const gender: NounForms['gender'] =
     g === 'm' || g === 'f' || g === 'n' || g === 'pl' ? g : '';
+  if (lang === 'es') {
+    return {
+      gender,
+      plNom: arr[1] || '',
+    };
+  }
   return {
     gender,
     plNom: arr[1] || '',
@@ -60,7 +90,14 @@ function decodeNounForms(arr: string[]): NounForms {
   };
 }
 
-function decodeAdjForms(arr: string[]): AdjForms {
+function decodeAdjForms(lang: LanguageId, arr: string[]): AdjForms {
+  if (lang === 'es') {
+    return {
+      fNom: arr[0] || '',
+      plNom: arr[1] || '',
+      fPl: arr[2] || '',
+    };
+  }
   return {
     fNom: arr[0] || '',
     nNom: arr[1] || '',
@@ -73,39 +110,48 @@ function decodeAdjForms(arr: string[]): AdjForms {
   };
 }
 
-function decodeRow(row: CompactVocabRow, rank: number): VocabEntry {
-  const [ru, ruStress, posCode, gloss, en, forms] = row;
+function decodeRow(lang: LanguageId, row: CompactVocabRow, rank: number): VocabEntry {
+  const [target, targetStress, posCode, gloss, en, forms] = row;
   const pos = POS_CODE_TO_POS[posCode as PosCode] ?? 'adv';
+  const isRu = lang === 'ru';
   const entry: VocabEntry = {
     rank,
-    ru,
-    ruStress,
+    target,
+    targetStress: targetStress || target,
     pos,
-    gloss: gloss || en[0] || ru,
+    gloss: gloss || en[0] || target,
     en,
-    translit: transliterateRussian(ruStress, true),
-    translitPlain: transliterateRussian(ruStress, false),
+    translit: isRu ? transliterateRussian(targetStress || target, true) : '',
+    translitPlain: isRu ? transliterateRussian(targetStress || target, false) : '',
   };
   if (forms && forms.length > 0) {
-    if (posCode === 'v') entry.verb = decodeVerbForms(forms);
-    else if (posCode === 'n') entry.noun = decodeNounForms(forms);
-    else if (posCode === 'a') entry.adj = decodeAdjForms(forms);
+    if (posCode === 'v') entry.verb = lang === 'es' ? decodeEsVerbForms(forms) : decodeRuVerbForms(forms);
+    else if (posCode === 'n') entry.noun = decodeNounForms(lang, forms);
+    else if (posCode === 'a') entry.adj = decodeAdjForms(lang, forms);
   }
   return entry;
 }
 
-/** Active dictionary arrays/maps — starts instantly with Core 1,000, upgrades to 22,000+ when fetched. */
-export let RUSSIAN_DICT: VocabEntry[] = [];
+/** Active dictionary arrays/maps — starts EMPTY until the user installs/selects an opt-in language pack. */
+export let ACTIVE_LANG: LanguageId | null = null;
+export let ACTIVE_DICT: VocabEntry[] = [];
 export let VOCAB_BY_RANK = new Map<number, VocabEntry>();
 export let ENGLISH_TO_ENTRY = new Map<string, VocabEntry>();
 export let TOTAL_VOCAB_COUNT = 0;
-export let isFullDictLoaded = false;
+export let isPackLoaded = false;
 
-let fullLoadPromise: Promise<boolean> | null = null;
 const dictListeners = new Set<() => void>();
 
-function installRows(rows: CompactVocabRow[]): void {
-  const entries = rows.map((r, idx) => decodeRow(r, idx + 1));
+export function onDictionaryLoaded(listener: () => void): () => void {
+  dictListeners.add(listener);
+  return () => dictListeners.delete(listener);
+}
+
+/**
+ * Activate a downloaded (or test-injected) language pack in memory.
+ */
+export function installLanguagePackRows(lang: LanguageId, rows: CompactVocabRow[]): void {
+  const entries = rows.map((r, idx) => decodeRow(lang, r, idx + 1));
   const byRank = new Map<number, VocabEntry>();
   const byEn = new Map<string, VocabEntry>();
 
@@ -119,48 +165,21 @@ function installRows(rows: CompactVocabRow[]): void {
     }
   }
 
-  RUSSIAN_DICT = entries;
+  ACTIVE_LANG = lang;
+  ACTIVE_DICT = entries;
   VOCAB_BY_RANK = byRank;
   ENGLISH_TO_ENTRY = byEn;
   TOTAL_VOCAB_COUNT = entries.length;
+  isPackLoaded = true;
+  for (const fn of dictListeners) fn();
 }
 
-// Install instant top-1,000 core immediately on module evaluation
-installRows(coreRaw as CompactVocabRow[]);
-
-export function onDictionaryLoaded(listener: () => void): () => void {
-  dictListeners.add(listener);
-  return () => dictListeners.delete(listener);
-}
-
-/**
- * Lazily load the full ~22,200-entry OpenRussian dictionary (with verb conjugations,
- * noun case declensions, and adjective gender/number tables) from ./data/russian-dict.json.
- */
-export function loadFullDictionary(): Promise<boolean> {
-  if (isFullDictLoaded) return Promise.resolve(true);
-  if (fullLoadPromise) return fullLoadPromise;
-
-  fullLoadPromise = (async () => {
-    try {
-      const res = await fetch('./data/russian-dict.json', { cache: 'force-cache' });
-      if (!res.ok) return false;
-      const rows = (await res.json()) as CompactVocabRow[];
-      if (!Array.isArray(rows) || rows.length < RUSSIAN_DICT.length) return false;
-      installRows(rows);
-      isFullDictLoaded = true;
-      for (const fn of dictListeners) fn();
-      return true;
-    } catch {
-      fullLoadPromise = null;
-      return false;
-    }
-  })();
-
-  return fullLoadPromise;
-}
-
-/** For unit tests that inject rows directly or inspect the bundled core. */
-export function getCoreCount(): number {
-  return (coreRaw as CompactVocabRow[]).length;
+export function clearActiveDictionary(): void {
+  ACTIVE_LANG = null;
+  ACTIVE_DICT = [];
+  VOCAB_BY_RANK = new Map();
+  ENGLISH_TO_ENTRY = new Map();
+  TOTAL_VOCAB_COUNT = 0;
+  isPackLoaded = false;
+  for (const fn of dictListeners) fn();
 }

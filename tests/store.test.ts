@@ -2,18 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { DEFAULT_SETTINGS, normalizePersistedState } from '../src/state/store';
 
 describe('Persisted state normalization', () => {
-  it('fills defaults when restoring from empty or partial state', () => {
+  it('defaults to no active language pack on fresh install', () => {
     const empty = normalizePersistedState(null);
     expect(empty.settings).toEqual(DEFAULT_SETTINGS);
-    expect(empty.customEntries).toEqual([]);
-    expect(empty.excludedRanks).toEqual([]);
-    expect(empty.includedRanks).toEqual([]);
+    expect(empty.settings.activeLanguage).toBeNull();
+    expect(empty.excludedRanksByLang).toEqual({});
+    expect(empty.includedRanksByLang).toEqual({});
+    expect(empty.customEntriesByLang).toEqual({});
     expect(empty.progressByBook).toEqual({});
     expect(empty.lastOpenedBookId).toBeNull();
   });
 
-  it('preserves user settings, personal dictionary, progress, and last opened book', () => {
-    const state = normalizePersistedState({
+  it('migrates legacy v2 Russian state seamlessly without forcing auto-download', () => {
+    const migrated = normalizePersistedState({
       settings: {
         ...DEFAULT_SETTINGS,
         bookPercent: 85,
@@ -31,14 +32,35 @@ describe('Persisted state normalization', () => {
       lastOpenedBookId: 'ep_abc',
     });
 
-    expect(state.settings.bookPercent).toBe(85);
-    expect(state.settings.theme).toBe('dark');
-    expect(state.settings.layout).toBe('page');
-    expect(state.excludedRanks).toEqual([12, 40]);
-    expect(state.includedRanks).toEqual([550]);
-    expect(state.customEntries).toHaveLength(1);
-    expect(state.customEntries[0].ruStress).toBe('ползу́н');
-    expect(state.progressByBook.ep_abc.chapterIndex).toBe(4);
-    expect(state.lastOpenedBookId).toBe('ep_abc');
+    expect(migrated.settings.activeLanguage).toBeNull();
+    expect(migrated.settings.bookPercent).toBe(85);
+    expect(migrated.settings.theme).toBe('dark');
+    expect(migrated.settings.layout).toBe('page');
+    expect(migrated.excludedRanksByLang.ru).toEqual([12, 40]);
+    expect(migrated.includedRanksByLang.ru).toEqual([550]);
+    expect(migrated.customEntriesByLang.ru).toHaveLength(1);
+    expect(migrated.customEntriesByLang.ru?.[0].targetStress).toBe('мармела́д');
+    expect(migrated.progressByBook.ep_abc.chapterIndex).toBe(4);
+    expect(migrated.lastOpenedBookId).toBe('ep_abc');
+  });
+
+  it('preserves multi-language state for Spanish and Russian independently', () => {
+    const state = normalizePersistedState({
+      settings: {
+        ...DEFAULT_SETTINGS,
+        activeLanguage: 'es',
+      },
+      excludedRanksByLang: { es: [5], ru: [12] },
+      customEntriesByLang: {
+        es: [{ id: 's1', en: 'wonderland', targetStress: 'maravillas', createdAt: 1 }],
+        ru: [{ id: 'r1', en: 'wonderland', targetStress: 'зазерка́лье', createdAt: 2 }],
+      },
+    });
+
+    expect(state.settings.activeLanguage).toBe('es');
+    expect(state.excludedRanksByLang.es).toEqual([5]);
+    expect(state.excludedRanksByLang.ru).toEqual([12]);
+    expect(state.customEntriesByLang.es?.[0].targetStress).toBe('maravillas');
+    expect(state.customEntriesByLang.ru?.[0].targetStress).toBe('зазерка́лье');
   });
 });

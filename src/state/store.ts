@@ -1,3 +1,6 @@
+import { isLanguageId } from '../vocab/languages';
+import type { LanguageId } from '../vocab/types';
+
 export type ReaderTheme = 'ivory' | 'white' | 'sepia' | 'dark';
 export type FontFamily = 'serif' | 'book' | 'sans';
 export type HighlightStyle = 'tint' | 'underline' | 'plain';
@@ -6,11 +9,13 @@ export type InlineGlossMode = 'off' | 'first' | 'always';
 export type ReadingLayout = 'scroll' | 'page';
 
 export interface AppSettings {
+  /** Active installed language pack, or null when no language pack is active yet */
+  activeLanguage: LanguageId | null;
   /** Target percentage of book words to translate (0..100%) */
   bookPercent: number;
   /** Translate multi-word phrases, contractions, and dynamic grammatical agreements */
   usePhrases: boolean;
-  /** Optional in-browser neural full-sentence translation mode (loads Xenova/opus-mt-en-ru on demand) */
+  /** Optional in-browser neural full-sentence translation mode */
   neuralMode: boolean;
   showStress: boolean;
   translitMode: TranslitMode;
@@ -36,28 +41,30 @@ export interface BookProgress {
 export interface CustomDictEntry {
   id: string;
   en: string;
-  ruStress: string;
+  targetStress: string;
   gloss?: string;
   createdAt: number;
 }
 
 export interface PersistedState {
   settings: AppSettings;
-  excludedRanks: number[];
-  includedRanks: number[];
-  customEntries: CustomDictEntry[];
+  excludedRanksByLang: Partial<Record<LanguageId, number[]>>;
+  includedRanksByLang: Partial<Record<LanguageId, number[]>>;
+  customEntriesByLang: Partial<Record<LanguageId, CustomDictEntry[]>>;
   progressByBook: Record<string, BookProgress>;
   /** Most recently open book ID so refreshing resumes right where you left off */
   lastOpenedBookId: string | null;
 }
 
-const STORAGE_KEY = 'lingua_franca_state_v2';
+const STORAGE_KEY = 'lingua_franca_state_v3';
+const LEGACY_STORAGE_KEY_V2 = 'lingua_franca_state_v2';
 const LEGACY_STORAGE_KEY_V1 = 'lingua_franca_state_v1';
 const IDB_BACKUP_DB = 'lingua_franca_state_backup_v1';
 const IDB_BACKUP_STORE = 'kv';
-const IDB_BACKUP_KEY = 'state';
+const IDB_BACKUP_KEY = 'state_v3';
 
 export const DEFAULT_SETTINGS: AppSettings = {
+  activeLanguage: null,
   bookPercent: 70,
   usePhrases: true,
   neuralMode: false,
@@ -75,16 +82,90 @@ export const DEFAULT_SETTINGS: AppSettings = {
   layout: 'scroll',
 };
 
-export function normalizePersistedState(raw: Partial<PersistedState> | null | undefined): PersistedState {
-  const safe = raw ?? {};
+interface LegacyCustomEntry {
+  id: string;
+  en: string;
+  ruStress?: string;
+  targetStress?: string;
+  gloss?: string;
+  createdAt: number;
+}
+
+interface LegacyState {
+  settings?: Partial<AppSettings>;
+  excludedRanks?: number[];
+  includedRanks?: number[];
+  customEntries?: LegacyCustomEntry[];
+  excludedRanksByLang?: Partial<Record<LanguageId, number[]>>;
+  includedRanksByLang?: Partial<Record<LanguageId, number[]>>;
+  customEntriesByLang?: Partial<Record<LanguageId, LegacyCustomEntry[]>>;
+  progressByBook?: Record<string, BookProgress>;
+  lastOpenedBookId?: string | null;
+}
+
+function normalizeCustomEntry(e: LegacyCustomEntry): CustomDictEntry | null {
+  const ts = typeof e.targetStress === 'string' ? e.targetStress : e.ruStress;
+  if (!e || typeof e.en !== 'string' || typeof ts !== 'string' || !e.en.trim() || !ts.trim()) {
+    return null;
+  }
+  return {
+    id: typeof e.id === 'string' ? e.id : `c_${Date.now()}`,
+    en: e.en,
+    targetStress: ts,
+    gloss: typeof e.gloss === 'string' ? e.gloss : undefined,
+    createdAt: typeof e.createdAt === 'number' ? e.createdAt : Date.now(),
+  };
+}
+
+export function normalizePersistedState(
+  raw: Partial<PersistedState> | LegacyState | null | undefined
+): PersistedState {
+  const safe = (raw ?? {}) as LegacyState;
+  const rawSettings = safe.settings ?? {};
+  const activeLanguage: LanguageId | null = isLanguageId(rawSettings.activeLanguage)
+    ? rawSettings.activeLanguage
+    : null;
+
+  const excludedRanksByLang: Partial<Record<LanguageId, number[]>> = {};
+  if (safe.excludedRanksByLang && typeof safe.excludedRanksByLang === 'object') {
+    for (const [k, v] of Object.entries(safe.excludedRanksByLang)) {
+      if (isLanguageId(k) && Array.isArray(v)) excludedRanksByLang[k] = v;
+    }
+  } else if (Array.isArray(safe.excludedRanks) && safe.excludedRanks.length > 0) {
+    excludedRanksByLang.ru = safe.excludedRanks;
+  }
+
+  const includedRanksByLang: Partial<Record<LanguageId, number[]>> = {};
+  if (safe.includedRanksByLang && typeof safe.includedRanksByLang === 'object') {
+    for (const [k, v] of Object.entries(safe.includedRanksByLang)) {
+      if (isLanguageId(k) && Array.isArray(v)) includedRanksByLang[k] = v;
+    }
+  } else if (Array.isArray(safe.includedRanks) && safe.includedRanks.length > 0) {
+    includedRanksByLang.ru = safe.includedRanks;
+  }
+
+  const customEntriesByLang: Partial<Record<LanguageId, CustomDictEntry[]>> = {};
+  if (safe.customEntriesByLang && typeof safe.customEntriesByLang === 'object') {
+    for (const [k, v] of Object.entries(safe.customEntriesByLang)) {
+      if (isLanguageId(k) && Array.isArray(v)) {
+        customEntriesByLang[k] = v.map(normalizeCustomEntry).filter((x): x is CustomDictEntry => x !== null);
+      }
+    }
+  } else if (Array.isArray(safe.customEntries) && safe.customEntries.length > 0) {
+    customEntriesByLang.ru = safe.customEntries
+      .map(normalizeCustomEntry)
+      .filter((x): x is CustomDictEntry => x !== null);
+  }
+
   return {
     settings: {
       ...DEFAULT_SETTINGS,
-      ...(safe.settings ?? {}),
+      ...rawSettings,
+      activeLanguage,
     },
-    excludedRanks: Array.isArray(safe.excludedRanks) ? safe.excludedRanks : [],
-    includedRanks: Array.isArray(safe.includedRanks) ? safe.includedRanks : [],
-    customEntries: Array.isArray(safe.customEntries) ? safe.customEntries : [],
+    excludedRanksByLang,
+    includedRanksByLang,
+    customEntriesByLang,
     progressByBook:
       safe.progressByBook && typeof safe.progressByBook === 'object'
         ? safe.progressByBook
@@ -100,15 +181,17 @@ export function loadPersistedState(): PersistedState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
-      return normalizePersistedState(JSON.parse(raw) as Partial<PersistedState>);
+      return normalizePersistedState(JSON.parse(raw) as LegacyState);
     }
-    // Migrate older v1 state seamlessly if present
-    const legacy = localStorage.getItem(LEGACY_STORAGE_KEY_V1);
-    if (legacy) {
-      const parsed = JSON.parse(legacy) as Partial<PersistedState> & {
-        settings?: Partial<AppSettings> & { wordLimit?: number };
-      };
-      const migrated = normalizePersistedState(parsed);
+    const v2 = localStorage.getItem(LEGACY_STORAGE_KEY_V2);
+    if (v2) {
+      const migrated = normalizePersistedState(JSON.parse(v2) as LegacyState);
+      savePersistedState(migrated);
+      return migrated;
+    }
+    const v1 = localStorage.getItem(LEGACY_STORAGE_KEY_V1);
+    if (v1) {
+      const migrated = normalizePersistedState(JSON.parse(v1) as LegacyState);
       savePersistedState(migrated);
       return migrated;
     }
@@ -142,7 +225,6 @@ function writeIdbStateBackup(state: PersistedState): void {
   }
 }
 
-/** Restore settings/dictionary backup from IndexedDB if localStorage was cleared independently. */
 export function loadIdbStateBackup(): Promise<PersistedState | null> {
   if (typeof indexedDB === 'undefined') return Promise.resolve(null);
   return new Promise((resolve) => {
@@ -160,7 +242,7 @@ export function loadIdbStateBackup(): Promise<PersistedState | null> {
           const tx = db.transaction(IDB_BACKUP_STORE, 'readonly');
           const getReq = tx.objectStore(IDB_BACKUP_STORE).get(IDB_BACKUP_KEY);
           getReq.onsuccess = () => {
-            const val = getReq.result as Partial<PersistedState> | undefined;
+            const val = getReq.result as LegacyState | undefined;
             resolve(val ? normalizePersistedState(val) : null);
           };
           getReq.onerror = () => resolve(null);

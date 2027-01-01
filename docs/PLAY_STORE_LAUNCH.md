@@ -15,22 +15,25 @@ Practical checklist for building, publishing, and updating **lingua-franca** on 
 
 ### 2. How easy is it to ship cleanup or dictionary updates later?
 
-Very easy — once your app is published on Google Play, regular updates do **not** require another 14-day closed test.
+Very easy — once your app is published on Google Play, regular updates do **not** require another 14-day closed test. We keep the **web app and Android app in exact parity** and tag every release in Git (e.g., `v0.2.0`):
 
-1. Edit source code, phrases, or rebuild dictionary JSON (`python3 scripts/build_dictionary.py <path_to_openrussian_dir>`).
-2. Run verification locally:
+1. Edit source code, phrases, or rebuild language packs (`scripts/build_spanish_dictionary.py`, `scripts/build_dictionary.py` + `scripts/clean_russian_dictionary.py`).
+2. Bump `"version"` in `package.json` and matching `versionCode` (strictly increasing integer) + `versionName` in `android/app/build.gradle`.
+3. Run tests, build, and sync Android (using `npm run android:sync`, which strips `packs/` from the Android asset bundle so packs remain opt-in downloads from GitHub Pages):
    ```bash
-   npm test && npm run build
+   npm test && npm run android:sync
    ```
-3. Bump `versionCode` (integer, must strictly increase) and `versionName` (e.g., `"0.1.1"`) in `android/app/build.gradle`.
-4. Sync web assets into Android:
+4. Commit, tag (`git tag -a v0.2.0 -m "Release v0.2.0"`), and push `main` + the tag so GitHub Pages immediately deploys the exact same UI and updated `packs/*.json`:
    ```bash
-   npx cap sync android
+   git push origin main --tags
    ```
-5. Build a signed Android App Bundle (`.aab`) using the **same upload keystore**.
+5. Build a signed Android App Bundle (`.aab`) using the **same upload keystore**:
+   ```bash
+   cd android && JAVA_HOME="$HOME/ThirdParty/jdk-21" ANDROID_HOME="$HOME/Android/Sdk" ./gradlew bundleRelease
+   ```
 6. Upload the `.aab` to Google Play Console (**Release → Production → Create new release**), add release notes, and roll out. Review typically takes a few hours to a couple of days.
 
-> **Tip:** Before uploading a dictionary update, confirm that `src/vocab/russian-core.json` and `public/data/russian-dict.json` still comply with [`DATA_LICENSE.md`](../DATA_LICENSE.md) (CC BY-SA 4.0) and check bundle size.
+> **Tip:** Before uploading a dictionary update, confirm that `public/packs/es.json` and `public/packs/ru.json` still comply with [`DATA_LICENSE.md`](../DATA_LICENSE.md) (CC BY-SA 4.0) and check bundle size.
 
 ---
 

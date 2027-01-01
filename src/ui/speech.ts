@@ -8,14 +8,18 @@ export function isNativePlatform(): boolean {
   }
 }
 
-export function canSpeakRussian(): boolean {
+export function canSpeak(): boolean {
   if (isNativePlatform()) {
     return true;
   }
   return typeof window !== 'undefined' && 'speechSynthesis' in window;
 }
 
-export function speakRussian(word: string): boolean {
+export function canSpeakRussian(): boolean {
+  return canSpeak();
+}
+
+export function speakText(word: string, lang = 'ru-RU'): boolean {
   const clean = word.replace(/\u0301/g, '').trim();
   if (!clean) return false;
 
@@ -26,12 +30,12 @@ export function speakRussian(word: string): boolean {
         await TextToSpeech.stop().catch(() => undefined);
         await TextToSpeech.speak({
           text: clean,
-          lang: 'ru-RU',
+          lang,
           rate: 0.88,
           queueStrategy: QueueStrategy.Flush,
         });
       } catch {
-        // Ignore TTS failures if the device lacks a Russian voice or TTS engine.
+        // Ignore TTS failures if the device lacks a matching voice or TTS engine.
       }
     })();
     return true;
@@ -45,16 +49,23 @@ export function speakRussian(word: string): boolean {
     const synth = window.speechSynthesis;
     synth.cancel();
     const utter = new SpeechSynthesisUtterance(clean);
-    utter.lang = 'ru-RU';
+    utter.lang = lang;
     utter.rate = 0.88;
+    const prefix = lang.split('-')[0].toLowerCase();
     const voices = synth.getVoices();
-    const ruVoice = voices.find((v) => v.lang.toLowerCase().startsWith('ru'));
-    if (ruVoice) {
-      utter.voice = ruVoice;
+    const match =
+      voices.find((v) => v.lang.toLowerCase() === lang.toLowerCase()) ??
+      voices.find((v) => v.lang.toLowerCase().startsWith(prefix));
+    if (match) {
+      utter.voice = match;
     }
     synth.speak(utter);
     return true;
   } catch {
     return false;
   }
+}
+
+export function speakRussian(word: string): boolean {
+  return speakText(word, 'ru-RU');
 }

@@ -1,12 +1,13 @@
 /**
  * Client-side controller for the dedicated Neural Translation Web Worker.
- * Runs Xenova/opus-mt-en-ru off the main thread so the UI never freezes.
+ * Supports switching models per active language pack (e.g., en->es, en->ru).
  */
 
 export type NeuralStatus = 'idle' | 'loading' | 'compiling' | 'ready' | 'error';
 
 interface WorkerOutMessage {
   type: 'model-progress' | 'model-ready' | 'item-done' | 'job-done' | 'snippet-done' | 'snippet-error' | 'error';
+  model?: string;
   phase?: 'download' | 'compile';
   progress?: number;
   detail?: string;
@@ -20,6 +21,10 @@ interface WorkerOutMessage {
   message?: string;
 }
 
+const DEFAULT_MODEL = 'Xenova/opus-mt-en-ru';
+
+let currentModel = DEFAULT_MODEL;
+let loadedModel = '';
 let status: NeuralStatus = 'idle';
 let errorText = '';
 let loadProgress = 0;
@@ -40,9 +45,13 @@ const snippetPending = new Map<
   { resolve: (text: string) => void; reject: (err: Error) => void }
 >();
 
-/** Cache of source English block text -> Russian translation */
+/** Cache keyed by `${model}::${sourceText}` -> translated text */
 const translationCache = new Map<string, string>();
 const listeners = new Set<() => void>();
+
+function cacheKey(model: string, text: string): string {
+  return `${model}::${text}`;
+}
 
 function notify(): void {
   for (const fn of listeners) fn();
@@ -53,17 +62,40 @@ export function onNeuralStateChange(fn: () => void): () => void {
   return () => listeners.delete(fn);
 }
 
+export function setActiveNeuralModel(model: string): void {
+  if (model === currentModel) return;
+  cancelNeuralTranslation();
+  currentModel = model;
+  if (loadedModel !== model) {
+    status = 'idle';
+    loadProgress = 0;
+    loadDetail = '';
+    errorText = '';
+  } else {
+    status = 'ready';
+    loadProgress = 100;
+    loadDetail = '';
+    errorText = '';
+  }
+  notify();
+}
+
+export function getActiveNeuralModel(): string {
+  return currentModel;
+}
+
 export function getNeuralState(): {
   status: NeuralStatus;
   progress: number;
   detail: string;
   error: string;
+  model: string;
 } {
-  return { status, progress: loadProgress, detail: loadDetail, error: errorText };
+  return { status, progress: loadProgress, detail: loadDetail, error: errorText, model: currentModel };
 }
 
-export function getCachedTranslation(text: string): string | undefined {
-  return translationCache.get(text);
+export function getCachedTranslation(text: string, model = currentModel): string | undefined {
+  return translationCache.get(cacheKey(model, text));
 }
 
 function ensureWorker(): Worker {
@@ -76,6 +108,7 @@ function ensureWorker(): Worker {
   worker.onmessage = (ev: MessageEvent<WorkerOutMessage>) => {
     const msg = ev.data;
     if (msg.type === 'model-progress') {
+      if (msg.model && msg.model !== currentModel) return;
       status = msg.phase === 'compile' ? 'compiling' : 'loading';
       loadProgress = msg.progress ?? 0;
       loadDetail = msg.detail ?? '';
@@ -84,16 +117,20 @@ function ensureWorker(): Worker {
     }
 
     if (msg.type === 'model-ready') {
-      status = 'ready';
-      loadProgress = 100;
-      loadDetail = '';
-      notify();
+      if (msg.model) loadedModel = msg.model;
+      if (!msg.model || msg.model === currentModel) {
+        status = 'ready';
+        loadProgress = 100;
+        loadDetail = '';
+        notify();
+      }
       return;
     }
 
     if (msg.type === 'item-done') {
+      const m = msg.model ?? currentModel;
       if (typeof msg.source === 'string' && typeof msg.translated === 'string') {
-        translationCache.set(msg.source, msg.translated);
+        translationCache.set(cacheKey(m, msg.source), msg.translated);
       }
       if (jobCallbacks && msg.jobId === jobCallbacks.jobId) {
         jobCallbacks.onItem(
@@ -121,8 +158,9 @@ function ensureWorker(): Worker {
       const pending = snippetPending.get(reqId);
       if (pending) {
         snippetPending.delete(reqId);
+        const m = msg.model ?? currentModel;
         if (typeof msg.source === 'string' && typeof msg.translated === 'string') {
-          translationCache.set(msg.source, msg.translated);
+          translationCache.set(cacheKey(m, msg.source), msg.translated);
         }
         pending.resolve(msg.translated ?? '');
       }
@@ -155,6 +193,7 @@ function ensureWorker(): Worker {
     status = 'error';
     errorText = err.message || 'Neural translation worker crashed.';
     worker = null;
+    loadedModel = '';
     notify();
     if (jobCallbacks) {
       const cb = jobCallbacks.onError;
@@ -173,21 +212,17 @@ export function cancelNeuralTranslation(): void {
   jobCallbacks = null;
 }
 
-/**
- * Translate a single selected word or short phrase using the dedicated Web Worker.
- * Uses the cached result instantaneously if already translated.
- */
-export function translateSnippetNeural(text: string): Promise<string> {
+export function translateSnippetNeural(text: string, model = currentModel): Promise<string> {
   const trimmed = text.trim();
   if (!trimmed) return Promise.resolve('');
-  const cached = translationCache.get(trimmed);
+  const cached = translationCache.get(cacheKey(model, trimmed));
   if (cached) return Promise.resolve(cached);
 
   if (typeof Worker === 'undefined') {
     return Promise.reject(new Error('Web Workers are not supported in this browser.'));
   }
 
-  if (status === 'idle' || status === 'error') {
+  if (loadedModel !== model || status === 'idle' || status === 'error') {
     status = 'loading';
     loadProgress = 0;
     loadDetail = 'Starting worker…';
@@ -199,7 +234,7 @@ export function translateSnippetNeural(text: string): Promise<string> {
   const w = ensureWorker();
   return new Promise<string>((resolve, reject) => {
     snippetPending.set(reqId, { resolve, reject });
-    w.postMessage({ type: 'translate-snippet', reqId, text: trimmed });
+    w.postMessage({ type: 'translate-snippet', model, reqId, text: trimmed });
   });
 }
 
@@ -209,11 +244,14 @@ export function startChapterNeuralTranslation(
     onItem: (idx: number, source: string, translated: string, done: number, total: number) => void;
     onDone: () => void;
     onError: (msg: string) => void;
-  }
+  },
+  model = currentModel
 ): { queued: number } {
   cancelNeuralTranslation();
 
-  const missing = items.filter((it) => it.text.trim().length > 0 && !translationCache.has(it.text));
+  const missing = items.filter(
+    (it) => it.text.trim().length > 0 && !translationCache.has(cacheKey(model, it.text))
+  );
   if (missing.length === 0) {
     callbacks.onDone();
     return { queued: 0 };
@@ -227,7 +265,7 @@ export function startChapterNeuralTranslation(
     return { queued: 0 };
   }
 
-  if (status === 'idle' || status === 'error') {
+  if (loadedModel !== model || status === 'idle' || status === 'error') {
     status = 'loading';
     loadProgress = 0;
     loadDetail = 'Starting worker…';
@@ -239,6 +277,6 @@ export function startChapterNeuralTranslation(
   jobCallbacks = { jobId, ...callbacks };
 
   const w = ensureWorker();
-  w.postMessage({ type: 'translate', jobId, items: missing });
+  w.postMessage({ type: 'translate', model, jobId, items: missing });
   return { queued: missing.length };
 }

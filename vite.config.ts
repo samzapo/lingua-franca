@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { defineConfig, type Plugin } from 'vite';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const PKG_VERSION = JSON.parse(fs.readFileSync(path.join(__dirname, 'package.json'), 'utf8')).version as string;
 const ONNX_SRC_DIR = path.resolve(__dirname, 'node_modules/@huggingface/transformers/dist');
 const ONNX_RUNTIME_FILES = [
   'ort-wasm-simd-threaded.jsep.mjs',
@@ -59,6 +60,7 @@ export default defineConfig({
     format: 'es',
   },
   define: {
+    __APP_VERSION__: JSON.stringify(PKG_VERSION),
     __APP_BUILD_ID__: JSON.stringify(new Date().toISOString().slice(0, 19) + 'Z'),
   },
   build: {

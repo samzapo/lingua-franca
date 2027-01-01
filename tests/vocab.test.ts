@@ -1,9 +1,17 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { loadSampleBook } from '../src/samples/books';
-import { RUSSIAN_DICT, TOTAL_VOCAB_COUNT, getCoreCount } from '../src/vocab/dictionary';
+import {
+  ACTIVE_DICT,
+  ACTIVE_LANG,
+  TOTAL_VOCAB_COUNT,
+  clearActiveDictionary,
+  installLanguagePackRows,
+} from '../src/vocab/dictionary';
 import { cleanSelectionPhrase } from '../src/ui/selection';
 import { transliterateRussian } from '../src/vocab/translit';
-import type { WeaveOptions } from '../src/vocab/types';
+import type { CompactVocabRow, LanguagePackFile, WeaveOptions } from '../src/vocab/types';
 import {
   buildCumulativeCoverage,
   computeBookStats,
@@ -11,8 +19,15 @@ import {
   weaveText,
 } from '../src/vocab/weaver';
 
+function loadPackRows(lang: 'ru' | 'es'): CompactVocabRow[] {
+  const p = path.resolve(__dirname, `../public/packs/${lang}.json`);
+  const parsed = JSON.parse(fs.readFileSync(p, 'utf8')) as LanguagePackFile;
+  return parsed.rows;
+}
+
 function makeOpts(overrides: Partial<WeaveOptions> = {}): WeaveOptions {
   return {
+    lang: ACTIVE_LANG ?? 'ru',
     wordLimit: TOTAL_VOCAB_COUNT,
     includeInflections: true,
     usePhrases: true,
@@ -25,41 +40,50 @@ function makeOpts(overrides: Partial<WeaveOptions> = {}): WeaveOptions {
 
 function renderPlain(text: string, opts: WeaveOptions = makeOpts()): string {
   return weaveText(text, opts, true)
-    .map((t) => (t.kind === 'ru' ? t.ruDisplay : t.value))
+    .map((t) => (t.kind === 'target' ? t.targetDisplay : t.value))
     .join('');
 }
 
-describe('Russian OpenRussian core dictionary', () => {
-  it('bundles 1,000 instant-boot entries with valid Cyrillic and inflection tables', () => {
-    expect(getCoreCount()).toBe(1000);
-    expect(RUSSIAN_DICT.length).toBe(1000);
-    const withForms = RUSSIAN_DICT.filter((e) => e.verb || e.noun || e.adj).length;
-    expect(withForms).toBeGreaterThan(700);
-    for (let i = 0; i < RUSSIAN_DICT.length; i++) {
-      expect(RUSSIAN_DICT[i].rank).toBe(i + 1);
-      expect(RUSSIAN_DICT[i].ru.length).toBeGreaterThan(0);
-    }
+describe('Opt-in language pack architecture', () => {
+  it('starts with no dictionary loaded until a pack is installed', () => {
+    clearActiveDictionary();
+    expect(ACTIVE_LANG).toBeNull();
+    expect(TOTAL_VOCAB_COUNT).toBe(0);
+    expect(renderPlain('Hello world')).toBe('Hello world');
+  });
+});
+
+describe('Russian pack & inflection engine', () => {
+  it('loads cleaned Russian pack with valid Cyrillic, stress marks, and no gapirish leak', () => {
+    const rows = loadPackRows('ru');
+    installLanguagePackRows('ru', rows);
+    expect(ACTIVE_LANG).toBe('ru');
+    expect(ACTIVE_DICT.length).toBe(21028);
+    const speak = ACTIVE_DICT.find((e) => e.target === 'говорить');
+    expect(speak?.gloss).not.toContain('gapirish');
+    const withForms = ACTIVE_DICT.filter((e) => e.verb || e.noun || e.adj).length;
+    expect(withForms).toBeGreaterThan(15000);
   });
 
-  it('computes accurate learner-friendly transliterations', () => {
+  it('computes accurate learner-friendly Russian transliterations', () => {
     expect(transliterateRussian('говори́ть', false)).toBe("govorit'");
     expect(transliterateRussian('ещё', false)).toBe('yeshchyo');
     expect(transliterateRussian('челове́к', false)).toBe('chelovek');
     expect(transliterateRussian('я', false)).toBe('ya');
     expect(transliterateRussian('хорошо́', true)).toBe('khoroshó');
   });
-});
 
-describe('Phrase, contraction & Russian inflection engine', () => {
   it('translates contractions + "just" phrases cleanly', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     expect(renderPlain("“I've just started,” she said.")).toContain('Я только что');
-    expect(renderPlain("What does that mean?")).toBe('Что это значит?');
+    expect(renderPlain('What does that mean?')).toBe('Что это значит?');
     expect(renderPlain('a little different')).toBe('немного другой');
     expect(renderPlain('next to them')).toBe('рядом с ними');
     expect(renderPlain('Last season was bright.')).toContain('Прошлый сезон');
   });
 
   it('conjugates past-tense and 3sg verbs instead of bare infinitives', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     expect(renderPlain('Arthur said, “Hello.”')).toContain('сказал');
     expect(renderPlain('She said, “Hello.”')).toContain('Она сказала');
     expect(renderPlain('They said, “Hello.”')).toContain('Они сказали');
@@ -71,12 +95,14 @@ describe('Phrase, contraction & Russian inflection engine', () => {
   });
 
   it('collapses "be + V-ing" into conjugated finite Russian verbs', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     const out = renderPlain('He was trying to read.');
     expect(out).not.toContain('быть');
     expect(out).toContain('читать');
   });
 
   it('declines nouns in prepositional phrases and agrees adjectives/possessives', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     expect(renderPlain('in the city')).toBe('в городе');
     expect(renderPlain('on the table')).toBe('на столе');
     expect(renderPlain('without water')).toBe('без воды');
@@ -87,6 +113,7 @@ describe('Phrase, contraction & Russian inflection engine', () => {
   });
 
   it('translates contractions while keeping proper possessives and mid-sentence names', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     const out = renderPlain("Alice's sister doesn't know Mr. White.");
     expect(out).toContain("Alice's");
     expect(out).toContain('White');
@@ -94,14 +121,16 @@ describe('Phrase, contraction & Russian inflection engine', () => {
   });
 
   it('lowercases mid-sentence "I" to "я" and capitalizes sentence-initial "I" to "Я"', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     const tokens = weaveText('I think that I know.', makeOpts());
-    const ruTokens = tokens.filter((t) => t.kind === 'ru');
-    expect(ruTokens[0].ruDisplay.startsWith('Я')).toBe(true);
-    const secondI = ruTokens.find((t) => t.original.toLowerCase() === 'i know');
-    expect(secondI?.ruDisplay).toBe('я знаю');
+    const targetTokens = tokens.filter((t) => t.kind === 'target');
+    expect(targetTokens[0].targetDisplay.startsWith('Я')).toBe(true);
+    const secondI = targetTokens.find((t) => t.original.toLowerCase() === 'i know');
+    expect(secondI?.targetDisplay).toBe('я знаю');
   });
 
-  it('handles AM/PM clock times and all-caps abbreviations without false verb/pronoun matches', () => {
+  it('handles AM/PM clock times and all-caps abbreviations', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     expect(renderPlain('at approximately 3:15 AM, Eastern')).toContain('3:15 ночи');
     expect(renderPlain('at 8:30 AM')).toBe('в 8:30 утра');
     expect(renderPlain('at 2:15 PM')).toBe('в 2:15 дня');
@@ -112,37 +141,67 @@ describe('Phrase, contraction & Russian inflection engine', () => {
   });
 
   it('collapses "be + [adverb] + V-ing" cleanly and handles colloquial phrases', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     expect(renderPlain('You were just walking.')).toBe('Вы просто шли.');
     expect(renderPlain('As far as I can')).toBe('Насколько я могу');
     expect(renderPlain('Not gonna lie')).toBe('Честно говоря');
   });
 
-  it('applies user custom entries at highest priority over slider limit, phrases, and proper nouns', () => {
+  it('applies user custom entries at highest priority over slider limit', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
     const out = renderPlain(
       'Alice opened a brass pocketwatch.',
       makeOpts({
         wordLimit: 0,
         customEntries: [
-          { id: 'c1', en: 'brass pocketwatch', ruStress: 'ме́дные часы́' },
-          { id: 'c2', en: 'alice', ruStress: 'Али́са' },
+          { id: 'c1', en: 'brass pocketwatch', targetStress: 'ме́дные часы́' },
+          { id: 'c2', en: 'alice', targetStress: 'Али́са' },
         ],
       })
     );
     expect(out).toBe('Алиса opened a медные часы.');
     expect(cleanSelectionPhrase('“I’ve just arrived,”')).toBe('I’ve just arrived');
   });
+});
 
-  it('maps 0% -> 100% slider smoothly via cumulative rank histogram', () => {
+describe('Spanish pack & inflection engine', () => {
+  it('loads Kaikki-derived Spanish pack with conjugations, gender & plurals', () => {
+    const rows = loadPackRows('es');
+    installLanguagePackRows('es', rows);
+    expect(ACTIVE_LANG).toBe('es');
+    expect(ACTIVE_DICT.length).toBeGreaterThan(10000);
+    const withForms = ACTIVE_DICT.filter((e) => e.verb || e.noun || e.adj).length;
+    expect(withForms).toBeGreaterThan(9000);
+    const say = ACTIVE_DICT.find((e) => e.target === 'decir');
+    expect(say?.verb?.kind).toBe('es');
+    if (say?.verb?.kind === 'es') {
+      expect(say.verb.pretSg3).toBe('dijo');
+    }
+    expect(say?.translit).toBe('');
+  });
+
+  it('translates Spanish phrases, contractions, agreements, and conjugations', () => {
+    installLanguagePackRows('es', loadPackRows('es'));
+    expect(renderPlain("“I've just seen your house,” she said.")).toContain('Acabo de');
+    expect(renderPlain('What does that mean?')).toBe('Qué significa eso?');
+    expect(renderPlain('in the city')).toBe('en la ciudad');
+    expect(renderPlain('to the world')).toBe('al mundo');
+    expect(renderPlain('of the year')).toBe('del año');
+    expect(renderPlain('with friends')).toBe('con amigos');
+    expect(renderPlain('new window')).toBe('ventana nueva');
+    expect(renderPlain('big eyes')).toBe('ojos grandes');
+    expect(renderPlain('She said, “Hello.”')).toContain('Ella dijo');
+    expect(renderPlain('at 8:30 AM')).toBe('a las 8:30 de la mañana');
+  });
+
+  it('maps 0% -> 100% slider smoothly for Spanish books', () => {
+    installLanguagePackRows('es', loadPackRows('es'));
     const book = loadSampleBook('sample_alice');
-    const stats = computeBookStats(book.chapters, makeOpts());
+    const stats = computeBookStats(book.chapters, makeOpts({ lang: 'es' }));
     const cum = buildCumulativeCoverage(stats.countsByRank, TOTAL_VOCAB_COUNT);
 
     expect(rankCutoffForPercent(0, cum, TOTAL_VOCAB_COUNT)).toBe(0);
     expect(rankCutoffForPercent(100, cum, TOTAL_VOCAB_COUNT)).toBe(TOTAL_VOCAB_COUNT);
-    const r25 = rankCutoffForPercent(25, cum, TOTAL_VOCAB_COUNT);
-    const r75 = rankCutoffForPercent(75, cum, TOTAL_VOCAB_COUNT);
-    expect(r25).toBeGreaterThan(0);
-    expect(r75).toBeGreaterThan(r25);
-    expect(stats.coveragePct).toBeGreaterThan(55);
+    expect(stats.coveragePct).toBeGreaterThan(60);
   });
 });

@@ -29,24 +29,45 @@ import {
 import { closeCreditsModal, isCreditsModalOpen, openCreditsModal } from './ui/credits';
 import { ICONS } from './ui/icons';
 import { extractOriginalFromSelection, type ExtractedSelection } from './ui/selection';
-import { canSpeakRussian, speakRussian } from './ui/speech';
+import { canSpeak, speakText } from './ui/speech';
 import {
+  ACTIVE_DICT,
+  ACTIVE_LANG,
   POS_LABELS,
-  RUSSIAN_DICT,
   TOTAL_VOCAB_COUNT,
-  isFullDictLoaded,
-  loadFullDictionary,
+  clearActiveDictionary,
+  installLanguagePackRows,
+  isPackLoaded,
   onDictionaryLoaded,
 } from './vocab/dictionary';
+import {
+  LANGUAGE_PACKS,
+  getLanguageMeta,
+  type LanguagePackMeta,
+} from './vocab/languages';
 import {
   cancelNeuralTranslation,
   getCachedTranslation,
   getNeuralState,
   onNeuralStateChange,
+  setActiveNeuralModel,
   startChapterNeuralTranslation,
   translateSnippetNeural,
 } from './vocab/neural';
-import type { BookVocabStats, PartOfSpeech, WeaveOptions, WeaveToken } from './vocab/types';
+import {
+  downloadAndInstallPack,
+  listInstalledPacks,
+  loadPackFromCache,
+  removeInstalledPack,
+  type InstalledPackInfo,
+} from './vocab/packs';
+import type {
+  BookVocabStats,
+  LanguageId,
+  PartOfSpeech,
+  WeaveOptions,
+  WeaveToken,
+} from './vocab/types';
 import {
   buildCumulativeCoverage,
   computeBookStats,
@@ -69,13 +90,13 @@ interface ActiveGloss {
   isCustom: boolean;
   grammarNote?: string;
   glossText: string;
-  ruDisplay: string;
+  targetDisplay: string;
   translitDisplay: string;
   posLabel: string;
   pinned: boolean;
 }
 
-const WELCOME_PREVIEW_TEXT =
+const DEFAULT_PREVIEW_TEXT =
   "Alice was beginning to get very tired of sitting by her sister on the bank, and of having nothing to do: once or twice she had peeped into the book her sister was reading.";
 
 const FONT_CSS_MAP: Record<FontFamily, string> = {
@@ -86,9 +107,129 @@ const FONT_CSS_MAP: Record<FontFamily, string> = {
 
 const persisted: PersistedState = loadPersistedState();
 let settings: AppSettings = { ...persisted.settings };
-const excludedRanks = new Set<number>(persisted.excludedRanks);
-const includedRanks = new Set<number>(persisted.includedRanks);
-let customEntries: CustomDictEntry[] = [...persisted.customEntries];
+const excludedRanks = new Set<number>(
+  settings.activeLanguage ? persisted.excludedRanksByLang[settings.activeLanguage] ?? [] : []
+);
+const includedRanks = new Set<number>(
+  settings.activeLanguage ? persisted.includedRanksByLang[settings.activeLanguage] ?? [] : []
+);
+let customEntries: CustomDictEntry[] = settings.activeLanguage
+  ? [...(persisted.customEntriesByLang[settings.activeLanguage] ?? [])]
+  : [];
+
+let installedPacks: InstalledPackInfo[] = [];
+const packDownloadState = new Map<LanguageId, { downloading: boolean; progress: number; error: string }>();
+
+function getActiveMeta(): LanguagePackMeta | null {
+  return settings.activeLanguage ? getLanguageMeta(settings.activeLanguage) : null;
+}
+
+function getPreviewText(): string {
+  return getActiveMeta()?.previewText ?? DEFAULT_PREVIEW_TEXT;
+}
+
+function isPackInstalledLocal(lang: LanguageId): boolean {
+  return installedPacks.some((p) => p.lang === lang);
+}
+
+function loadPerLangUserSets(lang: LanguageId | null): void {
+  excludedRanks.clear();
+  includedRanks.clear();
+  customEntries = [];
+  if (!lang) return;
+  for (const r of persisted.excludedRanksByLang[lang] ?? []) excludedRanks.add(r);
+  for (const r of persisted.includedRanksByLang[lang] ?? []) includedRanks.add(r);
+  customEntries = [...(persisted.customEntriesByLang[lang] ?? [])];
+}
+
+function savePerLangUserSets(lang: LanguageId | null): void {
+  if (!lang) return;
+  persisted.excludedRanksByLang[lang] = Array.from(excludedRanks);
+  persisted.includedRanksByLang[lang] = Array.from(includedRanks);
+  persisted.customEntriesByLang[lang] = [...customEntries];
+}
+
+async function activateInstalledLanguage(lang: LanguageId, opts: { silent?: boolean } = {}): Promise<boolean> {
+  const cached = await loadPackFromCache(lang);
+  if (!cached) return false;
+  if (settings.activeLanguage && settings.activeLanguage !== lang) {
+    savePerLangUserSets(settings.activeLanguage);
+  }
+  settings.activeLanguage = lang;
+  const meta = getLanguageMeta(lang);
+  if (!meta.hasStress) settings.showStress = false;
+  if (!meta.hasTranslit) settings.translitMode = 'off';
+  settings.neuralMode = false;
+  cancelNeuralTranslation();
+  neuralTranslating = false;
+  setActiveNeuralModel(meta.neuralModel);
+  loadPerLangUserSets(lang);
+  persistNow();
+  installLanguagePackRows(lang, cached.rows);
+  if (!opts.silent) {
+    showToast(`Switched to ${meta.name} (${cached.rows.length.toLocaleString()} entries)`);
+  }
+  return true;
+}
+
+async function handleDownloadPack(lang: LanguageId): Promise<void> {
+  const cur = packDownloadState.get(lang);
+  if (cur?.downloading) return;
+  packDownloadState.set(lang, { downloading: true, progress: 0, error: '' });
+  renderApp();
+  const meta = getLanguageMeta(lang);
+  try {
+    const pack = await downloadAndInstallPack(lang, (pct) => {
+      packDownloadState.set(lang, { downloading: true, progress: pct, error: '' });
+      const bar = document.getElementById(`pack-progress-${lang}`);
+      const lbl = document.getElementById(`pack-progress-lbl-${lang}`);
+      if (bar) bar.style.width = `${pct}%`;
+      if (lbl) lbl.textContent = `${pct}%`;
+    });
+    installedPacks = await listInstalledPacks();
+    packDownloadState.delete(lang);
+    if (settings.activeLanguage && settings.activeLanguage !== lang) {
+      savePerLangUserSets(settings.activeLanguage);
+    }
+    settings.activeLanguage = lang;
+    if (!meta.hasStress) settings.showStress = false;
+    else settings.showStress = true;
+    if (!meta.hasTranslit) settings.translitMode = 'off';
+    else settings.translitMode = 'hover';
+    settings.neuralMode = false;
+    cancelNeuralTranslation();
+    neuralTranslating = false;
+    setActiveNeuralModel(meta.neuralModel);
+    loadPerLangUserSets(lang);
+    persistNow();
+    installLanguagePackRows(lang, pack.rows);
+    showToast(`${meta.name} ready (${pack.rows.length.toLocaleString()} entries · offline cached)`);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : 'Download failed.';
+    packDownloadState.set(lang, { downloading: false, progress: 0, error: msg });
+    renderApp();
+    showToast(`${meta.name} download failed`);
+  }
+}
+
+async function handleRemovePack(lang: LanguageId): Promise<void> {
+  await removeInstalledPack(lang);
+  installedPacks = await listInstalledPacks();
+  const meta = getLanguageMeta(lang);
+  if (settings.activeLanguage === lang) {
+    savePerLangUserSets(lang);
+    settings.activeLanguage = null;
+    settings.neuralMode = false;
+    cancelNeuralTranslation();
+    neuralTranslating = false;
+    loadPerLangUserSets(null);
+    persistNow();
+    clearActiveDictionary();
+  } else {
+    renderApp();
+  }
+  showToast(`Removed ${meta.name} pack from device`);
+}
 
 let currentBook: ParsedBook | null = null;
 let currentChapterIndex = 0;
@@ -214,9 +355,10 @@ function openNeuralConfirmModal(onConfirm: () => void): void {
   title.id = 'neural-confirm-title';
   title.className = 'modal-title';
   title.textContent = 'Download Neural AI Model?';
+  const meta = getActiveMeta();
   const subtitle = document.createElement('div');
   subtitle.className = 'modal-subtitle';
-  subtitle.textContent = 'On-device translation · Xenova/opus-mt-en-ru';
+  subtitle.textContent = `On-device translation · ${meta?.neuralModel ?? 'Helsinki-NLP OPUS-MT'}`;
   titleWrap.append(title, subtitle);
 
   const closeBtn = makeButton(ICONS.x, 'btn btn-ghost btn-icon modal-close-btn', () => {
@@ -313,9 +455,7 @@ function returnToLibrary(): void {
 
 function persistNow(): void {
   persisted.settings = { ...settings };
-  persisted.excludedRanks = Array.from(excludedRanks);
-  persisted.includedRanks = Array.from(includedRanks);
-  persisted.customEntries = [...customEntries];
+  savePerLangUserSets(settings.activeLanguage);
   savePersistedState(persisted);
 }
 
@@ -342,6 +482,9 @@ function updateActiveRankCutoff(): void {
 }
 
 function formatCutoffLabel(): string {
+  if (!isPackLoaded || TOTAL_VOCAB_COUNT === 0) {
+    return 'No language pack';
+  }
   if (settings.neuralMode && settings.bookPercent >= 100) {
     return '100% · Neural AI';
   }
@@ -360,7 +503,8 @@ function formatCutoffLabel(): string {
 
 function getWeaveOptions(): WeaveOptions {
   return {
-    wordLimit: activeRankCutoff,
+    lang: settings.activeLanguage ?? undefined,
+    wordLimit: isPackLoaded ? activeRankCutoff : 0,
     includeInflections: settings.includeInflections,
     usePhrases: settings.usePhrases,
     skipProperNouns: settings.skipProperNouns,
@@ -454,7 +598,8 @@ function recomputePotential(): void {
   }
 
   const fullOpts: WeaveOptions = {
-    wordLimit: TOTAL_VOCAB_COUNT,
+    lang: settings.activeLanguage ?? undefined,
+    wordLimit: isPackLoaded ? TOTAL_VOCAB_COUNT : 0,
     includeInflections: settings.includeInflections,
     usePhrases: settings.usePhrases,
     skipProperNouns: settings.skipProperNouns,
@@ -481,9 +626,10 @@ function recomputePotential(): void {
 
 function getNeuralBannerText(): string {
   const nState = getNeuralState();
+  const langName = getActiveMeta()?.name ?? 'target';
   if (nState.status === 'loading') {
     const detail = nState.detail ? ` (${nState.detail})` : '';
-    return `Downloading Russian AI model… ${nState.progress}%${detail}`;
+    return `Downloading ${langName} AI model… ${nState.progress}%${detail}`;
   }
   if (nState.status === 'compiling') {
     return `Compiling WASM model… (UI stays responsive; first run takes ~5–20s)`;
@@ -733,36 +879,44 @@ function appendWeavedRuns(
       if (tok.kind === 'text') {
         target.appendChild(document.createTextNode(tok.value));
       } else {
-        target.appendChild(buildRussianSpan(tok, seenInChapter));
+        target.appendChild(buildTargetSpan(tok, seenInChapter));
       }
     }
   }
 }
 
-function buildRussianSpan(
-  tok: Extract<WeaveToken, { kind: 'ru' }>,
+function buildTargetSpan(
+  tok: Extract<WeaveToken, { kind: 'target' }>,
   seenInChapter: Set<number>
 ): HTMLElement {
+  const meta = getActiveMeta();
+  const useStress = Boolean(meta?.hasStress && settings.showStress);
+  const useTranslit = Boolean(meta?.hasTranslit && settings.translitMode === 'inline');
+
   const span = document.createElement('span');
   span.className = tok.isCustom ? 'ru-word custom-word' : 'ru-word';
 
-  const ruText = settings.showStress ? tok.ruStressDisplay : tok.ruDisplay;
-  const translitText = settings.showStress ? tok.translitDisplay : tok.translitPlainDisplay;
+  const targetText = useStress ? tok.targetStressDisplay : tok.targetDisplay;
+  const translitText = meta?.hasTranslit
+    ? useStress
+      ? tok.translitDisplay
+      : tok.translitPlainDisplay
+    : '';
 
-  span.dataset.ru = ruText;
+  span.dataset.ru = targetText;
   span.dataset.translit = translitText;
   span.dataset.orig = tok.original;
 
-  if (settings.translitMode === 'inline') {
+  if (useTranslit && translitText) {
     const ruby = document.createElement('ruby');
     ruby.className = 'ru-ruby';
-    ruby.appendChild(document.createTextNode(ruText));
+    ruby.appendChild(document.createTextNode(targetText));
     const rt = document.createElement('rt');
     rt.textContent = translitText;
     ruby.appendChild(rt);
     span.appendChild(ruby);
   } else {
-    span.textContent = ruText;
+    span.textContent = targetText;
   }
 
   const isFirst = !seenInChapter.has(tok.entry.rank);
@@ -787,12 +941,16 @@ function buildRussianSpan(
         isCustom: Boolean(tok.isCustom),
         grammarNote: tok.grammarNote,
         glossText: tok.entry.gloss,
-        ruDisplay: settings.showStress ? tok.ruStressDisplay : tok.ruDisplay,
-        translitDisplay: settings.showStress ? tok.translitDisplay : tok.translitPlainDisplay,
+        targetDisplay: useStress ? tok.targetStressDisplay : tok.targetDisplay,
+        translitDisplay: meta?.hasTranslit
+          ? useStress
+            ? tok.translitDisplay
+            : tok.translitPlainDisplay
+          : '',
         posLabel: tok.isCustom ? 'Custom' : tok.isPhrase ? 'Phrase' : POS_LABELS[tok.entry.pos],
         pinned,
       },
-      tok.entry.ru
+      tok.entry.target
     );
   };
 
@@ -869,11 +1027,14 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
   const left = document.createElement('div');
   const ruEl = document.createElement('div');
   ruEl.className = 'gloss-ru';
-  ruEl.textContent = info.ruDisplay;
-  const trEl = document.createElement('div');
-  trEl.className = 'gloss-translit';
-  trEl.textContent = info.translitDisplay;
-  left.append(ruEl, trEl);
+  ruEl.textContent = info.targetDisplay;
+  left.appendChild(ruEl);
+  if (info.translitDisplay) {
+    const trEl = document.createElement('div');
+    trEl.className = 'gloss-translit';
+    trEl.textContent = info.translitDisplay;
+    left.appendChild(trEl);
+  }
 
   const rankEl = document.createElement('div');
   rankEl.className = 'gloss-rank';
@@ -916,13 +1077,14 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
   const actions = document.createElement('div');
   actions.className = 'gloss-actions';
 
-  if (canSpeakRussian()) {
+  const activeMeta = getActiveMeta();
+  if (canSpeak() && activeMeta) {
     actions.appendChild(
       makeButton(
         `${ICONS.volume}<span>Listen</span>`,
         'gloss-action-btn',
-        () => speakRussian(speakWord),
-        'Pronounce in Russian'
+        () => speakText(speakWord, activeMeta.ttsLang),
+        `Pronounce in ${activeMeta.name}`
       )
     );
   }
@@ -930,13 +1092,13 @@ function openGloss(info: ActiveGloss, speakWord: string): void {
   const isPeeked = info.el.classList.contains('peeked');
   actions.appendChild(
     makeButton(
-      `${isPeeked ? ICONS.eyeOff : ICONS.eye}<span>${isPeeked ? 'Show RU' : 'Peek EN'}</span>`,
+      `${isPeeked ? ICONS.eyeOff : ICONS.eye}<span>${isPeeked ? `Show ${activeMeta?.shortCode ?? 'L2'}` : 'Peek EN'}</span>`,
       'gloss-action-btn',
       () => {
         togglePeekElement(info.el, info.original);
         hideGloss();
       },
-      'Flip this occurrence between Russian and English'
+      `Flip this occurrence between ${activeMeta?.name ?? 'target language'} and English`
     )
   );
 
@@ -1007,9 +1169,12 @@ function hideSelectionCard(): void {
 }
 
 function getLocalTranslationDraft(englishText: string): string {
+  const meta = getActiveMeta();
+  if (!meta || !isPackLoaded) return '';
   const toks = weaveText(
     englishText,
     {
+      lang: meta.id,
       wordLimit: TOTAL_VOCAB_COUNT,
       includeInflections: true,
       usePhrases: true,
@@ -1020,21 +1185,23 @@ function getLocalTranslationDraft(englishText: string): string {
     },
     false
   );
-  const draft = toks.map((t) => (t.kind === 'ru' ? t.ruStressDisplay : t.value)).join('').trim();
-  const hasAnyCyrillic = /[А-Яа-яЁё]/.test(draft);
-  return hasAnyCyrillic ? draft : '';
+  const draft = toks.map((t) => (t.kind === 'target' ? t.targetStressDisplay : t.value)).join('').trim();
+  if (meta.script === 'cyrillic') {
+    return /[А-Яа-яЁё]/.test(draft) ? draft : '';
+  }
+  return draft && draft.toLowerCase() !== englishText.trim().toLowerCase() ? draft : '';
 }
 
-function addOrUpdateCustomEntry(enPhrase: string, ruStress: string): void {
+function addOrUpdateCustomEntry(enPhrase: string, targetStress: string): void {
   const cleanEn = enPhrase.trim().replace(/\s+/g, ' ').toLowerCase();
-  const cleanRu = ruStress.trim().replace(/\s+/g, ' ');
-  if (!cleanEn || !cleanRu) return;
+  const cleanTarget = targetStress.trim().replace(/\s+/g, ' ');
+  if (!cleanEn || !cleanTarget) return;
 
   const existingIdx = customEntries.findIndex((c) => c.en.toLowerCase() === cleanEn);
   const newEntry: CustomDictEntry = {
     id: `c_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
     en: cleanEn,
-    ruStress: cleanRu,
+    targetStress: cleanTarget,
     gloss: cleanEn,
     createdAt: Date.now(),
   };
@@ -1050,7 +1217,7 @@ function addOrUpdateCustomEntry(enPhrase: string, ruStress: string): void {
     rerenderReaderContentOnly();
     const cb = document.getElementById('coverage-badge');
     if (cb && bookStats) {
-      const dictTag = isFullDictLoaded ? `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict` : 'Core 1K…';
+      const dictTag = `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict`;
       cb.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictTag}`;
     }
     if (settings.layout === 'page') {
@@ -1059,7 +1226,7 @@ function addOrUpdateCustomEntry(enPhrase: string, ruStress: string): void {
   } else {
     updateWelcomePreviewOnly();
   }
-  showToast(`Saved “${cleanEn}” → “${cleanRu}”`);
+  showToast(`Saved “${cleanEn}” → “${cleanTarget}”`);
 }
 
 function openSelectionCard(selInfo: ExtractedSelection): void {
@@ -1113,12 +1280,13 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   const input = document.createElement('input');
   input.type = 'text';
   input.className = 'selection-input';
-  input.placeholder = 'Russian translation…';
+  const activeMetaSel = getActiveMeta();
+  input.placeholder = `${activeMetaSel?.name ?? 'Target'} translation…`;
   const localDraft = getLocalTranslationDraft(selInfo.originalText);
   const existingCustom = customEntries.find(
     (c) => c.en.toLowerCase() === selInfo.originalText.toLowerCase()
   );
-  input.value = existingCustom?.ruStress || localDraft;
+  input.value = existingCustom?.targetStress || localDraft;
 
   const statusLine = document.createElement('div');
   statusLine.className = 'selection-status';
@@ -1127,7 +1295,7 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   } else if (localDraft) {
     statusLine.textContent = 'Instant dictionary draft (edit or refine with AI).';
   } else {
-    statusLine.textContent = 'Not in offline dict yet — tap AI Translate or type Russian.';
+    statusLine.textContent = `Not in offline dict yet — tap AI Translate or type ${activeMetaSel?.name ?? 'a translation'}.`;
   }
 
   const actions = document.createElement('div');
@@ -1196,10 +1364,10 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
 
   actions.append(addBtn, aiBtn);
 
-  if (canSpeakRussian()) {
+  if (canSpeak() && activeMetaSel) {
     const spkBtn = makeButton(ICONS.volume, 'gloss-action-btn', () => {
-      if (input.value.trim()) speakRussian(input.value.trim());
-    }, 'Pronounce Russian');
+      if (input.value.trim()) speakText(input.value.trim(), activeMetaSel.ttsLang);
+    }, `Pronounce ${activeMetaSel.name}`);
     spkBtn.style.flex = '0 0 34px';
     actions.appendChild(spkBtn);
   }
@@ -1371,11 +1539,12 @@ function renderTopbar(): HTMLElement {
   const left = document.createElement('div');
   left.className = 'topbar-left';
 
+  const badgeText = getActiveMeta() ? `EN → ${getActiveMeta()!.shortCode}` : 'Pick language';
   const brand = makeButton(
-    `<span class="brand-mark">${ICONS.bookOpen}</span><span>lingua-franca</span><span class="brand-badge">EN → RU</span>`,
+    `<span class="brand-mark">${ICONS.bookOpen}</span><span>lingua-franca</span><span class="brand-badge">${badgeText}</span>`,
     'brand',
     () => returnToLibrary(),
-    'Back to library / drop screen'
+    'Back to library / language packs'
   );
   left.appendChild(brand);
 
@@ -1474,7 +1643,7 @@ function renderTopbar(): HTMLElement {
         settingsOpen = false;
         renderApp();
       },
-      'Browse and customize the Russian dictionary'
+      'Browse and customize the active dictionary'
     )
   );
 
@@ -1550,13 +1719,17 @@ function renderControlbar(): HTMLElement {
   const coverage = document.createElement('span');
   coverage.className = 'coverage-badge';
   coverage.id = 'coverage-badge';
+  const metaCtrl = getActiveMeta();
+  const dictLabel = isPackLoaded
+    ? `${metaCtrl?.shortCode ?? ''} ${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K`.trim()
+    : 'No pack';
   if (bookStats) {
-    const dictTag = isFullDictLoaded ? `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict` : 'Core 1K…';
-    coverage.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictTag}`;
-  } else {
+    coverage.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictLabel}`;
+  } else if (isPackLoaded) {
     const pStats = computePreviewCoverage();
-    const dictTag = isFullDictLoaded ? `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict` : 'Loading dict…';
-    coverage.innerHTML = `<span class="dict-status-dot"></span>${pStats.coveragePct.toFixed(1)}% preview · ${dictTag}`;
+    coverage.innerHTML = `<span class="dict-status-dot"></span>${pStats.coveragePct.toFixed(1)}% preview · ${dictLabel}`;
+  } else {
+    coverage.textContent = 'Select a language pack below';
   }
 
   range.addEventListener('input', () => {
@@ -1568,14 +1741,12 @@ function renderControlbar(): HTMLElement {
       rerenderReaderContentOnly();
       const cb = document.getElementById('coverage-badge');
       if (cb && bookStats) {
-        const dictTag = isFullDictLoaded ? `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict` : 'Core 1K…';
-        cb.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictTag}`;
+        cb.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictLabel}`;
       }
-    } else {
+    } else if (isPackLoaded) {
       updateWelcomePreviewOnly();
       const pStats = computePreviewCoverage();
-      const dictTag = isFullDictLoaded ? `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict` : 'Loading dict…';
-      coverage.innerHTML = `<span class="dict-status-dot"></span>${pStats.coveragePct.toFixed(1)}% preview · ${dictTag}`;
+      coverage.innerHTML = `<span class="dict-status-dot"></span>${pStats.coveragePct.toFixed(1)}% preview · ${dictLabel}`;
     }
   });
   range.addEventListener('change', () => {
@@ -1602,44 +1773,48 @@ function renderControlbar(): HTMLElement {
         recomputeStats();
         renderApp();
       },
-      'Translate multi-word phrases, contractions, and Russian case/gender agreement'
+      'Translate multi-word phrases, contractions, and grammatical agreement'
     )
   );
 
-  toggleGroup.appendChild(
-    makeButton(
-      `Stress`,
-      `chip-toggle ${settings.showStress ? 'active' : ''}`,
-      () => {
-        settings.showStress = !settings.showStress;
-        persistNow();
-        renderApp();
-      },
-      'Toggle Russian vowel stress marks (S)'
-    )
-  );
+  if (metaCtrl?.hasStress) {
+    toggleGroup.appendChild(
+      makeButton(
+        `Stress`,
+        `chip-toggle ${settings.showStress ? 'active' : ''}`,
+        () => {
+          settings.showStress = !settings.showStress;
+          persistNow();
+          renderApp();
+        },
+        'Toggle vowel stress marks (S)'
+      )
+    );
+  }
 
-  const trLabels: Record<TranslitMode, string> = {
-    off: 'Translit: Off',
-    hover: 'Translit: Hover',
-    inline: 'Translit: Inline',
-  };
-  toggleGroup.appendChild(
-    makeButton(
-      trLabels[settings.translitMode],
-      `chip-toggle ${settings.translitMode === 'inline' ? 'active' : ''}`,
-      () => {
-        const order: TranslitMode[] = ['hover', 'inline', 'off'];
-        settings.translitMode = order[(order.indexOf(settings.translitMode) + 1) % order.length];
-        persistNow();
-        renderApp();
-        if (settings.layout === 'page' && currentBook) {
-          requestAnimationFrame(() => measurePagination(true));
-        }
-      },
-      'Cycle transliteration mode (T)'
-    )
-  );
+  if (metaCtrl?.hasTranslit) {
+    const trLabels: Record<TranslitMode, string> = {
+      off: 'Translit: Off',
+      hover: 'Translit: Hover',
+      inline: 'Translit: Inline',
+    };
+    toggleGroup.appendChild(
+      makeButton(
+        trLabels[settings.translitMode],
+        `chip-toggle ${settings.translitMode === 'inline' ? 'active' : ''}`,
+        () => {
+          const order: TranslitMode[] = ['hover', 'inline', 'off'];
+          settings.translitMode = order[(order.indexOf(settings.translitMode) + 1) % order.length];
+          persistNow();
+          renderApp();
+          if (settings.layout === 'page' && currentBook) {
+            requestAnimationFrame(() => measurePagination(true));
+          }
+        },
+        'Cycle transliteration mode (T)'
+      )
+    );
+  }
 
   const glLabels: Record<InlineGlossMode, string> = {
     off: 'Gloss: Hover',
@@ -1669,6 +1844,10 @@ function renderControlbar(): HTMLElement {
       `${ICONS.sparkles}<span>Neural AI</span>`,
       `chip-toggle ${settings.neuralMode ? 'active' : ''}`,
       () => {
+        if (!metaCtrl) {
+          showToast('Download a language pack first');
+          return;
+        }
         if (settings.neuralMode) {
           settings.neuralMode = false;
           persistNow();
@@ -1689,7 +1868,9 @@ function renderControlbar(): HTMLElement {
           }
         });
       },
-      'Toggle full-sentence on-device Neural AI translation (Xenova/opus-mt-en-ru, ~110 MB cached once)'
+      metaCtrl
+        ? `Toggle full-sentence on-device Neural AI translation (${metaCtrl.neuralModel}, ~110 MB cached once)`
+        : 'Download a language pack first to use Neural AI'
     )
   );
 
@@ -1705,13 +1886,121 @@ function updatePresetStates(container: HTMLElement, value: number): void {
   });
 }
 
+function renderLanguagePackSection(compact = false): HTMLElement {
+  const section = document.createElement('div');
+  section.className = compact ? 'setting-block' : 'samples-section';
+  const label = document.createElement('div');
+  label.className = compact ? 'setting-label' : 'control-label';
+  const activeCount = installedPacks.length;
+  label.innerHTML = compact
+    ? `<span>Language Packs</span><span>${activeCount} installed</span>`
+    : `Language Packs (${activeCount} installed · opt-in, cached offline)`;
+  section.appendChild(label);
+
+  const grid = document.createElement('div');
+  grid.className = compact ? 'settings-lang-list' : 'lang-packs-grid';
+
+  for (const pack of LANGUAGE_PACKS) {
+    const installed = isPackInstalledLocal(pack.id);
+    const active = settings.activeLanguage === pack.id && isPackLoaded;
+    const dl = packDownloadState.get(pack.id);
+
+    const cardEl = document.createElement('div');
+    cardEl.className = compact
+      ? `settings-lang-row ${active ? 'active' : ''}`
+      : `lang-pack-card ${active ? 'active' : ''}`;
+
+    const info = document.createElement('div');
+    info.className = 'lang-pack-info';
+    const titleRow = document.createElement('div');
+    titleRow.className = 'lang-pack-title-row';
+    const nameEl = document.createElement('span');
+    nameEl.className = 'sample-card-title';
+    nameEl.textContent = `${pack.name} (${pack.nativeName})`;
+    const badge = document.createElement('span');
+    badge.className = 'library-format-tag';
+    badge.textContent = active ? 'ACTIVE' : installed ? 'INSTALLED' : pack.approxPackSize;
+    titleRow.append(nameEl, badge);
+    info.appendChild(titleRow);
+
+    if (!compact) {
+      const sub = document.createElement('div');
+      sub.className = 'lang-pack-sub';
+      sub.textContent = `${pack.entrySummary} · ${pack.licenseLabel}`;
+      info.appendChild(sub);
+    }
+
+    if (dl?.error) {
+      const errEl = document.createElement('div');
+      errEl.className = 'lang-pack-error';
+      errEl.textContent = dl.error;
+      info.appendChild(errEl);
+    }
+
+    if (dl?.downloading) {
+      const progWrap = document.createElement('div');
+      progWrap.className = 'lang-progress-wrap';
+      const track = document.createElement('div');
+      track.className = 'library-progress';
+      const fill = document.createElement('div');
+      fill.className = 'library-progress-fill';
+      fill.id = `pack-progress-${pack.id}`;
+      fill.style.width = `${dl.progress}%`;
+      track.appendChild(fill);
+      const lbl = document.createElement('span');
+      lbl.className = 'lang-progress-lbl';
+      lbl.id = `pack-progress-lbl-${pack.id}`;
+      lbl.textContent = `${dl.progress}%`;
+      progWrap.append(track, lbl);
+      info.appendChild(progWrap);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'lang-pack-actions';
+    if (dl?.downloading) {
+      const busy = makeButton('Downloading…', 'btn', () => {});
+      busy.disabled = true;
+      actions.appendChild(busy);
+    } else if (!installed) {
+      actions.appendChild(
+        makeButton(
+          `Download (${pack.approxPackSize})`,
+          'btn btn-primary',
+          () => void handleDownloadPack(pack.id)
+        )
+      );
+    } else {
+      if (!active) {
+        actions.appendChild(
+          makeButton('Use', 'btn btn-primary', () => void activateInstalledLanguage(pack.id))
+        );
+      }
+      actions.appendChild(
+        makeButton(
+          'Remove',
+          'tiny-toggle off',
+          () => void handleRemovePack(pack.id),
+          `Remove ${pack.name} pack from device`
+        )
+      );
+    }
+
+    cardEl.append(info, actions);
+    grid.appendChild(cardEl);
+  }
+
+  section.appendChild(grid);
+  return section;
+}
+
 function computePreviewCoverage(): { woven: number; total: number; coveragePct: number } {
-  const toks = weaveText(WELCOME_PREVIEW_TEXT, getWeaveOptions(), true);
+  const sampleText = getPreviewText();
+  const toks = weaveText(sampleText, getWeaveOptions(), true);
   let woven = 0;
   let total = 0;
   for (const t of toks) {
     const re = /[A-Za-z]+(?:['’][A-Za-z]+)?/g;
-    if (t.kind === 'ru') {
+    if (t.kind === 'target') {
       const n = (t.original.match(re) || []).length || 1;
       woven += n;
       total += n;
@@ -1727,10 +2016,11 @@ function updateWelcomePreviewOnly(): void {
   const preview = document.getElementById('welcome-preview-text');
   if (!preview) return;
   preview.innerHTML = '';
+  const sampleText = getPreviewText();
   const block: BookBlock = {
     kind: 'paragraph',
-    runs: [{ text: WELCOME_PREVIEW_TEXT, style: 'normal' }],
-    text: WELCOME_PREVIEW_TEXT,
+    runs: [{ text: sampleText, style: 'normal' }],
+    text: sampleText,
   };
   appendWeavedRuns(preview, block, getWeaveOptions(), new Set());
 }
@@ -1743,12 +2033,19 @@ function renderWelcome(): HTMLElement {
   const card = document.createElement('div');
   card.className = 'welcome-card';
 
+  const meta = getActiveMeta();
   const hero = document.createElement('div');
   hero.className = 'hero';
-  hero.innerHTML = `
-    <span class="hero-eyebrow">Progressive Diglot Reader · Russian · ${isFullDictLoaded ? `${TOTAL_VOCAB_COUNT.toLocaleString()} Words + Phrases` : '22,000+ Words Loading'}</span>
-    <h1>Read English books, learning Russian progressively.</h1>
-    <p>Open a DRM-free <strong>.epub</strong> or <strong>.mobi</strong> ebook to slide smoothly from <strong>0%</strong> to <strong>100%</strong> Russian—currently supporting Russian, with conjugations, case agreement, contractions, and whole-phrase translation. Everything runs privately on your device.</p>
+  hero.innerHTML = meta && isPackLoaded
+    ? `
+    <span class="hero-eyebrow">Progressive Diglot Reader · ${meta.name} · ${TOTAL_VOCAB_COUNT.toLocaleString()} Words + Phrases</span>
+    <h1>Read English books, learning ${meta.name} progressively.</h1>
+    <p>Open a DRM-free <strong>.epub</strong> or <strong>.mobi</strong> ebook to slide smoothly from <strong>0%</strong> to <strong>100%</strong> ${meta.name}—with conjugations, agreement, contractions, and whole-phrase translation. Everything runs privately on your device.</p>
+  `
+    : `
+    <span class="hero-eyebrow">Progressive Diglot Reader · Opt-In Language Packs</span>
+    <h1>Read English books, learning a new language progressively.</h1>
+    <p>Start with zero bloated downloads. Pick a language pack below (<strong>Spanish</strong> or <strong>Russian</strong>), then open any DRM-free <strong>.epub</strong> or <strong>.mobi</strong> ebook to slide smoothly from <strong>0%</strong> to <strong>100%</strong> immersion. Ad-free and 100% on-device.</p>
   `;
   card.appendChild(hero);
 
@@ -1758,6 +2055,9 @@ function renderWelcome(): HTMLElement {
     err.textContent = errorMessage;
     card.appendChild(err);
   }
+
+  // Opt-in Language Packs (start with none installed!)
+  card.appendChild(renderLanguagePackSection(false));
 
   const dz = document.createElement('div');
   dz.className = 'dropzone';
@@ -1779,19 +2079,20 @@ function renderWelcome(): HTMLElement {
   ph.className = 'preview-header';
   const pl = document.createElement('span');
   pl.className = 'preview-label';
-  pl.textContent = `Live Preview — ${formatCutoffLabel()}`;
+  pl.textContent = meta && isPackLoaded ? `Live Preview — ${formatCutoffLabel()}` : 'Sample Passage';
   const pr = document.createElement('span');
   pr.className = 'preview-label';
-  pr.textContent = 'Hover or click any Russian phrase';
+  pr.textContent = meta && isPackLoaded ? `Hover or click any ${meta.name} phrase` : 'Download a language pack above to weave words';
   ph.append(pl, pr);
 
   const pt = document.createElement('p');
   pt.id = 'welcome-preview-text';
   pt.className = 'preview-text';
+  const sampleText = getPreviewText();
   const previewBlock: BookBlock = {
     kind: 'paragraph',
-    runs: [{ text: WELCOME_PREVIEW_TEXT, style: 'normal' }],
-    text: WELCOME_PREVIEW_TEXT,
+    runs: [{ text: sampleText, style: 'normal' }],
+    text: sampleText,
   };
   appendWeavedRuns(pt, previewBlock, getWeaveOptions(), new Set());
   previewPanel.append(ph, pt);
@@ -1945,14 +2246,27 @@ function buildChapterContent(inner: HTMLElement): void {
   metaLeft.textContent = ch.title;
   const metaRight = document.createElement('span');
   const chCov = chapterCoverageCache.get(ch.id) ?? 0;
+  const activeMetaHdr = getActiveMeta();
   metaRight.textContent = settings.neuralMode
     ? `${ch.wordCount.toLocaleString()} words · Neural AI`
-    : `${ch.wordCount.toLocaleString()} words · ${chCov.toFixed(1)}% Russian`;
+    : activeMetaHdr && isPackLoaded
+      ? `${ch.wordCount.toLocaleString()} words · ${chCov.toFixed(1)}% ${activeMetaHdr.name}`
+      : `${ch.wordCount.toLocaleString()} words · English only`;
   meta.append(metaLeft, metaRight);
   inner.appendChild(meta);
 
-  // Neural AI status/opt-in banner at 100% or while neural mode is active
-  if (settings.neuralMode) {
+  // Prompt to pick a language pack if user opened a book before installing one
+  if (!activeMetaHdr || !isPackLoaded) {
+    const banner = document.createElement('div');
+    banner.className = 'neural-banner';
+    const msg = document.createElement('span');
+    msg.textContent = 'No language pack installed yet. Pick Spanish or Russian to start weaving words into this book.';
+    const btn = makeButton('Choose language pack', 'neural-banner-btn', () => {
+      returnToLibrary();
+    });
+    banner.append(msg, btn);
+    inner.appendChild(banner);
+  } else if (settings.neuralMode) {
     const banner = document.createElement('div');
     banner.className = 'neural-banner';
     const msg = document.createElement('span');
@@ -1982,7 +2296,7 @@ function buildChapterContent(inner: HTMLElement): void {
     const banner = document.createElement('div');
     banner.className = 'neural-banner';
     const msg = document.createElement('span');
-    msg.textContent = `Dictionary max reached (${chCov.toFixed(1)}% of chapter using ${TOTAL_VOCAB_COUNT.toLocaleString()} words + phrases). Want full fluent Russian on the visible page?`;
+    msg.textContent = `Dictionary max reached (${chCov.toFixed(1)}% of chapter using ${TOTAL_VOCAB_COUNT.toLocaleString()} words + phrases). Want full fluent ${activeMetaHdr.name} on the visible page?`;
     const btn = makeButton('Translate page (Neural AI)', 'neural-banner-btn', () => {
       requestNeuralModelAccess(() => {
         settings.neuralMode = true;
@@ -2339,11 +2653,12 @@ function renderVocabListOnly(container: HTMLElement): void {
   container.innerHTML = '';
 
   if (vocabTab === 'custom') {
+    const activeMetaV = getActiveMeta();
     const filtered = customEntries.filter((e) => {
       if (!vocabSearch) return true;
       return (
         e.en.toLowerCase().includes(vocabSearch) ||
-        e.ruStress.toLowerCase().includes(vocabSearch)
+        e.targetStress.toLowerCase().includes(vocabSearch)
       );
     });
     if (filtered.length === 0) {
@@ -2366,7 +2681,10 @@ function renderVocabListOnly(container: HTMLElement): void {
       top.className = 'vocab-row-top';
       const ru = document.createElement('span');
       ru.className = 'vocab-row-ru';
-      ru.textContent = settings.showStress ? ce.ruStress : ce.ruStress.replace(/\u0301/g, '');
+      ru.textContent =
+        activeMetaV?.hasStress && settings.showStress
+          ? ce.targetStress
+          : ce.targetStress.replace(/\u0301/g, '');
       const rk = document.createElement('span');
       rk.className = 'vocab-row-rank';
       rk.textContent = 'Custom';
@@ -2378,8 +2696,8 @@ function renderVocabListOnly(container: HTMLElement): void {
 
       const right = document.createElement('div');
       right.className = 'vocab-row-right';
-      if (canSpeakRussian()) {
-        const spk = makeButton(ICONS.volume, 'tiny-toggle', () => speakRussian(ce.ruStress), 'Pronounce');
+      if (canSpeak() && activeMetaV) {
+        const spk = makeButton(ICONS.volume, 'tiny-toggle', () => speakText(ce.targetStress, activeMetaV.ttsLang), 'Pronounce');
         spk.style.padding = '0 6px';
         right.appendChild(spk);
       }
@@ -2399,7 +2717,8 @@ function renderVocabListOnly(container: HTMLElement): void {
     return;
   }
 
-  let rows = RUSSIAN_DICT.slice();
+  const activeMetaList = getActiveMeta();
+  let rows = ACTIVE_DICT.slice();
   if (vocabTab === 'book') {
     rows = rows.filter((e) => (potentialCountsByRank.get(e.rank) ?? 0) > 0);
   } else if (vocabTab === 'hidden') {
@@ -2413,8 +2732,8 @@ function renderVocabListOnly(container: HTMLElement): void {
   if (vocabSearch) {
     rows = rows.filter(
       (e) =>
-        e.ru.toLowerCase().includes(vocabSearch) ||
-        e.translitPlain.toLowerCase().includes(vocabSearch) ||
+        e.target.toLowerCase().includes(vocabSearch) ||
+        (e.translitPlain && e.translitPlain.toLowerCase().includes(vocabSearch)) ||
         e.gloss.toLowerCase().includes(vocabSearch) ||
         e.en.some((w) => w.includes(vocabSearch))
     );
@@ -2434,9 +2753,10 @@ function renderVocabListOnly(container: HTMLElement): void {
     empty.style.color = 'var(--text-muted)';
     empty.style.textAlign = 'center';
     empty.style.padding = '20px 8px';
-    empty.textContent =
-      vocabTab === 'hidden'
-        ? 'No skipped words yet. Click any Russian word in the reader to skip it.'
+    empty.textContent = !isPackLoaded
+      ? 'No language pack installed yet. Download Spanish or Russian from the home screen or Settings.'
+      : vocabTab === 'hidden'
+        ? 'No skipped words yet. Tap any translated word in the reader to skip it.'
         : vocabTab === 'book' && !currentBook
           ? 'Open a book or sample to inspect matched vocabulary.'
           : 'No matching words found.';
@@ -2458,10 +2778,10 @@ function renderVocabListOnly(container: HTMLElement): void {
     top.className = 'vocab-row-top';
     const ru = document.createElement('span');
     ru.className = 'vocab-row-ru';
-    ru.textContent = settings.showStress ? e.ruStress : e.ru;
+    ru.textContent = activeMetaList?.hasStress && settings.showStress ? e.targetStress : e.target;
     const rk = document.createElement('span');
     rk.className = 'vocab-row-rank';
-    rk.textContent = `#${e.rank} · ${e.translitPlain}`;
+    rk.textContent = e.translitPlain ? `#${e.rank} · ${e.translitPlain}` : `#${e.rank}`;
     top.append(ru, rk);
 
     const gl = document.createElement('div');
@@ -2480,8 +2800,8 @@ function renderVocabListOnly(container: HTMLElement): void {
       right.appendChild(cEl);
     }
 
-    if (canSpeakRussian()) {
-      const spk = makeButton(ICONS.volume, 'tiny-toggle', () => speakRussian(e.ru), 'Pronounce word');
+    if (canSpeak() && activeMetaList) {
+      const spk = makeButton(ICONS.volume, 'tiny-toggle', () => speakText(e.target, activeMetaList.ttsLang), 'Pronounce word');
       spk.style.padding = '0 6px';
       right.appendChild(spk);
     }
@@ -2500,7 +2820,7 @@ function renderVocabListOnly(container: HTMLElement): void {
       else updateWelcomePreviewOnly();
       const cb = document.getElementById('coverage-badge');
       if (cb && bookStats) {
-        const dictTag = isFullDictLoaded ? `${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K dict` : 'Core 1K…';
+        const dictTag = `${activeMetaList?.shortCode ?? ''} ${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K`.trim();
         cb.innerHTML = `<span class="dict-status-dot"></span>${bookStats.coveragePct.toFixed(1)}% woven · ${dictTag}`;
       }
       renderVocabListOnly(container);
@@ -2527,6 +2847,8 @@ function renderSettingsPopover(): HTMLElement {
   const pop = document.createElement('div');
   pop.className = 'settings-popover';
   pop.addEventListener('click', (ev) => ev.stopPropagation());
+
+  pop.appendChild(renderLanguagePackSection(true));
 
   const themeBlock = document.createElement('div');
   themeBlock.className = 'setting-block';
@@ -2601,7 +2923,7 @@ function renderSettingsPopover(): HTMLElement {
 
   const hlBlock = document.createElement('div');
   hlBlock.className = 'setting-block';
-  hlBlock.innerHTML = `<div class="setting-label"><span>Russian Highlight</span></div>`;
+  hlBlock.innerHTML = `<div class="setting-label"><span>Translated Highlight</span></div>`;
   const hlSeg = document.createElement('div');
   hlSeg.className = 'segmented';
   for (const [id, label] of [
@@ -2769,12 +3091,19 @@ function renderFooter(): HTMLElement {
   if (!currentBook) {
     const left = document.createElement('div');
     left.className = 'footer-status';
-    left.textContent = `Progressive diglot reader · Russian (${TOTAL_VOCAB_COUNT.toLocaleString()} entries + phrases) · 100% on-device`;
+    const metaFt = getActiveMeta();
+    left.textContent = metaFt && isPackLoaded
+      ? `Progressive diglot reader · ${metaFt.name} (${TOTAL_VOCAB_COUNT.toLocaleString()} entries + phrases) · 100% on-device`
+      : `Progressive diglot reader · Opt-in language packs (Spanish & Russian) · Ad-free & on-device`;
     const right = document.createElement('div');
     right.className = 'footer-right';
     const hints = document.createElement('div');
     hints.className = 'footer-hints';
-    hints.innerHTML = `<span><span class="kbd">S</span> Stress</span><span><span class="kbd">T</span> Translit</span><span><span class="kbd">G</span> Gloss</span><span><span class="kbd">F</span> Fullscreen</span>`;
+    const parts: string[] = [];
+    if (metaFt?.hasStress) parts.push(`<span><span class="kbd">S</span> Stress</span>`);
+    if (metaFt?.hasTranslit) parts.push(`<span><span class="kbd">T</span> Translit</span>`);
+    parts.push(`<span><span class="kbd">G</span> Gloss</span>`, `<span><span class="kbd">F</span> Fullscreen</span>`);
+    hints.innerHTML = parts.join('');
     const aboutBtn = makeButton('About & Licenses', 'footer-link-btn', () => showCreditsModal());
     right.append(hints, aboutBtn);
     footer.append(left, right);
@@ -3042,7 +3371,6 @@ document.addEventListener('visibilitychange', () => {
 });
 
 onDictionaryLoaded(() => {
-  // Capture exact current reading position before re-rendering with the 21K lexicon
   const prevVp = document.getElementById('reader-viewport');
   const prevScrollRatio =
     prevVp && settings.layout === 'scroll'
@@ -3063,7 +3391,6 @@ onDictionaryLoaded(() => {
   } else if (currentBook && settings.layout === 'page') {
     requestAnimationFrame(() => measurePagination(true));
   }
-  showToast(`Loaded full dictionary (${TOTAL_VOCAB_COUNT.toLocaleString()} entries + inflections)`);
 });
 
 onNeuralStateChange(() => {
@@ -3112,11 +3439,10 @@ registerBackButtonHandler(() => {
 
 async function hydrateFromDevice(): Promise<void> {
   let restoredBackup = false;
-  // If localStorage had no saved data (e.g. cleared independently), recover from IndexedDB backup
   if (
-    customEntries.length === 0 &&
-    excludedRanks.size === 0 &&
-    includedRanks.size === 0 &&
+    Object.keys(persisted.excludedRanksByLang).length === 0 &&
+    Object.keys(persisted.includedRanksByLang).length === 0 &&
+    Object.keys(persisted.customEntriesByLang).length === 0 &&
     !persisted.lastOpenedBookId &&
     Object.keys(persisted.progressByBook).length === 0
   ) {
@@ -3124,27 +3450,29 @@ async function hydrateFromDevice(): Promise<void> {
     if (backup) {
       restoredBackup = true;
       settings = { ...backup.settings };
-      excludedRanks.clear();
-      for (const r of backup.excludedRanks) excludedRanks.add(r);
-      includedRanks.clear();
-      for (const r of backup.includedRanks) includedRanks.add(r);
-      customEntries = [...backup.customEntries];
+      persisted.excludedRanksByLang = { ...backup.excludedRanksByLang };
+      persisted.includedRanksByLang = { ...backup.includedRanksByLang };
+      persisted.customEntriesByLang = { ...backup.customEntriesByLang };
       persisted.progressByBook = { ...backup.progressByBook };
       persisted.lastOpenedBookId = backup.lastOpenedBookId;
-      savePersistedState({
-        settings,
-        excludedRanks: Array.from(excludedRanks),
-        includedRanks: Array.from(includedRanks),
-        customEntries,
-        progressByBook: persisted.progressByBook,
-        lastOpenedBookId: persisted.lastOpenedBookId,
-      });
+      loadPerLangUserSets(settings.activeLanguage);
+      persistNow();
     }
+  }
+
+  // Load list of opt-in language packs already cached on device (starts with NONE on fresh install!)
+  installedPacks = await listInstalledPacks();
+
+  if (settings.activeLanguage && isPackInstalledLocal(settings.activeLanguage)) {
+    await activateInstalledLanguage(settings.activeLanguage, { silent: true });
+  } else if (settings.activeLanguage && !isPackInstalledLocal(settings.activeLanguage)) {
+    // Active language cache was cleared externally — revert cleanly to none installed
+    settings.activeLanguage = null;
+    persistNow();
   }
 
   savedLibrary = await listLibraryBooks();
 
-  // Resume the exact book, chapter, and position that was open before refresh
   if (persisted.lastOpenedBookId && !currentBook) {
     const savedBook = await loadBookFromLibrary(persisted.lastOpenedBookId);
     if (savedBook) {
@@ -3155,15 +3483,14 @@ async function hydrateFromDevice(): Promise<void> {
     persistNow();
   }
 
-  if (!currentBook && (restoredBackup || savedLibrary.length > 0)) {
+  if (!currentBook && (restoredBackup || savedLibrary.length > 0 || installedPacks.length > 0 || ACTIVE_LANG === null)) {
     recomputePotential();
     recomputeStats();
     renderApp();
   }
 }
 
-// Initial instant paint with Core 1,000, then restore saved books/state and load full 21K lexicon
+// Initial paint with ZERO language packs pre-downloaded; restore cached packs/books if present
 updateActiveRankCutoff();
 renderApp();
 void hydrateFromDevice();
-void loadFullDictionary();

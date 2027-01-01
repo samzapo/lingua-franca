@@ -1,12 +1,13 @@
 {
   "name": "lingua-franca",
   "private": true,
-  "version": "0.1.0",
-  "description": "Progressive diglot ebook reader (.epub/.mobi) that weaves target-language vocabulary into English books with zero backend required — currently supporting Russian, designed for additional language packs.",
+  "version": "0.2.0",
+  "description": "Progressive diglot ebook reader (.epub/.mobi) with opt-in downloadable language packs (Spanish & Russian) and zero backend required.",
   "type": "module",
   "scripts": {
     "dev": "vite --host",
     "build": "tsc --noEmit && vite build",
+    "android:sync": "npm run build && npx cap sync android && node -e \"require('node:fs').rmSync('android/app/src/main/assets/public/packs',{recursive:true,force:true})\"",
     "preview": "vite preview --host",
     "test": "vitest run",
     "test:watch": "vitest"

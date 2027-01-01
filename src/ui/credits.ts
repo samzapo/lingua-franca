@@ -87,7 +87,7 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   title.textContent = 'About & Licenses';
   const subtitle = document.createElement('div');
   subtitle.className = 'modal-subtitle';
-  subtitle.textContent = 'lingua-franca — Progressive Diglot Ebook Reader';
+  subtitle.textContent = 'lingua-franca v0.2.0 — Progressive Diglot Ebook Reader';
   titleWrap.append(title, subtitle);
 
   const closeBtn = document.createElement('button');
@@ -106,12 +106,29 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   const aboutP = document.createElement('p');
   aboutP.className = 'credits-copy';
   aboutP.textContent =
-    'lingua-franca is a client-side progressive diglot ebook reader that weaves target-language vocabulary directly into your own DRM-free ebooks (.epub, .mobi, .prc, .azw, .html, .txt, and .md). It currently supports Russian and is designed to support additional language packs over time. Books, progress, and custom dictionary entries remain stored locally on your device.';
+    'lingua-franca is a client-side progressive diglot ebook reader that weaves target-language vocabulary directly into your own DRM-free ebooks (.epub, .mobi, .prc, .azw, .html, .txt, and .md). Language packs (currently Spanish and Russian) are opt-in downloads cached locally on your device. Books, progress, and custom dictionary entries remain stored strictly on your device.';
   aboutSec.appendChild(aboutP);
   body.appendChild(aboutSec);
 
   // Dictionary & Model Attributions
   const attrSec = createSection('Lexicon, Frequency & Model Attributions');
+
+  // 0. Kaikki / Wiktionary Spanish
+  const esEntry = createEntryCard('Wiktionary / Kaikki (Spanish Pack)', 'CC BY-SA 4.0');
+  esEntry.body.append(
+    document.createTextNode('Spanish vocabulary, gender, plurals, glosses, and verb conjugations derived from '),
+    createExternalLink('https://kaikki.org/dictionary/Spanish/', 'Kaikki.org (English Wiktionary extract)'),
+    document.createTextNode(', licensed under '),
+    createExternalLink('https://creativecommons.org/licenses/by-sa/4.0/', 'CC BY-SA 4.0'),
+    document.createTextNode('. Adapted via frequency ranking, gloss filtering, and compact inflection packing ('),
+    (() => {
+      const c = document.createElement('code');
+      c.textContent = 'packs/es.json';
+      return c;
+    })(),
+    document.createTextNode(').')
+  );
+  attrSec.appendChild(esEntry.card);
 
   // 1. OpenRussian
   const orEntry = createEntryCard('OpenRussian Dictionary', 'CC BY-SA 4.0');
@@ -126,15 +143,11 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
       '. Adapted by lingua-franca via stress conversion, frequency ranking, gloss filtering, and inflection-table packing. The adapted datasets ('
     )
   );
-  const coreCode = document.createElement('code');
-  coreCode.textContent = 'russian-core.json';
   const dictCode = document.createElement('code');
-  dictCode.textContent = 'russian-dict.json';
+  dictCode.textContent = 'packs/ru.json';
   orEntry.body.append(
-    coreCode,
-    document.createTextNode(', '),
     dictCode,
-    document.createTextNode(') remain licensed under CC BY-SA 4.0.')
+    document.createTextNode(') remains licensed under CC BY-SA 4.0.')
   );
   attrSec.appendChild(orEntry.card);
 
@@ -153,14 +166,16 @@ export function openCreditsModal(opts: CreditsModalOptions = {}): HTMLElement {
   const mtEntry = createEntryCard('Helsinki-NLP / OPUS-MT (Optional Neural AI)', 'CC-BY 4.0');
   mtEntry.body.append(
     document.createTextNode('On-device full-sentence translation uses the quantized '),
+    createExternalLink('https://huggingface.co/Xenova/opus-mt-en-es', 'Xenova/opus-mt-en-es'),
+    document.createTextNode(' and '),
     createExternalLink('https://huggingface.co/Xenova/opus-mt-en-ru', 'Xenova/opus-mt-en-ru'),
-    document.createTextNode(' model, converted from '),
-    createExternalLink('https://huggingface.co/Helsinki-NLP/opus-mt-en-ru', 'Helsinki-NLP/opus-mt-en-ru'),
+    document.createTextNode(' models, converted from '),
+    createExternalLink('https://huggingface.co/Helsinki-NLP/opus-mt-en-ru', 'Helsinki-NLP OPUS-MT'),
     document.createTextNode(
       ' by the Language Technology Research Group at the University of Helsinki, licensed under '
     ),
     createExternalLink('https://creativecommons.org/licenses/by/4.0/', 'CC-BY 4.0'),
-    document.createTextNode('. The model (~110 MB) is downloaded only on request and cached locally.')
+    document.createTextNode('. Each model (~110 MB) is downloaded only on request and cached locally.')
   );
   attrSec.appendChild(mtEntry.card);
 

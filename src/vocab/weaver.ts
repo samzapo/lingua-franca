@@ -1,11 +1,15 @@
 import type { BookChapter } from '../mobi/types';
-import { ENGLISH_TO_ENTRY, RUSSIAN_DICT, VOCAB_BY_RANK } from './dictionary';
+import { ACTIVE_DICT, ACTIVE_LANG, ENGLISH_TO_ENTRY, VOCAB_BY_RANK } from './dictionary';
 import { CONTRACTION_MAP, normalizeApostrophe, PHRASES_BY_FIRST_TOKEN } from './phrases';
+import { ES_CONTRACTION_MAP, ES_PHRASES_BY_FIRST_TOKEN } from './phrases-es';
 import { matchCase, transliterateRussian } from './translit';
 import type {
   BookVocabStats,
   CustomWeaveEntry,
+  EsVerbForms,
+  LanguageId,
   NounForms,
+  RuVerbForms,
   VerbForms,
   VocabEntry,
   WeaveOptions,
@@ -247,22 +251,23 @@ function isRankActive(rank: number, opts: WeaveOptions): boolean {
 }
 
 function makeSyntheticEntry(
-  ruStress: string,
+  lang: LanguageId,
+  targetStress: string,
   gloss: string,
   rank: number,
   en: string,
   pos: VocabEntry['pos'] = 'adv'
 ): VocabEntry {
-  const ru = stripStress(ruStress);
+  const target = lang === 'ru' ? stripStress(targetStress) : targetStress;
   return {
     rank,
-    ru,
-    ruStress,
+    target,
+    targetStress,
     pos,
     gloss,
     en: [en],
-    translit: transliterateRussian(ruStress, true),
-    translitPlain: transliterateRussian(ruStress, false),
+    translit: lang === 'ru' ? transliterateRussian(targetStress, true) : '',
+    translitPlain: lang === 'ru' ? transliterateRussian(targetStress, false) : '',
   };
 }
 
@@ -341,14 +346,14 @@ function resolveWord(lower: string, opts: WeaveOptions): ResolvedMatch | null {
   return null;
 }
 
-function pickVerbForm(
-  v: VerbForms,
+function pickRuVerbForm(
+  v: RuVerbForms,
   engForm: EngForm,
   subject: SubjectCue,
   afterToOrModal: boolean
 ): { form: string; note: string } | null {
   if (afterToOrModal) {
-    return null; // Keep infinitive after "to" or modal ("can carry" -> "нести")
+    return null;
   }
   if (engForm === 'past' || engForm === 'pp') {
     if (subject === '3sg_f' && v.pastF) return { form: v.pastF, note: 'Past feminine' };
@@ -360,7 +365,6 @@ function pickVerbForm(
     if (v.sg3) return { form: v.sg3, note: 'Present/future 3sg' };
   }
   if (engForm === 'ing') {
-    // Without preceding "be", render finite 3sg/1sg instead of raw infinitive
     if (subject === '1sg' && v.sg1) return { form: v.sg1, note: '1sg form' };
     if (subject === '3pl' && v.pl3) return { form: v.pl3, note: '3pl form' };
     if (v.sg3) return { form: v.sg3, note: 'Active form' };
@@ -376,6 +380,48 @@ function pickVerbForm(
   return null;
 }
 
+function pickEsVerbForm(
+  v: EsVerbForms,
+  engForm: EngForm,
+  subject: SubjectCue,
+  afterToOrModal: boolean
+): { form: string; note: string } | null {
+  if (afterToOrModal) {
+    return null;
+  }
+  if (engForm === 'past' || engForm === 'pp') {
+    if (subject === '1sg' && v.pretSg1) return { form: v.pretSg1, note: 'Preterite 1sg' };
+    if (subject === '2pl' && v.pretPl1) return { form: v.pretPl1, note: 'Preterite 1pl/2pl' };
+    if (subject === '3pl' && v.pretPl3) return { form: v.pretPl3, note: 'Preterite 3pl' };
+    if (v.pretSg3) return { form: v.pretSg3, note: 'Preterite 3sg' };
+  }
+  if (engForm === 'pres3') {
+    if (v.presSg3) return { form: v.presSg3, note: 'Present 3sg' };
+  }
+  if (engForm === 'ing') {
+    if (v.gerund) return { form: v.gerund, note: 'Gerund' };
+  }
+  if (engForm === 'base') {
+    if (subject === '1sg' && v.presSg1) return { form: v.presSg1, note: 'Present 1sg' };
+    if (subject === '3pl' && v.presPl3) return { form: v.presPl3, note: 'Present 3pl' };
+    if (subject === '2pl' && v.presSg2) return { form: v.presSg2, note: 'Present 2sg' };
+    if ((subject === '3sg_m' || subject === '3sg_f' || subject === '3sg_n') && v.presSg3) {
+      return { form: v.presSg3, note: 'Present 3sg' };
+    }
+  }
+  return null;
+}
+
+function pickVerbForm(
+  v: VerbForms,
+  engForm: EngForm,
+  subject: SubjectCue,
+  afterToOrModal: boolean
+): { form: string; note: string } | null {
+  if (v.kind === 'es') return pickEsVerbForm(v, engForm, subject, afterToOrModal);
+  return pickRuVerbForm(v, engForm, subject, afterToOrModal);
+}
+
 function pickNounCase(noun: NounForms, caseKey: CaseKey, plural: boolean): string {
   if (plural) {
     if (caseKey === 'gen') return noun.plGen || noun.plNom;
@@ -384,21 +430,81 @@ function pickNounCase(noun: NounForms, caseKey: CaseKey, plural: boolean): strin
     if (caseKey === 'prep') return noun.plPrep || noun.plNom;
     return noun.plNom;
   }
-  if (caseKey === 'gen') return noun.sgGen;
-  if (caseKey === 'dat') return noun.sgDat;
-  if (caseKey === 'acc') return noun.sgAcc;
-  if (caseKey === 'inst') return noun.sgInst;
-  if (caseKey === 'prep') return noun.sgPrep;
+  if (caseKey === 'gen') return noun.sgGen || '';
+  if (caseKey === 'dat') return noun.sgDat || '';
+  if (caseKey === 'acc') return noun.sgAcc || '';
+  if (caseKey === 'inst') return noun.sgInst || '';
+  if (caseKey === 'prep') return noun.sgPrep || '';
   return '';
 }
 
-function agreeAdjGender(entry: VocabEntry, gender: NounForms['gender'], isPlural: boolean): string {
+function agreeAdjGender(lang: LanguageId, entry: VocabEntry, gender: NounForms['gender'], isPlural: boolean): string {
   const a = entry.adj;
-  if (!a) return entry.ruStress;
+  if (!a) return entry.targetStress;
+  if (lang === 'es') {
+    if (isPlural && gender === 'f' && a.fPl) return a.fPl;
+    if (isPlural && a.plNom) return a.plNom;
+    if (gender === 'f' && a.fNom) return a.fNom;
+    return entry.targetStress;
+  }
   if (isPlural && a.plNom) return a.plNom;
   if (gender === 'f' && a.fNom) return a.fNom;
   if (gender === 'n' && a.nNom) return a.nNom;
-  return entry.ruStress;
+  return entry.targetStress;
+}
+
+const ES_PREP_MAP: Record<string, { target: string; rank: number; contractWithEl?: string }> = {
+  in: { target: 'en', rank: 2 },
+  at: { target: 'en', rank: 2 },
+  on: { target: 'en', rank: 5 },
+  upon: { target: 'sobre', rank: 5 },
+  about: { target: 'sobre', rank: 33 },
+  with: { target: 'con', rank: 9 },
+  without: { target: 'sin', rank: 92 },
+  for: { target: 'para', rank: 44 },
+  from: { target: 'de', rank: 21, contractWithEl: 'del' },
+  of: { target: 'de', rank: 10, contractWithEl: 'del' },
+  to: { target: 'a', rank: 12, contractWithEl: 'al' },
+  toward: { target: 'hacia', rank: 18 },
+  towards: { target: 'hacia', rank: 18 },
+  under: { target: 'bajo', rank: 67 },
+  beneath: { target: 'bajo', rank: 67 },
+  over: { target: 'sobre', rank: 128 },
+  above: { target: 'sobre', rank: 128 },
+  behind: { target: 'detrás de', rank: 23, contractWithEl: 'detrás del' },
+  until: { target: 'hasta', rank: 52 },
+  till: { target: 'hasta', rank: 52 },
+  through: { target: 'a través de', rank: 108, contractWithEl: 'a través del' },
+  across: { target: 'a través de', rank: 108, contractWithEl: 'a través del' },
+};
+
+const ES_POSS_DETERMINERS: Record<string, { sg: string; pl: string; m?: string; f?: string; mPl?: string; fPl?: string; rank: number }> = {
+  my: { sg: 'mi', pl: 'mis', rank: 15 },
+  your: { sg: 'tu', pl: 'tus', rank: 18 },
+  his: { sg: 'su', pl: 'sus', rank: 20 },
+  her: { sg: 'su', pl: 'sus', rank: 20 },
+  its: { sg: 'su', pl: 'sus', rank: 22 },
+  their: { sg: 'su', pl: 'sus', rank: 24 },
+  our: { sg: 'nuestro', f: 'nuestra', pl: 'nuestros', mPl: 'nuestros', fPl: 'nuestras', rank: 45 },
+  this: { sg: 'este', f: 'esta', pl: 'estos', mPl: 'estos', fPl: 'estas', rank: 12 },
+  that: { sg: 'ese', f: 'esa', pl: 'esos', mPl: 'esos', fPl: 'esas', rank: 14 },
+  the: { sg: 'el', f: 'la', pl: 'los', mPl: 'los', fPl: 'las', rank: 6 },
+  a: { sg: 'un', f: 'una', pl: 'unos', mPl: 'unos', fPl: 'unas', rank: 8 },
+  an: { sg: 'un', f: 'una', pl: 'unos', mPl: 'unos', fPl: 'unas', rank: 8 },
+};
+
+function getEsTimeOfDay(hour: number, period: 'am' | 'pm'): { target: string; gloss: string; note: string } {
+  const h = hour % 12;
+  if (period === 'am') {
+    if (h >= 0 && h <= 4) {
+      return { target: 'de la madrugada', gloss: 'at night (AM)', note: 'Time of day' };
+    }
+    return { target: 'de la mañana', gloss: 'in the morning (AM)', note: 'Time of day' };
+  }
+  if (h >= 0 && h <= 6) {
+    return { target: 'de la tarde', gloss: 'in the afternoon (PM)', note: 'Time of day' };
+  }
+  return { target: 'de la noche', gloss: 'in the evening/night (PM)', note: 'Time of day' };
 }
 
 interface IndexedCustomEntry {
@@ -433,11 +539,12 @@ function getCustomIndex(list: readonly CustomWeaveEntry[] | undefined): Map<stri
   return map;
 }
 
-function buildRuToken(
+function buildTargetToken(
+  lang: LanguageId,
   original: string,
   matchedBase: string,
   entry: VocabEntry,
-  ruStressOverride: string | null,
+  targetStressOverride: string | null,
   opts: {
     inflected: boolean;
     isPhrase?: boolean;
@@ -445,11 +552,21 @@ function buildRuToken(
     grammarNote?: string;
     atSentenceStart: boolean;
   }
-): Extract<WeaveToken, { kind: 'ru' }> {
-  const ruStressRaw = ruStressOverride || entry.ruStress;
-  const ruRaw = stripStress(ruStressRaw);
-  const trStressRaw = ruStressOverride ? transliterateRussian(ruStressRaw, true) : entry.translit;
-  const trPlainRaw = ruStressOverride ? transliterateRussian(ruStressRaw, false) : entry.translitPlain;
+): Extract<WeaveToken, { kind: 'target' }> {
+  const targetStressRaw = targetStressOverride || entry.targetStress;
+  const targetRaw = lang === 'ru' ? stripStress(targetStressRaw) : targetStressRaw;
+  const trStressRaw =
+    lang === 'ru'
+      ? targetStressOverride
+        ? transliterateRussian(targetStressRaw, true)
+        : entry.translit
+      : '';
+  const trPlainRaw =
+    lang === 'ru'
+      ? targetStressOverride
+        ? transliterateRussian(targetStressRaw, false)
+        : entry.translitPlain
+      : '';
 
   const lowerFirst = original.toLowerCase();
   const isSingleI =
@@ -460,7 +577,7 @@ function buildRuToken(
   const caseSource = isSingleI && !opts.atSentenceStart ? 'i' : original;
 
   return {
-    kind: 'ru',
+    kind: 'target',
     original,
     matchedBase,
     inflected: opts.inflected,
@@ -468,10 +585,10 @@ function buildRuToken(
     isCustom: opts.isCustom,
     grammarNote: opts.grammarNote,
     entry,
-    ruDisplay: matchCase(caseSource, ruRaw),
-    ruStressDisplay: matchCase(caseSource, ruStressRaw),
-    translitDisplay: matchCase(caseSource, trStressRaw),
-    translitPlainDisplay: matchCase(caseSource, trPlainRaw),
+    targetDisplay: matchCase(caseSource, targetRaw),
+    targetStressDisplay: matchCase(caseSource, targetStressRaw),
+    translitDisplay: trStressRaw ? matchCase(caseSource, trStressRaw) : '',
+    translitPlainDisplay: trPlainRaw ? matchCase(caseSource, trPlainRaw) : '',
   };
 }
 
@@ -581,6 +698,14 @@ export function weaveText(
   opts: WeaveOptions,
   startsSentence = true
 ): WeaveToken[] {
+  const lang: LanguageId | null = opts.lang ?? ACTIVE_LANG;
+  if (!lang || (opts.wordLimit <= 0 && (!opts.customEntries || opts.customEntries.length === 0))) {
+    return [{ kind: 'text', value: text }];
+  }
+
+  const phrasesByFirst = lang === 'es' ? ES_PHRASES_BY_FIRST_TOKEN : PHRASES_BY_FIRST_TOKEN;
+  const contractionMap = lang === 'es' ? ES_CONTRACTION_MAP : CONTRACTION_MAP;
+
   const chunks = tokenizeChunks(text);
   const tokens: WeaveToken[] = [];
   const customIdx = getCustomIndex(opts.customEntries);
@@ -661,14 +786,15 @@ export function weaveText(
           const endIdx = win[hit.tokens.length - 1];
           const origSpan = text.slice(chunk.start, chunks[endIdx].end);
           const syn = makeSyntheticEntry(
-            hit.entry.ruStress,
+            lang,
+            hit.entry.targetStress,
             hit.entry.gloss || hit.entry.en,
             0,
             hit.normEn,
             'adv'
           );
           tokens.push(
-            buildRuToken(origSpan, hit.normEn, syn, hit.entry.ruStress, {
+            buildTargetToken(lang, origSpan, hit.normEn, syn, hit.entry.targetStress, {
               inflected: true,
               isPhrase: hit.tokens.length > 1,
               isCustom: true,
@@ -685,9 +811,7 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 0. Clock time AM / PM (e.g. "3:15 AM" -> "3:15 но́чи", "8:30 AM" -> "8:30 утра́")
-    //    and skip standalone all-caps "AM" / "PM" / "US" abbreviations so they never
-    //    collide with verb "am" ("to be") or pronoun "us" ("нас").
+    // 0. Clock time AM / PM
     // ------------------------------------------------------------------
     if (lower === 'am' || lower === 'pm') {
       const before = text.slice(Math.max(0, chunk.start - 12), chunk.start);
@@ -695,23 +819,28 @@ export function weaveText(
       if (timeMatch && opts.usePhrases) {
         const hour = Number(timeMatch[1]);
         if (hour >= 0 && hour <= 23 && isRankActive(80, opts)) {
-          const tod = getRussianTimeOfDay(hour, lower);
-          const syn = makeSyntheticEntry(tod.ruStress, tod.gloss, 80, lower, 'noun');
+          const tod =
+            lang === 'es'
+              ? getEsTimeOfDay(hour, lower)
+              : (() => {
+                  const r = getRussianTimeOfDay(hour, lower);
+                  return { target: r.ruStress, gloss: r.gloss, note: r.note };
+                })();
+          const syn = makeSyntheticEntry(lang, tod.target, tod.gloss, 80, lower, 'noun');
           tokens.push(
-            buildRuToken(origWord, lower, syn, tod.ruStress, {
+            buildTargetToken(lang, origWord, lower, syn, tod.target, {
               inflected: true,
               isPhrase: true,
               grammarNote: tod.note,
               atSentenceStart: false,
             })
           );
-          // Force lowercase so "3:15 AM" renders as "3:15 но́чи", never "3:15 НО́ЧИ"
           const last = tokens[tokens.length - 1];
-          if (last.kind === 'ru') {
-            last.ruDisplay = tod.ruStress.replace(/\u0301/g, '');
-            last.ruStressDisplay = tod.ruStress;
-            last.translitDisplay = transliterateRussian(tod.ruStress, true);
-            last.translitPlainDisplay = transliterateRussian(tod.ruStress, false);
+          if (last.kind === 'target') {
+            last.targetDisplay = lang === 'ru' ? tod.target.replace(/\u0301/g, '') : tod.target;
+            last.targetStressDisplay = tod.target;
+            last.translitDisplay = lang === 'ru' ? transliterateRussian(tod.target, true) : '';
+            last.translitPlainDisplay = lang === 'ru' ? transliterateRussian(tod.target, false) : '';
           }
           prevLower = lower;
           i++;
@@ -732,15 +861,16 @@ export function weaveText(
       continue;
     }
 
-    // Translate "at" before a clock time (e.g. "at 8:30 AM" -> "в 8:30 утра́")
+    // Translate "at" before a clock time
     if (opts.usePhrases && lower === 'at' && isRankActive(2, opts)) {
       const nxtChunk = i + 2 < chunks.length ? chunks[i + 2] : null;
       const sep = i + 1 < chunks.length ? chunks[i + 1] : null;
       const afterText = sep?.kind === 'sep' ? text.slice(chunk.end, Math.min(text.length, chunk.end + 8)) : '';
       if (/^\s+\d{1,2}:\d{2}/.test(afterText) && (!nxtChunk || nxtChunk.kind !== 'word' || /^[aApP][mM]$/.test(nxtChunk.value))) {
-        const syn = makeSyntheticEntry('в', 'at (time)', 2, 'at', 'prep');
+        const prepTime = lang === 'es' ? 'a las' : 'в';
+        const syn = makeSyntheticEntry(lang, prepTime, 'at (time)', 2, 'at', 'prep');
         tokens.push(
-          buildRuToken(origWord, 'at', syn, 'в', {
+          buildTargetToken(lang, origWord, 'at', syn, prepTime, {
             inflected: true,
             isPhrase: true,
             grammarNote: 'Clock time preposition',
@@ -757,7 +887,7 @@ export function weaveText(
     // 1. Fixed multi-word phrase lookup (up to 5 words, longest match)
     // ------------------------------------------------------------------
     if (opts.usePhrases && !proper) {
-      const bucket = PHRASES_BY_FIRST_TOKEN.get(lower);
+      const bucket = phrasesByFirst.get(lower);
       if (bucket) {
         const win = collectPhraseIndices(i, 5);
         const winLowers = win.map((ci) => normalizeApostrophe(chunks[ci].value));
@@ -773,9 +903,6 @@ export function weaveText(
             }
           }
           if (ok) {
-            // If this is a "pronoun + be" phrase (e.g. "you were") followed by "[adv?] + V-ing"
-            // or "being + V-pp", let the pronoun translate separately so Step 3 collapses
-            // "were [just] walking" -> "просто шли" without a redundant "были".
             if (PRON_BE_PHRASES.has(phrase.en) && win.length > phrase.tokens.length) {
               const after1 = winLowers[phrase.tokens.length];
               const after2 = win.length > phrase.tokens.length + 1 ? winLowers[phrase.tokens.length + 1] : '';
@@ -793,14 +920,15 @@ export function weaveText(
           const endIdx = win[matchedPhrase.tokens.length - 1];
           const origSpan = text.slice(chunk.start, chunks[endIdx].end);
           const syn = makeSyntheticEntry(
-            matchedPhrase.ruStress,
+            lang,
+            matchedPhrase.targetStress,
             matchedPhrase.gloss,
             matchedPhrase.rank,
             matchedPhrase.en,
             'adv'
           );
           tokens.push(
-            buildRuToken(origSpan, matchedPhrase.en, syn, matchedPhrase.ruStress, {
+            buildTargetToken(lang, origSpan, matchedPhrase.en, syn, matchedPhrase.targetStress, {
               inflected: true,
               isPhrase: true,
               grammarNote: matchedPhrase.grammarNote || 'Phrase',
@@ -816,7 +944,7 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 2. Dynamic "to + VERB" -> Russian infinitive (folds redundant "to")
+    // 2. Dynamic "to + VERB" -> target infinitive (folds redundant "to")
     // ------------------------------------------------------------------
     if (opts.usePhrases && opts.includeInflections && lower === 'to') {
       const win = collectPhraseIndices(i, 2);
@@ -826,7 +954,7 @@ export function weaveText(
         if (nxtMatch && nxtMatch.entry.pos === 'verb' && nxtMatch.engForm === 'base') {
           const origSpan = text.slice(chunk.start, chunks[win[1]].end);
           tokens.push(
-            buildRuToken(origSpan, `to ${nxtMatch.matchedBase}`, nxtMatch.entry, nxtMatch.entry.ruStress, {
+            buildTargetToken(lang, origSpan, `to ${nxtMatch.matchedBase}`, nxtMatch.entry, nxtMatch.entry.targetStress, {
               inflected: true,
               isPhrase: true,
               grammarNote: 'Infinitive phrase',
@@ -841,7 +969,7 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 3. Dynamic "be + [adverb?] + V-ing" / "be + being + V-pp" -> conjugated finite Russian verb
+    // 3. Dynamic "be + [adverb?] + V-ing" / "be + being + V-pp"
     // ------------------------------------------------------------------
     if (
       opts.usePhrases &&
@@ -870,17 +998,56 @@ export function weaveText(
       if (win.length > vIdx && !isProperNounAt(chunks[win[vIdx]])) {
         const nxtLower = normalizeApostrophe(chunks[win[vIdx]].value);
         const nxtMatch = resolveWord(nxtLower, opts);
-        const expectedForm = isPassiveBeing ? (nxtMatch?.engForm === 'past' || nxtMatch?.engForm === 'pp') : nxtMatch?.engForm === 'ing';
+        const expectedForm = isPassiveBeing
+          ? nxtMatch?.engForm === 'past' || nxtMatch?.engForm === 'pp'
+          : nxtMatch?.engForm === 'ing';
         if (nxtMatch && nxtMatch.entry.pos === 'verb' && expectedForm && nxtMatch.entry.verb) {
           const isPastBe = lower === 'was' || lower === 'were';
-          const engForm: EngForm = isPastBe ? 'past' : subject === '1sg' || lower === 'am' ? 'base' : subject === '3pl' || lower === 'are' ? 'base' : 'pres3';
+          if (lang === 'es' && nxtMatch.entry.verb.kind === 'es' && nxtMatch.entry.verb.gerund && !isPassiveBeing) {
+            const estarForm = isPastBe
+              ? subject === '1sg' || subject === '3sg_m' || subject === '3sg_f' || subject === '3sg_n'
+                ? 'estaba'
+                : subject === '3pl'
+                  ? 'estaban'
+                  : 'estabas'
+              : lower === 'am'
+                ? 'estoy'
+                : lower === 'are'
+                  ? subject === '3pl'
+                    ? 'están'
+                    : 'estás'
+                  : 'está';
+            const out = midAdvEntry
+              ? `${estarForm} ${midAdvEntry.targetStress} ${nxtMatch.entry.verb.gerund}`
+              : `${estarForm} ${nxtMatch.entry.verb.gerund}`;
+            const origSpan = text.slice(chunk.start, chunks[win[vIdx]].end);
+            const baseOut = midAdvEntry ? `${lower} ${midAdvOrig.toLowerCase()} ${nxtLower}` : `${lower} ${nxtLower}`;
+            tokens.push(
+              buildTargetToken(lang, origSpan, baseOut, nxtMatch.entry, out, {
+                inflected: true,
+                isPhrase: true,
+                grammarNote: isPastBe ? 'Past progressive' : 'Present progressive',
+                atSentenceStart: atStart,
+              })
+            );
+            prevLower = nxtLower;
+            i = win[vIdx] + 1;
+            continue;
+          }
+          const engForm: EngForm = isPastBe
+            ? 'past'
+            : subject === '1sg' || lower === 'am'
+              ? 'base'
+              : subject === '3pl' || lower === 'are'
+                ? 'base'
+                : 'pres3';
           const conj = pickVerbForm(nxtMatch.entry.verb, engForm, subject, false);
           if (conj) {
             const origSpan = text.slice(chunk.start, chunks[win[vIdx]].end);
-            const ruOut = midAdvEntry ? `${midAdvEntry.ruStress} ${conj.form}` : conj.form;
+            const targetOut = midAdvEntry ? `${midAdvEntry.targetStress} ${conj.form}` : conj.form;
             const baseOut = midAdvEntry ? `${lower} ${midAdvOrig.toLowerCase()} ${nxtLower}` : `${lower} ${nxtLower}`;
             tokens.push(
-              buildRuToken(origSpan, baseOut, nxtMatch.entry, ruOut, {
+              buildTargetToken(lang, origSpan, baseOut, nxtMatch.entry, targetOut, {
                 inflected: true,
                 isPhrase: true,
                 grammarNote: conj.note,
@@ -896,30 +1063,75 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 4. Dynamic "prep + [art?] + [adj?] + noun" -> real Russian case!
+    // 4. Dynamic "prep + [art?] + noun"
     // ------------------------------------------------------------------
-    if (opts.usePhrases && opts.includeInflections && !proper && lower in PREP_CASE) {
-      const prepInfo = PREP_CASE[lower];
-      if (isRankActive(prepInfo.rank, opts)) {
-        const win = collectPhraseIndices(i, 3);
-        let targetPos = 1;
-        if (win.length >= 3 && ARTICLES.has(normalizeApostrophe(chunks[win[1]].value))) {
-          targetPos = 2;
+    if (opts.usePhrases && opts.includeInflections && !proper) {
+      if (lang === 'ru' && lower in PREP_CASE) {
+        const prepInfo = PREP_CASE[lower];
+        if (isRankActive(prepInfo.rank, opts)) {
+          const win = collectPhraseIndices(i, 3);
+          let targetPos = 1;
+          if (win.length >= 3 && ARTICLES.has(normalizeApostrophe(chunks[win[1]].value))) {
+            targetPos = 2;
+          }
+          if (win.length > targetPos && !isProperNounAt(chunks[win[targetPos]])) {
+            const nounLower = normalizeApostrophe(chunks[win[targetPos]].value);
+            const nounMatch = resolveWord(nounLower, opts);
+            if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
+              const isPl = nounMatch.engForm === 'pl';
+              const inflectedNoun = pickNounCase(nounMatch.entry.noun, prepInfo.caseKey, isPl);
+              if (inflectedNoun) {
+                const phraseRu = `${prepInfo.ruStress} ${inflectedNoun}`;
+                const origSpan = text.slice(chunk.start, chunks[win[targetPos]].end);
+                tokens.push(
+                  buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, phraseRu, {
+                    inflected: true,
+                    isPhrase: true,
+                    grammarNote: `${prepInfo.label} case${isPl ? ' (plural)' : ''}`,
+                    atSentenceStart: atStart,
+                  })
+                );
+                prevLower = nounLower;
+                i = win[targetPos] + 1;
+                continue;
+              }
+            }
+          }
         }
-        if (win.length > targetPos && !isProperNounAt(chunks[win[targetPos]])) {
-          const nounLower = normalizeApostrophe(chunks[win[targetPos]].value);
-          const nounMatch = resolveWord(nounLower, opts);
-          if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
-            const isPl = nounMatch.engForm === 'pl';
-            const inflectedNoun = pickNounCase(nounMatch.entry.noun, prepInfo.caseKey, isPl);
-            if (inflectedNoun) {
-              const phraseRu = `${prepInfo.ruStress} ${inflectedNoun}`;
+      } else if (lang === 'es' && lower in ES_PREP_MAP) {
+        const prepInfo = ES_PREP_MAP[lower];
+        if (isRankActive(prepInfo.rank, opts)) {
+          const win = collectPhraseIndices(i, 3);
+          const hasArt = win.length >= 3 && ARTICLES.has(normalizeApostrophe(chunks[win[1]].value));
+          const targetPos = hasArt ? 2 : 1;
+          if (win.length > targetPos && !isProperNounAt(chunks[win[targetPos]])) {
+            const nounLower = normalizeApostrophe(chunks[win[targetPos]].value);
+            const nounMatch = resolveWord(nounLower, opts);
+            if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
+              const isPl = nounMatch.engForm === 'pl';
+              const gender = nounMatch.entry.noun.gender;
+              const nounEs = isPl && nounMatch.entry.noun.plNom ? nounMatch.entry.noun.plNom : nounMatch.entry.target;
+              let phraseEs = `${prepInfo.target} ${nounEs}`;
+              if (hasArt) {
+                const artLower = normalizeApostrophe(chunks[win[1]].value);
+                if (artLower === 'the') {
+                  if (!isPl && gender !== 'f' && prepInfo.contractWithEl) {
+                    phraseEs = `${prepInfo.contractWithEl} ${nounEs}`;
+                  } else {
+                    const art = isPl ? (gender === 'f' ? 'las' : 'los') : gender === 'f' ? 'la' : 'el';
+                    phraseEs = `${prepInfo.target} ${art} ${nounEs}`;
+                  }
+                } else {
+                  const art = isPl ? (gender === 'f' ? 'unas' : 'unos') : gender === 'f' ? 'una' : 'un';
+                  phraseEs = `${prepInfo.target} ${art} ${nounEs}`;
+                }
+              }
               const origSpan = text.slice(chunk.start, chunks[win[targetPos]].end);
               tokens.push(
-                buildRuToken(origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, phraseRu, {
+                buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, phraseEs, {
                   inflected: true,
                   isPhrase: true,
-                  grammarNote: `${prepInfo.label} case${isPl ? ' (plural)' : ''}`,
+                  grammarNote: `Preposition phrase${isPl ? ' (plural)' : gender === 'f' ? ' (fem.)' : gender === 'm' ? ' (masc.)' : ''}`,
                   atSentenceStart: atStart,
                 })
               );
@@ -933,7 +1145,7 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 5. Dynamic "[poss/adj] + noun" -> gender/number agreement!
+    // 5. Dynamic "[det/poss/adj] + noun" -> gender/number agreement!
     // ------------------------------------------------------------------
     if (opts.usePhrases && opts.includeInflections && !proper) {
       const win = collectPhraseIndices(i, 2);
@@ -943,31 +1155,58 @@ export function weaveText(
         if (nounMatch && nounMatch.entry.pos === 'noun' && nounMatch.entry.noun) {
           const isPl = nounMatch.engForm === 'pl';
           const gender = nounMatch.entry.noun.gender;
-          const nounRu = isPl && nounMatch.entry.noun.plNom ? nounMatch.entry.noun.plNom : nounMatch.entry.ruStress;
+          const nounTarget =
+            isPl && nounMatch.entry.noun.plNom ? nounMatch.entry.noun.plNom : nounMatch.entry.targetStress;
 
-          const poss = POSS_DETERMINERS[lower];
-          if (poss && isRankActive(poss.rank, opts) && (isPl || gender === 'm' || gender === 'f' || gender === 'n')) {
-            const agreedDet = isPl ? poss.pl : gender === 'f' ? poss.f : gender === 'n' ? poss.n : poss.m;
-            const origSpan = text.slice(chunk.start, chunks[win[1]].end);
-            tokens.push(
-              buildRuToken(origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedDet} ${nounRu}`, {
-                inflected: true,
-                isPhrase: true,
-                grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
-                atSentenceStart: atStart,
-              })
-            );
-            prevLower = nxtLower;
-            i = win[1] + 1;
-            continue;
+          if (lang === 'ru') {
+            const poss = POSS_DETERMINERS[lower];
+            if (poss && isRankActive(poss.rank, opts) && (isPl || gender === 'm' || gender === 'f' || gender === 'n')) {
+              const agreedDet = isPl ? poss.pl : gender === 'f' ? poss.f : gender === 'n' ? poss.n : poss.m;
+              const origSpan = text.slice(chunk.start, chunks[win[1]].end);
+              tokens.push(
+                buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedDet} ${nounTarget}`, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
+                  atSentenceStart: atStart,
+                })
+              );
+              prevLower = nxtLower;
+              i = win[1] + 1;
+              continue;
+            }
+          } else {
+            const poss = ES_POSS_DETERMINERS[lower];
+            if (poss && isRankActive(poss.rank, opts) && (isPl || gender === 'm' || gender === 'f')) {
+              const agreedDet = isPl
+                ? gender === 'f'
+                  ? poss.fPl || poss.pl
+                  : poss.mPl || poss.pl
+                : gender === 'f'
+                  ? poss.f || poss.sg
+                  : poss.sg;
+              const origSpan = text.slice(chunk.start, chunks[win[1]].end);
+              tokens.push(
+                buildTargetToken(lang, origSpan, `${lower} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedDet} ${nounTarget}`, {
+                  inflected: true,
+                  isPhrase: true,
+                  grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : 'masc.'})`,
+                  atSentenceStart: atStart,
+                })
+              );
+              prevLower = nxtLower;
+              i = win[1] + 1;
+              continue;
+            }
           }
 
           const adjMatch = resolveWord(lower, opts);
           if (adjMatch && adjMatch.entry.pos === 'adj' && adjMatch.entry.adj && adjMatch.engForm === 'base') {
-            const agreedAdj = agreeAdjGender(adjMatch.entry, gender, isPl);
+            const agreedAdj = agreeAdjGender(lang, adjMatch.entry, gender, isPl);
             const origSpan = text.slice(chunk.start, chunks[win[1]].end);
+            const combined = lang === 'es' ? `${nounTarget} ${agreedAdj}` : `${agreedAdj} ${nounTarget}`;
             tokens.push(
-              buildRuToken(origSpan, `${adjMatch.matchedBase} ${nounMatch.matchedBase}`, nounMatch.entry, `${agreedAdj} ${nounRu}`, {
+              buildTargetToken(lang, origSpan, `${adjMatch.matchedBase} ${nounMatch.matchedBase}`, nounMatch.entry, combined, {
                 inflected: true,
                 isPhrase: true,
                 grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'})`,
@@ -986,14 +1225,15 @@ export function weaveText(
     // 6. Contractions (skip proper possessives like "Alice's" / "Carl's")
     // ------------------------------------------------------------------
     if (lower.includes("'")) {
-      const contr = opts.usePhrases ? CONTRACTION_MAP[lower] : undefined;
-      if (contr && isRankActive(contr.rank, opts)) {
-        const syn = makeSyntheticEntry(contr.ruStress, contr.gloss, contr.rank, lower, 'pron');
+      const rawContr = opts.usePhrases ? contractionMap[lower] : undefined;
+      if (rawContr && isRankActive(rawContr.rank, opts)) {
+        const contrTarget = 'targetStress' in rawContr ? rawContr.targetStress : rawContr.target;
+        const syn = makeSyntheticEntry(lang, contrTarget, rawContr.gloss, rawContr.rank, lower, 'pron');
         tokens.push(
-          buildRuToken(origWord, lower, syn, contr.ruStress, {
+          buildTargetToken(lang, origWord, lower, syn, contrTarget, {
             inflected: true,
             isPhrase: true,
-            grammarNote: contr.note,
+            grammarNote: rawContr.note,
             atSentenceStart: atStart,
           })
         );
@@ -1002,7 +1242,6 @@ export function weaveText(
         i++;
         continue;
       }
-      // Leave possessives & unknown apostrophe forms intact
       tokens.push({ kind: 'text', value: origWord });
       subject = detectSubjectCue(lower, subject, proper);
       prevLower = lower;
@@ -1020,7 +1259,7 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
-    // 7. Single-word resolution + real OpenRussian morphological inflection
+    // 7. Single-word resolution + morphological inflection
     // ------------------------------------------------------------------
     const resolved = resolveWord(lower, opts);
     if (!resolved) {
@@ -1032,7 +1271,7 @@ export function weaveText(
     }
 
     const { entry, matchedBase, inflected, engForm } = resolved;
-    let ruStressOverride: string | null = null;
+    let targetStressOverride: string | null = null;
     let grammarNote: string | undefined;
 
     if (opts.includeInflections) {
@@ -1040,21 +1279,21 @@ export function weaveText(
       if (entry.pos === 'verb' && entry.verb) {
         const conj = pickVerbForm(entry.verb, engForm, subject, afterToOrModal);
         if (conj) {
-          ruStressOverride = conj.form;
+          targetStressOverride = conj.form;
           grammarNote = conj.note;
         }
       } else if (entry.pos === 'noun' && entry.noun && engForm === 'pl' && entry.noun.plNom) {
-        ruStressOverride = entry.noun.plNom;
+        targetStressOverride = entry.noun.plNom;
         grammarNote = 'Plural';
       } else if (entry.pos === 'adj' && entry.adj && engForm === 'comp' && entry.adj.comp) {
-        ruStressOverride = entry.adj.comp;
+        targetStressOverride = entry.adj.comp;
         grammarNote = 'Comparative';
       }
     }
 
     tokens.push(
-      buildRuToken(origWord, matchedBase, entry, ruStressOverride, {
-        inflected: inflected || Boolean(ruStressOverride),
+      buildTargetToken(lang, origWord, matchedBase, entry, targetStressOverride, {
+        inflected: inflected || Boolean(targetStressOverride),
         grammarNote,
         atSentenceStart: atStart,
       })
@@ -1102,7 +1341,7 @@ export function computeBookStats(chapters: BookChapter[], opts: WeaveOptions): B
         const toks = weaveText(run.text, opts, atStart);
         atStart = endsSentence(run.text, atStart);
         for (const t of toks) {
-          if (t.kind === 'ru') {
+          if (t.kind === 'target') {
             const wLen = (t.original.match(WORD_COUNT_RE) || []).length || 1;
             totalWords += wLen;
             wovenWords += wLen;
@@ -1131,7 +1370,7 @@ export function computeBookStats(chapters: BookChapter[], opts: WeaveOptions): B
  */
 export function buildCumulativeCoverage(
   countsByRank: Map<number, number>,
-  maxRank = Math.max(RUSSIAN_DICT.length, VOCAB_BY_RANK.size)
+  maxRank = Math.max(ACTIVE_DICT.length, VOCAB_BY_RANK.size)
 ): Uint32Array {
   const cum = new Uint32Array(maxRank + 1);
   let running = 0;
