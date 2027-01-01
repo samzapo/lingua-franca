@@ -186,7 +186,16 @@ const NO_STEM = new Set([
 
 const MODALS = new Set([
   'can', 'could', 'will', 'would', 'shall', 'should', 'must', 'might', 'may', 'cannot',
+  "can't", "couldn't", "won't", "wouldn't", "shouldn't", "mustn't", "don't", "doesn't", "didn't",
 ]);
+
+function looksLikeEnglishPlural(word: string): boolean {
+  if (!word || word.length < 4) return false;
+  if (!word.endsWith('s') || word.endsWith('ss') || word.endsWith('us') || word.endsWith('is') || word.endsWith('as')) {
+    return false;
+  }
+  return !NO_STEM.has(word);
+}
 
 const POSS_DETERMINERS: Record<string, { m: string; f: string; n: string; pl: string; rank: number; gloss: string }> = {
   my: { m: 'мой', f: 'моя́', n: 'моё', pl: 'мои́', rank: 51, gloss: 'my' },
@@ -1070,6 +1079,133 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
+    // 3b. Dynamic "have/has/had + [adverb?] + been" -> past copula
+    //     (Russian never uses "иметь был" — just "был/была/было/были")
+    // ------------------------------------------------------------------
+    if (
+      opts.usePhrases &&
+      (lower === 'had' || lower === 'has' || lower === 'have') &&
+      isRankActive(8, opts)
+    ) {
+      const win = collectPhraseIndices(i, 3);
+      let beenPos = -1;
+      if (win.length >= 2 && normalizeApostrophe(chunks[win[1]].value) === 'been') {
+        beenPos = 1;
+      } else if (
+        win.length >= 3 &&
+        MID_ADVERBS.has(normalizeApostrophe(chunks[win[1]].value)) &&
+        normalizeApostrophe(chunks[win[2]].value) === 'been'
+      ) {
+        beenPos = 2;
+      }
+      if (beenPos >= 1) {
+        const isPluralSubj =
+          subject === '3pl' ||
+          subject === '2pl' ||
+          looksLikeEnglishPlural(prevLower);
+        const origSpan = text.slice(chunk.start, chunks[win[beenPos]].end);
+        const midAdv = beenPos === 2 ? resolveWord(normalizeApostrophe(chunks[win[1]].value), opts) : null;
+        if (lang === 'ru') {
+          const copula = isPluralSubj
+            ? 'бы́ли'
+            : subject === '3sg_f'
+              ? 'была́'
+              : subject === '3sg_n'
+                ? 'бы́ло'
+                : 'был';
+          const out = midAdv ? `${midAdv.entry.targetStress} ${copula}` : copula;
+          const syn = makeSyntheticEntry(lang, out, 'had/has been', 8, `${lower} been`, 'verb');
+          tokens.push(
+            buildTargetToken(lang, origSpan, `${lower} been`, syn, out, {
+              inflected: true,
+              isPhrase: true,
+              grammarNote: 'Past passive / perfect (no literal “have”)',
+              atSentenceStart: atStart,
+            })
+          );
+          prevLower = 'been';
+          i = win[beenPos] + 1;
+          continue;
+        } else {
+          const aux =
+            lower === 'had'
+              ? isPluralSubj
+                ? 'habían sido'
+                : 'había sido'
+              : isPluralSubj
+                ? 'han sido'
+                : 'ha sido';
+          const out = midAdv ? `${midAdv.entry.targetStress} ${aux}` : aux;
+          const syn = makeSyntheticEntry(lang, out, 'had/has been', 8, `${lower} been`, 'verb');
+          tokens.push(
+            buildTargetToken(lang, origSpan, `${lower} been`, syn, out, {
+              inflected: true,
+              isPhrase: true,
+              grammarNote: 'Perfect passive',
+              atSentenceStart: atStart,
+            })
+          );
+          prevLower = 'been';
+          i = win[beenPos] + 1;
+          continue;
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
+    // 3c. Russian omits present-tense copula "am / is / are" in most clauses
+    //     (prefer dropping redundant "есть" rather than unnatural literal translation)
+    // ------------------------------------------------------------------
+    if (
+      lang === 'ru' &&
+      opts.usePhrases &&
+      (lower === 'am' || lower === 'is' || lower === 'are') &&
+      !atStart &&
+      prevLower !== 'there' &&
+      prevLower !== 'here' &&
+      i + 2 < chunks.length &&
+      chunks[i + 1].kind === 'sep' &&
+      isOnlySpaces(chunks[i + 1].value) &&
+      chunks[i + 2].kind === 'word'
+    ) {
+      // Skip "is/am/are" and its following space; leave the acting predicate/noun intact
+      i += 2;
+      continue;
+    }
+
+    // ------------------------------------------------------------------
+    // 3d. Russian "like" as comparison ("dazzling, like fireworks") -> "как"
+    // ------------------------------------------------------------------
+    if (
+      lang === 'ru' &&
+      opts.usePhrases &&
+      lower === 'like' &&
+      isRankActive(14, opts)
+    ) {
+      const prevSep = i > 0 && chunks[i - 1].kind === 'sep' ? chunks[i - 1].value : '';
+      const afterComma = /[,;—–]/.test(prevSep);
+      const isVerbSubjectBefore =
+        !afterComma &&
+        /^(i|you|we|they|he|she|it|who|that|to|really|also|always|never|still|don't|doesn't|didn't|won't|wouldn't|couldn't|shouldn't|can't|can|could|will|would|should|must|do|does|did)$/.test(
+          prevLower
+        );
+      if (afterComma || (prevLower && !isVerbSubjectBefore)) {
+        const syn = makeSyntheticEntry(lang, 'как', 'like, as', 14, 'like', 'prep');
+        tokens.push(
+          buildTargetToken(lang, origWord, 'like', syn, 'как', {
+            inflected: true,
+            isPhrase: true,
+            grammarNote: 'Comparison (“as / like”)',
+            atSentenceStart: atStart,
+          })
+        );
+        prevLower = lower;
+        i++;
+        continue;
+      }
+    }
+
+    // ------------------------------------------------------------------
     // 4. Dynamic "prep + [art?] + noun"
     // ------------------------------------------------------------------
     if (opts.usePhrases && opts.includeInflections && !proper) {
@@ -1222,6 +1358,23 @@ export function weaveText(
             );
             prevLower = nxtLower;
             i = win[1] + 1;
+            continue;
+          }
+        } else if (lang === 'ru' && lower in POSS_DETERMINERS && looksLikeEnglishPlural(nxtLower)) {
+          // Agree possessive determiner to plural even when the English plural noun is not in the pack (e.g. "my shoelaces" -> "мои́ shoelaces")
+          const poss = POSS_DETERMINERS[lower];
+          if (isRankActive(poss.rank, opts)) {
+            const syn = makeSyntheticEntry(lang, poss.pl, poss.gloss, poss.rank, lower, 'det');
+            tokens.push(
+              buildTargetToken(lang, origWord, lower, syn, poss.pl, {
+                inflected: true,
+                isPhrase: false,
+                grammarNote: 'Agreed (plural)',
+                atSentenceStart: atStart,
+              })
+            );
+            prevLower = lower;
+            i++;
             continue;
           }
         }

@@ -1831,7 +1831,29 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
         if (translated) {
           input.value = translated;
           addBtn.disabled = false;
-          statusLine.textContent = 'Ready to add to your dictionary.';
+          if (
+            localDraft &&
+            localDraft.replace(/\u0301/g, '').toLowerCase() !==
+              translated.replace(/\u0301/g, '').toLowerCase()
+          ) {
+            statusLine.innerHTML = '';
+            statusLine.appendChild(document.createTextNode('Ready to add · '));
+            const draftBtn = makeButton(
+              `Use draft: “${localDraft}”`,
+              'footer-link-btn',
+              () => {
+                input.value = localDraft;
+                addBtn.disabled = false;
+              },
+              'Replace with the concise Diglot draft'
+            );
+            draftBtn.style.fontSize = '11px';
+            draftBtn.style.padding = '0';
+            draftBtn.style.height = 'auto';
+            statusLine.appendChild(draftBtn);
+          } else {
+            statusLine.textContent = 'Ready to add to your dictionary.';
+          }
         } else {
           statusLine.textContent = localDraft
             ? 'Dictionary draft ready.'

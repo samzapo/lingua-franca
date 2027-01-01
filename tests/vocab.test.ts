@@ -204,4 +204,19 @@ describe('Spanish pack & inflection engine', () => {
     expect(rankCutoffForPercent(100, cum, TOTAL_VOCAB_COUNT)).toBe(TOTAL_VOCAB_COUNT);
     expect(stats.coveragePct).toBeGreaterThan(60);
   });
+
+  it('handles Russian had been / plural possessives / modal negation / comparative like / omitted present to be', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    expect(renderPlain('My shoelaces had been frayed out.', makeOpts({ wordLimit: 1000 }))).toBe(
+      'Мои shoelaces были frayed наружу.'
+    );
+    expect(renderPlain('shoelaces had been frayed', makeOpts({ wordLimit: 1000 }))).toBe(
+      'shoelaces были frayed'
+    );
+    expect(renderPlain('I am sleepy.', makeOpts({ wordLimit: 1000 }))).toBe('Я sleepy.');
+    expect(renderPlain('I am sleepy.')).toBe('Я сонный.');
+    expect(renderPlain('He was tired.')).toContain('был');
+    expect(renderPlain('glowing, like fireflies')).toContain('как светляки');
+    expect(renderPlain("I couldn't hear my friends.")).toContain('слышать');
+  });
 });
