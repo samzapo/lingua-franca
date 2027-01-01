@@ -174,7 +174,7 @@ describe('Russian pack & inflection engine', () => {
         ],
       })
     );
-    expect(out).toBe('Алиса opened a медные часы.');
+    expect(out).toBe('Алиса opened медные часы.');
     expect(cleanSelectionPhrase('“I’ve just arrived,”')).toBe('I’ve just arrived');
   });
 });
@@ -233,5 +233,49 @@ describe('Spanish pack & inflection engine', () => {
     expect(renderPlain('He was tired.')).toContain('был');
     expect(renderPlain('glowing, like fireflies')).toContain('как светляки');
     expect(renderPlain("I couldn't hear my friends.")).toContain('слышать');
+  });
+
+  it('absorbs English articles before translated Russian nouns (and adj + noun), preserving untranslated nouns', () => {
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    expect(renderPlain('the city')).toBe('город');
+    expect(renderPlain('The city.')).toBe('Город.');
+    expect(renderPlain('a new window')).toBe('новое окно');
+    expect(renderPlain('the big eyes')).toBe('большие глаза');
+    expect(renderPlain('The night was dazzling', makeOpts({ wordLimit: 1000 }))).toBe(
+      'Ночь была dazzling'
+    );
+    // Untranslated noun keeps its article intact
+    expect(renderPlain('the spaceship', makeOpts({ wordLimit: 500 }))).toBe('the spaceship');
+    expect(renderPlain('the big spaceship', makeOpts({ wordLimit: 500 }))).toBe('the большой spaceship');
+    // Peek EN / original span retains the absorbed article
+    const toks = weaveText('the city', makeOpts());
+    expect(toks.length).toBe(1);
+    expect(toks[0].kind).toBe('target');
+    if (toks[0].kind === 'target') {
+      expect(toks[0].original).toBe('the city');
+    }
+    // Spanish keeps articles
+    installLanguagePackRows('es', loadPackRows('es'));
+    expect(renderPlain('the city', makeOpts({ lang: 'es' }))).not.toBe('ciudad');
+    // Custom Russian entry absorbs the preceding article when active (not blacklisted)
+    installLanguagePackRows('ru', loadPackRows('ru'));
+    expect(
+      renderPlain(
+        'the wonderland',
+        makeOpts({
+          wordLimit: 500,
+          customEntries: [{ id: 'c1', en: 'wonderland', targetStress: 'зазерка́лье' }],
+        })
+      )
+    ).toBe('зазеркалье');
+    expect(
+      renderPlain(
+        'the wonderland',
+        makeOpts({
+          wordLimit: 500,
+          customEntries: [{ id: 'c1', en: 'wonderland', targetStress: 'зазерка́лье', blacklisted: true }],
+        })
+      )
+    ).toBe('the wonderland');
   });
 });

@@ -1310,6 +1310,111 @@ export function weaveText(
     }
 
     // ------------------------------------------------------------------
+    // 4b. Russian has no articles: absorb "a / an / the" into a translated
+    //     noun (or [adj +] noun) right after it, keeping Peek EN exact.
+    // ------------------------------------------------------------------
+    if (lang === 'ru' && opts.usePhrases && ARTICLES.has(lower) && !proper) {
+      const win = collectPhraseIndices(i, 3);
+      if (win.length >= 2 && !isProperNounAt(chunks[win[1]])) {
+        const w1Lower = normalizeApostrophe(chunks[win[1]].value);
+
+        // Check if a non-blacklisted custom entry immediately follows the article
+        let absorbedCustom = false;
+        if (customIdx) {
+          const cBucket = customIdx.get(w1Lower);
+          if (cBucket) {
+            const cWin = collectPhraseIndices(win[1], 8);
+            const cWinLowers = cWin.map((ci) => normalizeApostrophe(chunks[ci].value));
+            for (const ce of cBucket) {
+              if (ce.tokens.length > cWin.length) continue;
+              let ok = true;
+              for (let k = 0; k < ce.tokens.length; k++) {
+                if (cWinLowers[k] !== ce.tokens[k]) {
+                  ok = false;
+                  break;
+                }
+              }
+              if (ok) {
+                if (!ce.entry.blacklisted) {
+                  const endIdx = cWin[ce.tokens.length - 1];
+                  const origSpan = text.slice(chunk.start, chunks[endIdx].end);
+                  const syn = makeSyntheticEntry(
+                    lang,
+                    ce.entry.targetStress,
+                    ce.entry.gloss || ce.entry.en,
+                    0,
+                    ce.normEn,
+                    'noun'
+                  );
+                  tokens.push(
+                    buildTargetToken(lang, origSpan, ce.normEn, syn, ce.entry.targetStress, {
+                      inflected: true,
+                      isPhrase: ce.tokens.length > 1,
+                      isCustom: true,
+                      grammarNote: 'Custom entry (article absorbed)',
+                      atSentenceStart: atStart,
+                    })
+                  );
+                  prevLower = cWinLowers[ce.tokens.length - 1];
+                  i = endIdx + 1;
+                  absorbedCustom = true;
+                }
+                break;
+              }
+            }
+          }
+        }
+        if (absorbedCustom) continue;
+
+        const w1Match = resolveWord(w1Lower, opts);
+        if (w1Match && w1Match.entry.pos === 'noun') {
+          const isPl = w1Match.engForm === 'pl' && Boolean(w1Match.entry.noun?.plNom);
+          const gender = w1Match.entry.noun?.gender;
+          const nounTarget = isPl ? w1Match.entry.noun!.plNom : w1Match.entry.targetStress;
+          const origSpan = text.slice(chunk.start, chunks[win[1]].end);
+          tokens.push(
+            buildTargetToken(lang, origSpan, w1Match.matchedBase, w1Match.entry, nounTarget, {
+              inflected: isPl,
+              isPhrase: false,
+              grammarNote: isPl ? 'Plural (article absorbed)' : 'Article absorbed',
+              atSentenceStart: atStart,
+            })
+          );
+          subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+          prevLower = w1Lower;
+          i = win[1] + 1;
+          continue;
+        }
+
+        if (win.length === 3 && !isProperNounAt(chunks[win[2]]) && w1Match && w1Match.entry.pos === 'adj' && w1Match.engForm === 'base') {
+          const w2Lower = normalizeApostrophe(chunks[win[2]].value);
+          const w2Match = resolveWord(w2Lower, opts);
+          if (w2Match && w2Match.entry.pos === 'noun' && w2Match.entry.noun) {
+            const isPl = w2Match.engForm === 'pl' && Boolean(w2Match.entry.noun.plNom);
+            const gender = w2Match.entry.noun.gender;
+            const agreedAdj = w1Match.entry.adj
+              ? agreeAdjGender(lang, w1Match.entry, gender, isPl)
+              : w1Match.entry.targetStress;
+            const nounTarget = isPl ? w2Match.entry.noun.plNom : w2Match.entry.targetStress;
+            const origSpan = text.slice(chunk.start, chunks[win[2]].end);
+            tokens.push(
+              buildTargetToken(lang, origSpan, `${w1Match.matchedBase} ${w2Match.matchedBase}`, w2Match.entry, `${agreedAdj} ${nounTarget}`, {
+                inflected: true,
+                isPhrase: true,
+                grammarNote: `Agreed (${isPl ? 'plural' : gender === 'f' ? 'fem.' : gender === 'n' ? 'neut.' : 'masc.'}, article absorbed)`,
+                atSentenceStart: atStart,
+              })
+            );
+            subject = isPl ? '3pl' : gender === 'f' ? '3sg_f' : gender === 'n' ? '3sg_n' : '3sg_m';
+            prevLower = w2Lower;
+            i = win[2] + 1;
+            continue;
+          }
+        }
+      }
+    }
+
+    // ------------------------------------------------------------------
     // 5. Dynamic "[det/poss/adj] + noun" -> gender/number agreement!
     // ------------------------------------------------------------------
     if (opts.usePhrases && opts.includeInflections && !proper) {
