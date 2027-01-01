@@ -3,7 +3,16 @@ import { parseBookFile } from './mobi/parser';
 import type { BookBlock, ParsedBook } from './mobi/types';
 import { SAMPLE_BOOKS, loadSampleBook } from './samples/books';
 import {
+  deleteBookFromLibrary,
+  listLibraryBooks,
+  loadBookFromLibrary,
+  saveBookToLibrary,
+  touchBookInLibrary,
+  type LibraryBookSummary,
+} from './state/library';
+import {
   DEFAULT_SETTINGS,
+  loadIdbStateBackup,
   loadPersistedState,
   savePersistedState,
   type AppSettings,
@@ -83,6 +92,7 @@ let currentBook: ParsedBook | null = null;
 let currentChapterIndex = 0;
 let currentPageIndex = 0;
 let totalPagesInChapter = 1;
+let savedLibrary: LibraryBookSummary[] = [];
 
 let activeDrawer: DrawerKind = 'none';
 let settingsOpen = false;
@@ -417,8 +427,14 @@ function scheduleNeuralVisiblePage(delayMs = 220): void {
   }, delayMs);
 }
 
-function openBook(book: ParsedBook, restoreProgress = true): void {
+function openBook(
+  book: ParsedBook,
+  restoreProgress = true,
+  opts: { persistToLibrary?: boolean; silent?: boolean } = {}
+): void {
+  const { persistToLibrary = true, silent = false } = opts;
   hideGloss();
+  hideSelectionCard();
   cancelNeuralTranslation();
   neuralTranslating = false;
   currentBook = book;
@@ -436,11 +452,23 @@ function openBook(book: ParsedBook, restoreProgress = true): void {
     currentPageIndex = 0;
   }
 
+  persisted.lastOpenedBookId = book.id;
+  persistNow();
+  if (persistToLibrary) {
+    void saveBookToLibrary(book).then(async () => {
+      savedLibrary = await listLibraryBooks();
+    });
+  } else {
+    void touchBookInLibrary(book.id).then(async () => {
+      savedLibrary = await listLibraryBooks();
+    });
+  }
+
   recomputePotential();
   recomputeStats();
   renderApp();
 
-  if (saved && settings.layout === 'scroll' && saved.scrollRatio > 0.01) {
+  if (saved && settings.layout === 'scroll' && saved.scrollRatio > 0.005) {
     requestAnimationFrame(() => {
       const vp = document.getElementById('reader-viewport');
       if (vp) {
@@ -452,11 +480,13 @@ function openBook(book: ParsedBook, restoreProgress = true): void {
   }
 
   if (settings.neuralMode) {
-    scheduleNeuralVisiblePage(120);
+    scheduleNeuralVisiblePage(180);
   }
 
-  const fmtLabel = book.metadata.format.toUpperCase();
-  showToast(`Opened “${book.metadata.title}” (${fmtLabel})`);
+  if (!silent) {
+    const fmtLabel = book.metadata.format.toUpperCase();
+    showToast(`Opened “${book.metadata.title}” (${fmtLabel})`);
+  }
 }
 
 async function handleFileSelected(file: File): Promise<void> {
@@ -1154,14 +1184,24 @@ function renderTopbar(): HTMLElement {
     `<span class="brand-mark">${ICONS.bookOpen}</span><span>lingua-franca</span><span class="brand-badge">EN → RU</span>`,
     'brand',
     () => {
+      saveBookProgress();
       hideGloss();
+      hideSelectionCard();
+      cancelNeuralTranslation();
+      neuralTranslating = false;
       currentBook = null;
+      persisted.lastOpenedBookId = null;
+      persistNow();
       activeDrawer = 'none';
       settingsOpen = false;
       samplesMenuOpen = false;
       recomputePotential();
       recomputeStats();
       renderApp();
+      void listLibraryBooks().then((list) => {
+        savedLibrary = list;
+        if (!currentBook) renderApp();
+      });
     },
     'Back to library / drop screen'
   );
@@ -1592,6 +1632,97 @@ function renderWelcome(): HTMLElement {
   appendWeavedRuns(pt, previewBlock, getWeaveOptions(), new Set());
   previewPanel.append(ph, pt);
   card.appendChild(previewPanel);
+
+  // Saved on-device library shelf
+  if (savedLibrary.length > 0) {
+    const libSection = document.createElement('div');
+    libSection.className = 'samples-section';
+    const libLabel = document.createElement('div');
+    libLabel.className = 'control-label';
+    libLabel.textContent = `Saved on this device (${savedLibrary.length})`;
+    libSection.appendChild(libLabel);
+
+    const libGrid = document.createElement('div');
+    libGrid.className = 'samples-grid';
+
+    for (const item of savedLibrary) {
+      const cardBtn = document.createElement('div');
+      cardBtn.className = 'library-card';
+      cardBtn.setAttribute('role', 'button');
+      cardBtn.tabIndex = 0;
+
+      const t = document.createElement('span');
+      t.className = 'sample-card-title';
+      t.textContent = item.title;
+      const a = document.createElement('span');
+      a.className = 'sample-card-author';
+      a.textContent = item.author;
+
+      const prog = persisted.progressByBook[item.id];
+      const chIdx = prog ? Math.min(item.chapterCount - 1, Math.max(0, prog.chapterIndex)) : 0;
+      const chPct = prog
+        ? Math.round(((chIdx + (prog.scrollRatio || 0)) / Math.max(1, item.chapterCount)) * 100)
+        : 0;
+
+      const meta = document.createElement('div');
+      meta.className = 'library-card-meta';
+      const fmt = document.createElement('span');
+      fmt.className = 'library-format-tag';
+      fmt.textContent = item.format.toUpperCase();
+      const info = document.createElement('span');
+      info.textContent = `Ch ${chIdx + 1}/${item.chapterCount} · ${item.totalWords.toLocaleString()} words`;
+      meta.append(fmt, info);
+
+      const bar = document.createElement('div');
+      bar.className = 'library-progress';
+      const fill = document.createElement('div');
+      fill.className = 'library-progress-fill';
+      fill.style.width = `${Math.max(2, Math.min(100, chPct))}%`;
+      bar.appendChild(fill);
+
+      const rm = makeButton(
+        ICONS.x,
+        'library-remove-btn',
+        (ev) => {
+          ev.stopPropagation();
+          void deleteBookFromLibrary(item.id).then(async () => {
+            delete persisted.progressByBook[item.id];
+            if (persisted.lastOpenedBookId === item.id) {
+              persisted.lastOpenedBookId = null;
+            }
+            persistNow();
+            savedLibrary = await listLibraryBooks();
+            renderApp();
+            showToast(`Removed “${item.title}” from device library`);
+          });
+        },
+        'Remove book from saved library'
+      );
+
+      const reopen = () => {
+        void loadBookFromLibrary(item.id).then((book) => {
+          if (book) {
+            openBook(book, true, { persistToLibrary: false });
+          } else {
+            showToast('Could not read saved book from browser storage.');
+          }
+        });
+      };
+      cardBtn.addEventListener('click', reopen);
+      cardBtn.addEventListener('keydown', (ev) => {
+        if (ev.key === 'Enter' || ev.key === ' ') {
+          ev.preventDefault();
+          reopen();
+        }
+      });
+
+      cardBtn.append(t, a, meta, bar, rm);
+      libGrid.appendChild(cardBtn);
+    }
+
+    libSection.appendChild(libGrid);
+    card.appendChild(libSection);
+  }
 
   const samples = document.createElement('div');
   samples.className = 'samples-section';
@@ -2691,10 +2822,47 @@ window.addEventListener('resize', () => {
   if (settings.layout === 'page' && currentBook) measurePagination(true);
 });
 
+// Save exact scroll/page position immediately on tab hide or refresh
+function flushScrollProgress(): void {
+  if (!currentBook) return;
+  if (settings.layout === 'scroll') {
+    const vp = document.getElementById('reader-viewport');
+    if (vp) {
+      const max = Math.max(1, vp.scrollHeight - vp.clientHeight);
+      saveBookProgress(vp.scrollTop / max);
+      return;
+    }
+  }
+  saveBookProgress();
+}
+
+window.addEventListener('pagehide', flushScrollProgress);
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'hidden') flushScrollProgress();
+});
+
 onDictionaryLoaded(() => {
+  // Capture exact current reading position before re-rendering with the 21K lexicon
+  const prevVp = document.getElementById('reader-viewport');
+  const prevScrollRatio =
+    prevVp && settings.layout === 'scroll'
+      ? prevVp.scrollTop / Math.max(1, prevVp.scrollHeight - prevVp.clientHeight)
+      : persisted.progressByBook[currentBook?.id ?? '']?.scrollRatio ?? 0;
+
   recomputePotential();
   recomputeStats();
   renderApp();
+
+  if (currentBook && settings.layout === 'scroll' && prevScrollRatio > 0.005) {
+    requestAnimationFrame(() => {
+      const vp = document.getElementById('reader-viewport');
+      if (vp) {
+        vp.scrollTop = prevScrollRatio * Math.max(0, vp.scrollHeight - vp.clientHeight);
+      }
+    });
+  } else if (currentBook && settings.layout === 'page') {
+    requestAnimationFrame(() => measurePagination(true));
+  }
   showToast(`Loaded full dictionary (${TOTAL_VOCAB_COUNT.toLocaleString()} entries + inflections)`);
 });
 
@@ -2702,7 +2870,60 @@ onNeuralStateChange(() => {
   if (settings.neuralMode && currentBook) updateNeuralBannerOnly();
 });
 
-// Initial instant paint with Core 1,000, then silently load full 22,200+ OpenRussian dictionary
+async function hydrateFromDevice(): Promise<void> {
+  let restoredBackup = false;
+  // If localStorage had no saved data (e.g. cleared independently), recover from IndexedDB backup
+  if (
+    customEntries.length === 0 &&
+    excludedRanks.size === 0 &&
+    includedRanks.size === 0 &&
+    !persisted.lastOpenedBookId &&
+    Object.keys(persisted.progressByBook).length === 0
+  ) {
+    const backup = await loadIdbStateBackup();
+    if (backup) {
+      restoredBackup = true;
+      settings = { ...backup.settings };
+      excludedRanks.clear();
+      for (const r of backup.excludedRanks) excludedRanks.add(r);
+      includedRanks.clear();
+      for (const r of backup.includedRanks) includedRanks.add(r);
+      customEntries = [...backup.customEntries];
+      persisted.progressByBook = { ...backup.progressByBook };
+      persisted.lastOpenedBookId = backup.lastOpenedBookId;
+      savePersistedState({
+        settings,
+        excludedRanks: Array.from(excludedRanks),
+        includedRanks: Array.from(includedRanks),
+        customEntries,
+        progressByBook: persisted.progressByBook,
+        lastOpenedBookId: persisted.lastOpenedBookId,
+      });
+    }
+  }
+
+  savedLibrary = await listLibraryBooks();
+
+  // Resume the exact book, chapter, and position that was open before refresh
+  if (persisted.lastOpenedBookId && !currentBook) {
+    const savedBook = await loadBookFromLibrary(persisted.lastOpenedBookId);
+    if (savedBook) {
+      openBook(savedBook, true, { persistToLibrary: false, silent: true });
+      return;
+    }
+    persisted.lastOpenedBookId = null;
+    persistNow();
+  }
+
+  if (!currentBook && (restoredBackup || savedLibrary.length > 0)) {
+    recomputePotential();
+    recomputeStats();
+    renderApp();
+  }
+}
+
+// Initial instant paint with Core 1,000, then restore saved books/state and load full 21K lexicon
 updateActiveRankCutoff();
 renderApp();
+void hydrateFromDevice();
 void loadFullDictionary();

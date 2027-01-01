@@ -1665,6 +1665,83 @@ button {
   grid-template-columns: repeat(4, 1fr);
 }
 
+/* ---------- Saved Library Shelf ---------- */
+.library-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  gap: 5px;
+  padding: 15px 38px 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid rgba(240, 157, 44, 0.28);
+  background: linear-gradient(180deg, rgba(240, 157, 44, 0.06) 0%, var(--bg-surface) 100%);
+  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  cursor: pointer;
+}
+
+.library-card:hover {
+  border-color: var(--accent);
+  background: var(--bg-elevated);
+  transform: translateY(-2px);
+}
+
+.library-card-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 11px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.library-format-tag {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 6px;
+  border-radius: 5px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+
+.library-progress {
+  width: 100%;
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.1);
+  overflow: hidden;
+  margin-top: 4px;
+}
+
+.library-progress-fill {
+  height: 100%;
+  background: var(--teal);
+  border-radius: 999px;
+}
+
+.library-remove-btn {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.library-remove-btn:hover {
+  background: rgba(244, 63, 94, 0.18);
+  color: #fecdd3;
+}
+
 .toast {
   position: fixed;
   bottom: 62px;
