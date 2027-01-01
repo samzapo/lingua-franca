@@ -1594,18 +1594,66 @@ button {
 }
 
 .neural-block {
-  cursor: pointer;
+  position: relative;
   border-radius: 6px;
   transition: background 0.14s ease;
-}
-
-.neural-block:hover {
-  background: var(--ru-bg);
 }
 
 .neural-block.showing-orig {
   font-style: italic;
   color: var(--paper-muted);
+  cursor: pointer;
+}
+
+.fallback-en-word {
+  cursor: pointer;
+  color: var(--paper-ink);
+  background: rgba(20, 184, 166, 0.12);
+  border-bottom: 1.5px dashed rgba(20, 184, 166, 0.62);
+  border-radius: 4px;
+  padding: 0 2.5px;
+  margin: 0 -0.5px;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+
+.fallback-en-word:hover,
+.fallback-en-word.active-word {
+  background: rgba(20, 184, 166, 0.24);
+}
+
+.fallback-en-word.peeked-target {
+  color: var(--ru-ink);
+  background: var(--ru-bg);
+  border-bottom-color: var(--ru-underline);
+}
+
+.para-peek-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-left: 7px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--paper-rule);
+  background: transparent;
+  color: var(--paper-muted);
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  vertical-align: middle;
+  line-height: 1.45;
+  opacity: 0.62;
+  user-select: none;
+  transition: opacity 0.12s ease, background 0.12s ease, color 0.12s ease;
+}
+
+.para-peek-btn:hover,
+.para-peek-btn.active {
+  opacity: 1;
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(20, 184, 166, 0.5);
+  color: var(--paper-ink);
 }
 
 .dict-status-dot {

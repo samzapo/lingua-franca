@@ -19,8 +19,11 @@ export function cleanSelectionPhrase(raw: string): string {
 function getEnclosingRuWord(node: Node, root: HTMLElement): HTMLElement | null {
   let cur: Node | null = node.nodeType === 1 ? node : node.parentNode;
   while (cur && cur !== root) {
-    if (cur.nodeType === 1 && (cur as HTMLElement).classList.contains('ru-word')) {
-      return cur as HTMLElement;
+    if (cur.nodeType === 1) {
+      const el = cur as HTMLElement;
+      if (el.classList.contains('ru-word') || el.classList.contains('peeked-target')) {
+        return el;
+      }
     }
     cur = cur.parentNode;
   }
@@ -33,7 +36,7 @@ function isHiddenHelper(node: Node, root: HTMLElement): boolean {
     if (cur.nodeType === 1) {
       const el = cur as HTMLElement;
       const tag = el.tagName.toLowerCase();
-      if (tag === 'rt' || tag === 'rp' || el.classList.contains('inline-gloss')) {
+      if (tag === 'rt' || tag === 'rp' || el.classList.contains('inline-gloss') || el.classList.contains('para-peek-btn')) {
         return true;
       }
     }
@@ -79,23 +82,29 @@ export function extractOriginalFromSelection(root: HTMLElement): ExtractedSelect
   const displayText = sel.toString().replace(/\s+/g, ' ').trim();
   if (!displayText) return null;
 
-  // If the entire selection sits inside a single Neural AI translated block,
+  // If the entire selection sits inside a single plain (un-annotated) Neural AI translated block,
   // use the displayed selection or block's stored original English text.
+  // Annotated Reverse Diglot blocks contain .ru-word / .fallback-en-word spans and fall through to walk().
   const startNeural = getEnclosingNeuralBlock(range.startContainer, root);
   const endNeural = getEnclosingNeuralBlock(range.endContainer, root);
   if (startNeural && startNeural === endNeural) {
-    const src = startNeural.dataset.neuralSrc || displayText;
     const isShowingOrig = startNeural.classList.contains('showing-orig');
-    const clean = cleanSelectionPhrase(isShowingOrig ? displayText : src);
-    if (!clean) return null;
-    const rect = range.getBoundingClientRect();
-    return {
-      originalText: clean.slice(0, 220),
-      displayText: displayText.slice(0, 220),
-      hadRussian: !isShowingOrig,
-      hadEnglish: isShowingOrig,
-      rect,
-    };
+    const hasReverseTokens =
+      !isShowingOrig &&
+      startNeural.querySelector('.ru-word, .fallback-en-word') !== null;
+    if (!hasReverseTokens) {
+      const src = startNeural.dataset.neuralSrc || displayText;
+      const clean = cleanSelectionPhrase(isShowingOrig ? displayText : src);
+      if (!clean) return null;
+      const rect = range.getBoundingClientRect();
+      return {
+        originalText: clean.slice(0, 220),
+        displayText: displayText.slice(0, 220),
+        hadRussian: !isShowingOrig,
+        hadEnglish: isShowingOrig,
+        rect,
+      };
+    }
   }
 
   // If the entire selection sits inside a single woven Russian span, return its exact original English text.
@@ -129,13 +138,14 @@ export function extractOriginalFromSelection(root: HTMLElement): ExtractedSelect
         tag === 'rt' ||
         tag === 'rp' ||
         el.classList.contains('inline-gloss') ||
+        el.classList.contains('para-peek-btn') ||
         el.classList.contains('neural-banner') ||
         el.classList.contains('chapter-meta') ||
         el.classList.contains('chapter-end-nav')
       ) {
         return;
       }
-      if (el.classList.contains('ru-word')) {
+      if (el.classList.contains('ru-word') || el.classList.contains('peeked-target')) {
         if (!visitedRu.has(el)) {
           visitedRu.add(el);
           const orig = el.dataset.orig || el.textContent || '';

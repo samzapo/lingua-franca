@@ -75,6 +75,10 @@ import type {
   WeaveToken,
 } from './vocab/types';
 import {
+  reverseWeaveNeuralText,
+  type ReverseToken,
+} from './vocab/reverseDiglot';
+import {
   buildCumulativeCoverage,
   computeBookStats,
   endsSentence,
@@ -94,6 +98,10 @@ interface ActiveGloss {
   inflected: boolean;
   isPhrase: boolean;
   isCustom: boolean;
+  isReverse?: boolean;
+  isFallbackEn?: boolean;
+  fallbackReason?: 'above-level' | 'skipped';
+  customEn?: string;
   grammarNote?: string;
   glossText: string;
   targetDisplay: string;
@@ -535,6 +543,9 @@ function formatCutoffLabel(): string {
   if (settings.bookPercent <= 0) {
     return '0% · English';
   }
+  if (isNeuralActive()) {
+    return `${settings.bookPercent}% · Neural`;
+  }
   const rankLabel =
     activeRankCutoff >= 1000
       ? `${(activeRankCutoff / 1000).toFixed(activeRankCutoff >= 10000 ? 0 : 1)}K`
@@ -681,7 +692,13 @@ function getNeuralBannerText(): string {
   if (neuralTranslating) {
     return `Translating this page… ${neuralChapterDone}/${neuralChapterTotal}`;
   }
-  return `Page translated — tap any paragraph to peek at the original English.`;
+  if (settings.bookPercent >= 100) {
+    return `Full Neural ${langName} with stress & word glosses — lower the slider to swap rare words to English.`;
+  }
+  if (settings.bookPercent <= 0) {
+    return `Showing original English — raise the slider or tap ${getActiveMeta()?.shortCode ?? 'L2'} to see Reverse Diglot.`;
+  }
+  return `Reverse Diglot (${settings.bookPercent}%) — fluent ${langName} grammar with rare words in English. Tap any word for details or EN for the full sentence.`;
 }
 
 function updateNeuralBannerOnly(): void {
@@ -691,23 +708,236 @@ function updateNeuralBannerOnly(): void {
   }
 }
 
-function patchNeuralBlockInPlace(idx: number, source: string, translated: string): void {
-  const el = document.querySelector<HTMLElement>(`[data-neural-idx="${idx}"]`);
-  if (!el) return;
+function bindGlossHoverAndClick(span: HTMLElement, showThisGloss: (pinned: boolean) => void): void {
+  span.addEventListener('mouseenter', () => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+    if (hoverHideTimer !== null) {
+      window.clearTimeout(hoverHideTimer);
+      hoverHideTimer = null;
+    }
+    if (activeGloss?.pinned && activeGloss.el !== span) return;
+    showThisGloss(false);
+  });
+
+  span.addEventListener('mouseleave', () => {
+    if (activeGloss?.pinned) return;
+    hoverHideTimer = window.setTimeout(() => hideGloss(), 180);
+  });
+
+  span.addEventListener('click', (ev) => {
+    const sel = window.getSelection();
+    if (sel && !sel.isCollapsed) return;
+    ev.stopPropagation();
+    if (activeGloss && activeGloss.el === span && activeGloss.pinned) {
+      hideGloss();
+      return;
+    }
+    showThisGloss(true);
+  });
+}
+
+function buildReverseKeptSpan(
+  tok: Extract<ReverseToken, { kind: 'kept' }>,
+  seenInChapter: Set<number>
+): HTMLElement {
+  const meta = getActiveMeta();
+  const useStress = Boolean(meta?.hasStress && settings.showStress);
+  const useTranslit = Boolean(meta?.hasTranslit && settings.translitMode === 'inline');
+
+  const span = document.createElement('span');
+  span.className = tok.isCustom ? 'ru-word custom-word' : 'ru-word';
+
+  const targetText = useStress ? tok.targetStressDisplay : tok.targetDisplay;
+  const translitText = meta?.hasTranslit
+    ? useStress
+      ? tok.translitDisplay
+      : tok.translitPlainDisplay
+    : '';
+
+  span.dataset.ru = targetText;
+  span.dataset.translit = translitText;
+  span.dataset.orig = tok.englishGloss;
+
+  if (useTranslit && translitText) {
+    const ruby = document.createElement('ruby');
+    ruby.className = 'ru-ruby';
+    ruby.appendChild(document.createTextNode(targetText));
+    const rt = document.createElement('rt');
+    rt.textContent = translitText;
+    ruby.appendChild(rt);
+    span.appendChild(ruby);
+  } else {
+    span.textContent = targetText;
+  }
+
+  const isFirst = !seenInChapter.has(tok.entry.rank);
+  seenInChapter.add(tok.entry.rank);
+
+  if (settings.inlineGlossMode === 'always' || (settings.inlineGlossMode === 'first' && isFirst)) {
+    const g = document.createElement('span');
+    g.className = 'inline-gloss';
+    g.textContent = `(${tok.englishGloss})`;
+    span.appendChild(g);
+  }
+
+  bindGlossHoverAndClick(span, (pinned) => {
+    openGloss(
+      {
+        el: span,
+        rank: tok.entry.rank,
+        original: tok.englishGloss,
+        matchedBase: tok.entry.target,
+        inflected: tok.inflected,
+        isPhrase: false,
+        isCustom: tok.isCustom,
+        isReverse: true,
+        customEn: tok.customEn,
+        grammarNote: tok.grammarNote,
+        glossText: tok.entry.gloss,
+        targetDisplay: targetText,
+        translitDisplay: translitText,
+        posLabel: tok.isCustom ? 'Custom' : POS_LABELS[tok.entry.pos],
+        pinned,
+      },
+      tok.entry.target
+    );
+  });
+
+  return span;
+}
+
+function buildReverseFallbackSpan(
+  tok: Extract<ReverseToken, { kind: 'fallback-en' }>
+): HTMLElement {
+  const meta = getActiveMeta();
+  const useStress = Boolean(meta?.hasStress && settings.showStress);
+
+  const span = document.createElement('span');
+  span.className = 'fallback-en-word';
+
+  const targetText = useStress ? tok.targetStressDisplay : tok.targetDisplay;
+  const translitText = meta?.hasTranslit
+    ? useStress
+      ? tok.translitDisplay
+      : tok.translitPlainDisplay
+    : '';
+
+  span.dataset.en = tok.englishDisplay;
+  span.dataset.ru = targetText;
+  span.dataset.translit = translitText;
+  span.dataset.orig = tok.englishDisplay;
+  span.textContent = tok.englishDisplay;
+
+  bindGlossHoverAndClick(span, (pinned) => {
+    openGloss(
+      {
+        el: span,
+        rank: tok.entry.rank,
+        original: tok.englishDisplay,
+        matchedBase: tok.entry.target,
+        inflected: tok.inflected,
+        isPhrase: false,
+        isCustom: false,
+        isReverse: true,
+        isFallbackEn: true,
+        fallbackReason: tok.reason,
+        grammarNote: tok.reason === 'skipped' ? 'Skipped' : 'Above level',
+        glossText: tok.englishGloss,
+        targetDisplay: targetText,
+        translitDisplay: translitText,
+        posLabel: POS_LABELS[tok.entry.pos],
+        pinned,
+      },
+      tok.entry.target
+    );
+  });
+
+  return span;
+}
+
+function populateNeuralBlockContent(
+  el: HTMLElement,
+  source: string,
+  translated: string,
+  seenInChapter: Set<number>,
+  showingOrig: boolean
+): void {
+  const meta = getActiveMeta();
+  el.innerHTML = '';
   el.classList.add('neural-block');
-  el.classList.remove('showing-orig');
-  el.textContent = translated;
-  el.title = 'Click to toggle original English';
-  // Replace click handler cleanly via dataset clone flag
+  el.classList.toggle('showing-orig', showingOrig);
+  el.title = showingOrig ? 'Click to return to translation' : '';
+
+  const peekBtn = document.createElement('button');
+  peekBtn.type = 'button';
+  peekBtn.className = showingOrig ? 'para-peek-btn active' : 'para-peek-btn';
+
+  if (showingOrig) {
+    el.appendChild(document.createTextNode(source));
+    const code = meta?.shortCode ?? 'L2';
+    peekBtn.textContent = code;
+    peekBtn.title = `Show ${meta?.name ?? 'translated'} paragraph`;
+    peekBtn.setAttribute('aria-label', `Show ${meta?.name ?? 'translated'} paragraph`);
+  } else {
+    const tokens = reverseWeaveNeuralText(translated, source, getWeaveOptions());
+    for (const tok of tokens) {
+      if (tok.kind === 'text') {
+        el.appendChild(document.createTextNode(tok.value));
+      } else if (tok.kind === 'kept') {
+        el.appendChild(buildReverseKeptSpan(tok, seenInChapter));
+      } else {
+        el.appendChild(buildReverseFallbackSpan(tok));
+      }
+    }
+    peekBtn.textContent = 'EN';
+    peekBtn.title = 'Show original English paragraph';
+    peekBtn.setAttribute('aria-label', 'Show original English paragraph');
+  }
+
+  peekBtn.addEventListener('click', (ev) => {
+    ev.stopPropagation();
+    hideGloss();
+    const curSrc = el.dataset.neuralSrc || source;
+    const curRu = el.dataset.neuralRu || translated;
+    populateNeuralBlockContent(el, curSrc, curRu, new Set(), !showingOrig);
+  });
+
+  el.appendChild(peekBtn);
+}
+
+function renderNeuralBlock(
+  el: HTMLElement,
+  source: string,
+  translated: string,
+  seenInChapter: Set<number>
+): void {
+  el.dataset.neuralSrc = source;
+  el.dataset.neuralRu = translated;
+  populateNeuralBlockContent(el, source, translated, seenInChapter, settings.bookPercent <= 0);
+
   if (el.dataset.neuralBound !== '1') {
     el.dataset.neuralBound = '1';
     el.addEventListener('click', () => {
-      const showingOrig = el.classList.toggle('showing-orig');
-      el.textContent = showingOrig ? (el.dataset.neuralSrc || source) : (el.dataset.neuralRu || translated);
+      if (!el.classList.contains('showing-orig')) return;
+      const sel = window.getSelection();
+      if (sel && !sel.isCollapsed) return;
+      hideGloss();
+      populateNeuralBlockContent(
+        el,
+        el.dataset.neuralSrc || source,
+        el.dataset.neuralRu || translated,
+        new Set(),
+        false
+      );
     });
   }
-  el.dataset.neuralSrc = source;
-  el.dataset.neuralRu = translated;
+}
+
+function patchNeuralBlockInPlace(idx: number, source: string, translated: string): void {
+  const el = document.querySelector<HTMLElement>(`[data-neural-idx="${idx}"]`);
+  if (!el) return;
+  renderNeuralBlock(el, source, translated, new Set());
 
   if (settings.layout === 'page') {
     if (neuralPageMeasureTimer !== null) window.clearTimeout(neuralPageMeasureTimer);
@@ -1116,7 +1346,19 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
 
   const origEl = document.createElement('div');
   origEl.className = 'gloss-orig';
-  if (info.inflected && info.matchedBase && info.original.toLowerCase() !== info.matchedBase) {
+  if (info.isFallbackEn) {
+    origEl.textContent =
+      info.fallbackReason === 'skipped'
+        ? 'Shown in English (skipped by you)'
+        : 'Shown in English (above slider level)';
+  } else if (info.isReverse) {
+    const plainDisp = info.targetDisplay.replace(/\u0301/g, '').toLowerCase();
+    if (info.inflected && info.matchedBase && plainDisp !== info.matchedBase.toLowerCase()) {
+      origEl.textContent = `Context: “${info.original}” · base “${info.matchedBase}”`;
+    } else {
+      origEl.textContent = `Context: “${info.original}”`;
+    }
+  } else if (info.inflected && info.matchedBase && info.original.toLowerCase() !== info.matchedBase) {
     origEl.textContent = `In text: “${info.original}” → “${info.matchedBase}”`;
   } else {
     origEl.textContent = `In text: “${info.original}”`;
@@ -1143,36 +1385,69 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
     );
   }
 
-  const isPeeked = info.el.classList.contains('peeked');
-  actions.appendChild(
-    makeButton(
-      `${isPeeked ? ICONS.eyeOff : ICONS.eye}<span>${isPeeked ? `Show ${activeMeta?.shortCode ?? 'L2'}` : 'Peek EN'}</span>`,
-      'gloss-action-btn',
-      () => {
-        togglePeekElement(info.el, info.original);
-        hideGloss();
-      },
-      `Flip this occurrence between ${activeMeta?.name ?? 'target language'} and English`
-    )
-  );
+  if (info.isFallbackEn) {
+    const isPeekedTarget = info.el.classList.contains('peeked-target');
+    actions.appendChild(
+      makeButton(
+        `${isPeekedTarget ? ICONS.eyeOff : ICONS.eye}<span>${isPeekedTarget ? 'Show EN' : `Show ${activeMeta?.shortCode ?? 'L2'}`}</span>`,
+        'gloss-action-btn',
+        () => {
+          toggleFallbackPeekElement(info.el);
+          hideGloss();
+        },
+        `Flip this occurrence between English and ${activeMeta?.name ?? 'target language'}`
+      )
+    );
+  } else {
+    const isPeeked = info.el.classList.contains('peeked');
+    actions.appendChild(
+      makeButton(
+        `${isPeeked ? ICONS.eyeOff : ICONS.eye}<span>${isPeeked ? `Show ${activeMeta?.shortCode ?? 'L2'}` : 'Peek EN'}</span>`,
+        'gloss-action-btn',
+        () => {
+          togglePeekElement(info.el, info.original);
+          hideGloss();
+        },
+        `Flip this occurrence between ${activeMeta?.name ?? 'target language'} and English`
+      )
+    );
+  }
 
   if (info.isCustom) {
+    const removeKey = info.customEn ?? info.matchedBase;
     actions.appendChild(
       makeButton(
         `${ICONS.x}<span>Remove</span>`,
         'gloss-action-btn',
         () => {
           customEntries = customEntries.filter(
-            (ce) => ce.en.toLowerCase() !== info.matchedBase.toLowerCase()
+            (ce) => ce.en.toLowerCase() !== removeKey.toLowerCase()
           );
           persistNow();
           recomputePotential();
           recomputeStats();
           hideGloss();
           renderApp();
-          showToast(`Removed custom entry “${info.matchedBase}”`);
+          showToast(`Removed custom entry “${removeKey}”`);
         },
         'Remove this custom translation from your dictionary'
+      )
+    );
+  } else if (info.isFallbackEn) {
+    actions.appendChild(
+      makeButton(
+        `${ICONS.check}<span>Learn</span>`,
+        'gloss-action-btn',
+        () => {
+          excludedRanks.delete(info.rank);
+          includedRanks.add(info.rank);
+          persistNow();
+          recomputeStats();
+          hideGloss();
+          renderApp();
+          showToast(`Pinned “${lemmaWord}” — kept in ${activeMeta?.name ?? 'target language'}`);
+        },
+        `Keep this word in ${activeMeta?.name ?? 'target language'} across the whole book`
       )
     );
   } else if (!info.isPhrase) {
@@ -1500,6 +1775,28 @@ function handleReaderSelectionChange(): void {
     return;
   }
   openSelectionCard(extracted);
+}
+
+function toggleFallbackPeekElement(el: HTMLElement): void {
+  const isPeeked = el.classList.toggle('peeked-target');
+  if (isPeeked) {
+    const ruText = el.dataset.ru || '';
+    const trText = el.dataset.translit || '';
+    if (getActiveMeta()?.hasTranslit && settings.translitMode === 'inline' && trText) {
+      el.innerHTML = '';
+      const ruby = document.createElement('ruby');
+      ruby.className = 'ru-ruby';
+      ruby.appendChild(document.createTextNode(ruText));
+      const rt = document.createElement('rt');
+      rt.textContent = trText;
+      ruby.appendChild(rt);
+      el.appendChild(ruby);
+    } else {
+      el.textContent = ruText;
+    }
+  } else {
+    el.textContent = el.dataset.en || el.dataset.orig || '';
+  }
 }
 
 function togglePeekElement(el: HTMLElement, original: string): void {
@@ -1968,7 +2265,6 @@ function renderControlbar(): HTMLElement {
         }
         requestNeuralModelAccess(() => {
           settings.neuralMode = true;
-          settings.bookPercent = 100;
           persistNow();
           recomputeStats();
           renderApp();
@@ -1978,7 +2274,7 @@ function renderControlbar(): HTMLElement {
         });
       },
       hasActivePack && metaCtrl
-        ? `Toggle full-sentence on-device Neural AI translation (${metaCtrl.neuralModel}, ~110 MB cached once)`
+        ? `Toggle Neural AI Reverse Diglot (${metaCtrl.neuralModel}, ~110 MB cached once)`
         : 'Download a language pack first to use Neural AI'
     )
   );
@@ -2360,7 +2656,11 @@ function buildChapterContent(inner: HTMLElement): void {
   const chCov = chapterCoverageCache.get(ch.id) ?? 0;
   const activeMetaHdr = getActiveMeta();
   metaRight.textContent = isNeuralActive()
-    ? `${ch.wordCount.toLocaleString()} words · Neural AI`
+    ? settings.bookPercent >= 100
+      ? `${ch.wordCount.toLocaleString()} words · Neural AI`
+      : settings.bookPercent <= 0
+        ? `${ch.wordCount.toLocaleString()} words · English only`
+        : `${ch.wordCount.toLocaleString()} words · ${settings.bookPercent}% Reverse Diglot`
     : activeMetaHdr && isPackLoaded
       ? `${ch.wordCount.toLocaleString()} words · ${chCov.toFixed(1)}% ${activeMetaHdr.name}`
       : `${ch.wordCount.toLocaleString()} words · English only`;
@@ -2490,16 +2790,7 @@ function renderBlockBody(
   if (isNeuralActive()) {
     const cached = getCachedTranslation(blk.text);
     if (cached) {
-      el.classList.add('neural-block');
-      el.dataset.neuralBound = '1';
-      el.dataset.neuralSrc = blk.text;
-      el.dataset.neuralRu = cached;
-      el.textContent = cached;
-      el.title = 'Click to toggle original English';
-      el.addEventListener('click', () => {
-        const showingOrig = el.classList.toggle('showing-orig');
-        el.textContent = showingOrig ? (el.dataset.neuralSrc || blk.text) : (el.dataset.neuralRu || cached);
-      });
+      renderNeuralBlock(el, blk.text, cached, seenInChapter);
       return;
     }
   }

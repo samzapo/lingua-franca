@@ -19,13 +19,14 @@ Open a DRM-free `.epub`, `.mobi`, `.prc`, `.azw`, `.html`, or `.txt` file locall
 - **Comfortable reading modes:** Continuous Scroll or Page Turn spread, 4 themes (Ivory / White / Sepia / Dark Night), highlight styles (Tint / Underline / Plain), inline `<ruby>` transliteration (for Cyrillic packs), inline English glosses, and typography controls.
 - **Full on-device persistence:** Imported books and samples are stored in **IndexedDB** with progress bars; settings, skipped/pinned words, and custom dictionaries are persisted independently per language.
 
-## On-Device Neural AI
+## On-Device Neural AI & Reverse Diglot
 
-An opt-in **Neural AI** toggle provides full-sentence translation for `100%` fluent reading mode and snippet translation:
+An opt-in **Neural AI** toggle provides fluent full-sentence translation with **Reverse Diglot** level filtering:
 
 - Uses `@huggingface/transformers` with quantized Helsinki-NLP OPUS-MT conversions (`Xenova/opus-mt-en-es` for Spanish, `Xenova/opus-mt-en-ru` for Russian).
+- **Reverse Diglot (0%–100% slider):** Annotates every word in the fluent Neural translation using the installed language pack in memory (zero extra download), restoring Russian stress marks, transliteration, frequency rank, and word-level gloss cards. At `< 100%`, rare words above the slider cutoff swap back to English inside the target-language grammar (tap a fallback word to **Show** target or **Learn**/pin it; tap **EN** on any paragraph to peek at the original English). Dragging the slider re-weaves cached Neural pages instantaneously.
 - **One-time ~110 MB download:** Model weights are downloaded directly from the Hugging Face CDN **only when you turn Neural AI on** and cached locally on your device.
-- **Non-blocking Web Worker:** Runs ONNX Runtime WASM compilation and greedy decoding (`num_beams: 1`) off the main thread, translating only the visible page on demand with tap-to-peek original English.
+- **Non-blocking Web Worker:** Runs ONNX Runtime WASM compilation and greedy decoding (`num_beams: 1`) off the main thread, translating only the visible page on demand.
 
 ## On-Device Privacy
 
