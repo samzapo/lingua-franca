@@ -8,6 +8,7 @@
  */
 
 type WorkerInMessage =
+  | { type: 'preload'; model: string }
   | { type: 'translate'; model: string; jobId: number; items: { idx: number; text: string }[] }
   | { type: 'translate-snippet'; model: string; reqId: number; text: string }
   | { type: 'cancel'; jobId: number };
@@ -150,6 +151,18 @@ workerScope.onmessage = (ev: MessageEvent<WorkerInMessage>) => {
   const msg = ev.data;
   if (msg.type === 'cancel') {
     canceledJobId = msg.jobId;
+    return;
+  }
+
+  if (msg.type === 'preload') {
+    void (async () => {
+      try {
+        await getTranslator(msg.model);
+      } catch (err) {
+        const message = err instanceof Error ? err.message : 'Model download failed.';
+        workerScope.postMessage({ type: 'error', model: msg.model, message });
+      }
+    })();
     return;
   }
 

@@ -785,6 +785,13 @@ export function weaveText(
         if (hit) {
           const endIdx = win[hit.tokens.length - 1];
           const origSpan = text.slice(chunk.start, chunks[endIdx].end);
+          if (hit.entry.blacklisted) {
+            tokens.push({ kind: 'text', value: origSpan });
+            subject = detectSubjectCue(lower, subject, false);
+            prevLower = winLowers[hit.tokens.length - 1];
+            i = endIdx + 1;
+            continue;
+          }
           const syn = makeSyntheticEntry(
             lang,
             hit.entry.targetStress,

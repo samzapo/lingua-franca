@@ -33,12 +33,20 @@ import {
   isFeedbackModalOpen,
   openFeedbackModal,
 } from './ui/feedback';
+import {
+  buildFlashcardDeck,
+  closeFlashcardsModal,
+  isFlashcardsModalOpen,
+  openFlashcardsModal,
+  type FlashcardItem,
+} from './ui/flashcards';
 import { ICONS } from './ui/icons';
 import { extractOriginalFromSelection, type ExtractedSelection } from './ui/selection';
 import { canSpeak, speakText } from './ui/speech';
 import {
   ACTIVE_DICT,
   ACTIVE_LANG,
+  ENGLISH_TO_ENTRY,
   POS_LABELS,
   TOTAL_VOCAB_COUNT,
   clearActiveDictionary,
@@ -56,6 +64,7 @@ import {
   getCachedTranslation,
   getNeuralState,
   onNeuralStateChange,
+  preloadNeuralModel,
   setActiveNeuralModel,
   startChapterNeuralTranslation,
   translateSnippetNeural,
@@ -132,7 +141,10 @@ let customEntries: CustomDictEntry[] = settings.activeLanguage
   : [];
 
 let installedPacks: InstalledPackInfo[] = [];
-const packDownloadState = new Map<LanguageId, { downloading: boolean; progress: number; error: string }>();
+const packDownloadState = new Map<
+  LanguageId,
+  { downloading: boolean; progress: number; phase: string; error: string }
+>();
 
 function getActiveMeta(): LanguagePackMeta | null {
   return settings.activeLanguage ? getLanguageMeta(settings.activeLanguage) : null;
@@ -177,7 +189,6 @@ async function activateInstalledLanguage(lang: LanguageId, opts: { silent?: bool
   const meta = getLanguageMeta(lang);
   if (!meta.hasStress) settings.showStress = false;
   if (!meta.hasTranslit) settings.translitMode = 'off';
-  settings.neuralMode = false;
   cancelNeuralTranslation();
   neuralTranslating = false;
   setActiveNeuralModel(meta.neuralModel);
@@ -193,38 +204,81 @@ async function activateInstalledLanguage(lang: LanguageId, opts: { silent?: bool
 async function handleDownloadPack(lang: LanguageId): Promise<void> {
   const cur = packDownloadState.get(lang);
   if (cur?.downloading) return;
-  packDownloadState.set(lang, { downloading: true, progress: 0, error: '' });
+  packDownloadState.set(lang, {
+    downloading: true,
+    progress: 0,
+    phase: 'Downloading dictionary…',
+    error: '',
+  });
   renderApp();
   const meta = getLanguageMeta(lang);
+
+  const updatePackDomProgress = (pct: number, phaseText: string): void => {
+    const bar = document.getElementById(`pack-progress-${lang}`);
+    const lbl = document.getElementById(`pack-progress-lbl-${lang}`);
+    const ph = document.getElementById(`pack-phase-${lang}`);
+    if (bar) bar.style.width = `${pct}%`;
+    if (lbl) lbl.textContent = `${pct}%`;
+    if (ph) ph.textContent = phaseText;
+  };
+
   try {
+    // 1. Dictionary download (0% -> 10%)
     const pack = await downloadAndInstallPack(lang, (pct) => {
-      packDownloadState.set(lang, { downloading: true, progress: pct, error: '' });
-      const bar = document.getElementById(`pack-progress-${lang}`);
-      const lbl = document.getElementById(`pack-progress-lbl-${lang}`);
-      if (bar) bar.style.width = `${pct}%`;
-      if (lbl) lbl.textContent = `${pct}%`;
+      const overall = Math.min(10, Math.round(pct * 0.1));
+      const phase = `Downloading dictionary… ${pct}%`;
+      packDownloadState.set(lang, { downloading: true, progress: overall, phase, error: '' });
+      updatePackDomProgress(overall, phase);
     });
     installedPacks = await listInstalledPacks();
-    packDownloadState.delete(lang);
+
     if (settings.activeLanguage && settings.activeLanguage !== lang) {
       savePerLangUserSets(settings.activeLanguage);
     }
     settings.activeLanguage = lang;
-    if (!meta.hasStress) settings.showStress = false;
-    else settings.showStress = true;
-    if (!meta.hasTranslit) settings.translitMode = 'off';
-    else settings.translitMode = 'hover';
-    settings.neuralMode = false;
+    settings.showStress = meta.hasStress;
+    settings.translitMode = meta.hasTranslit ? 'hover' : 'off';
+    settings.neuralMode = true; // Reverse Diglot is standard once pack is installed
     cancelNeuralTranslation();
     neuralTranslating = false;
     setActiveNeuralModel(meta.neuralModel);
     loadPerLangUserSets(lang);
     persistNow();
     installLanguagePackRows(lang, pack.rows);
-    showToast(`${meta.name} ready (${pack.rows.length.toLocaleString()} entries · offline cached)`);
+
+    // 2. Preload the bundled on-device translation model (10% -> 100%)
+    const phaseInit = 'Downloading translation model…';
+    packDownloadState.set(lang, { downloading: true, progress: 10, phase: phaseInit, error: '' });
+    renderApp();
+
+    const unsub = onNeuralStateChange(() => {
+      const ns = getNeuralState();
+      if (ns.model !== meta.neuralModel) return;
+      if (ns.status === 'compiling') {
+        const phase = 'Preparing offline model…';
+        packDownloadState.set(lang, { downloading: true, progress: 99, phase, error: '' });
+        updatePackDomProgress(99, phase);
+      } else if (ns.status === 'loading') {
+        const overall = 10 + Math.round(Math.max(0, Math.min(100, ns.progress)) * 0.89);
+        const phase = `Downloading offline model… ${ns.progress}%`;
+        packDownloadState.set(lang, { downloading: true, progress: overall, phase, error: '' });
+        updatePackDomProgress(overall, phase);
+      }
+    });
+
+    try {
+      await preloadNeuralModel(meta.neuralModel);
+      showToast(`${meta.name} ready offline (dictionary + translation model)`);
+    } catch {
+      showToast(`${meta.name} dictionary ready — model will finish downloading when online`);
+    } finally {
+      unsub();
+      packDownloadState.delete(lang);
+      renderApp();
+    }
   } catch (err) {
     const msg = err instanceof Error ? err.message : 'Download failed.';
-    packDownloadState.set(lang, { downloading: false, progress: 0, error: msg });
+    packDownloadState.set(lang, { downloading: false, progress: 0, phase: '', error: msg });
     renderApp();
     showToast(`${meta.name} download failed`);
   }
@@ -289,15 +343,6 @@ let activeSelectionReqId = 0;
 
 const app = document.getElementById('app')!;
 
-const NEURAL_CONFIRM_STORAGE_KEY = 'lingua_franca_neural_confirmed_v1';
-const NEURAL_CONFIRM_MODAL_ID = 'neural-confirm-modal-backdrop';
-let neuralDownloadConfirmed = false;
-try {
-  neuralDownloadConfirmed = localStorage.getItem(NEURAL_CONFIRM_STORAGE_KEY) === '1';
-} catch {
-  neuralDownloadConfirmed = false;
-}
-
 function readBottomSafeAreaInsetPx(): number {
   const probe = document.createElement('div');
   probe.style.position = 'fixed';
@@ -350,120 +395,6 @@ function showFeedbackModal(defaultKind: 'bug' | 'feature' = 'bug'): void {
       theme: settings.theme,
     }),
   });
-}
-
-function markNeuralDownloadConfirmed(): void {
-  neuralDownloadConfirmed = true;
-  try {
-    localStorage.setItem(NEURAL_CONFIRM_STORAGE_KEY, '1');
-  } catch {
-    // Ignore storage quota errors
-  }
-}
-
-function getConnectionInfo(): { saveData: boolean; cellular: boolean } {
-  const nav = navigator as Navigator & {
-    connection?: { saveData?: boolean; type?: string };
-  };
-  const conn = nav.connection;
-  return {
-    saveData: Boolean(conn?.saveData),
-    cellular: conn?.type === 'cellular',
-  };
-}
-
-function isNeuralConfirmModalOpen(): boolean {
-  return Boolean(document.getElementById(NEURAL_CONFIRM_MODAL_ID));
-}
-
-function closeNeuralConfirmModal(): void {
-  const el = document.getElementById(NEURAL_CONFIRM_MODAL_ID);
-  if (el) el.remove();
-}
-
-function openNeuralConfirmModal(onConfirm: () => void): void {
-  closeNeuralConfirmModal();
-  const backdrop = document.createElement('div');
-  backdrop.id = NEURAL_CONFIRM_MODAL_ID;
-  backdrop.className = 'modal-backdrop';
-  backdrop.addEventListener('click', (ev) => {
-    if (ev.target === backdrop) closeNeuralConfirmModal();
-  });
-
-  const dialog = document.createElement('div');
-  dialog.className = 'modal-card';
-  dialog.setAttribute('role', 'dialog');
-  dialog.setAttribute('aria-modal', 'true');
-  dialog.setAttribute('aria-labelledby', 'neural-confirm-title');
-  dialog.addEventListener('click', (ev) => ev.stopPropagation());
-
-  const header = document.createElement('div');
-  header.className = 'modal-header';
-  const titleWrap = document.createElement('div');
-  const title = document.createElement('h2');
-  title.id = 'neural-confirm-title';
-  title.className = 'modal-title';
-  title.textContent = 'Download Neural AI Model?';
-  const meta = getActiveMeta();
-  const subtitle = document.createElement('div');
-  subtitle.className = 'modal-subtitle';
-  subtitle.textContent = `On-device translation · ${meta?.neuralModel ?? 'Helsinki-NLP OPUS-MT'}`;
-  titleWrap.append(title, subtitle);
-
-  const closeBtn = makeButton(ICONS.x, 'btn btn-ghost btn-icon modal-close-btn', () => {
-    closeNeuralConfirmModal();
-  });
-  closeBtn.setAttribute('aria-label', 'Close');
-  header.append(titleWrap, closeBtn);
-
-  const body = document.createElement('div');
-  body.className = 'modal-body';
-
-  const desc = document.createElement('p');
-  desc.className = 'credits-copy';
-  desc.textContent =
-    'Full-sentence Neural AI translation requires a one-time download of about 110 MB (Helsinki-NLP / OPUS-MT, CC-BY 4.0). The model is cached on your device for offline reuse so future sessions do not download it again. Wi-Fi is recommended.';
-  body.appendChild(desc);
-
-  const conn = getConnectionInfo();
-  if (conn.saveData || conn.cellular) {
-    const warn = document.createElement('div');
-    warn.className = 'modal-callout modal-callout-warn';
-    warn.textContent = conn.saveData
-      ? 'Data Saver is active on this device. Downloading ~110 MB may use metered mobile data. Switch to Wi-Fi if you prefer to avoid data charges.'
-      : 'You appear to be on a cellular connection. Downloading ~110 MB may use mobile data. Switch to Wi-Fi if you prefer to avoid data charges.';
-    body.appendChild(warn);
-  } else {
-    const note = document.createElement('div');
-    note.className = 'modal-callout';
-    note.textContent =
-      'All translation runs locally on your device after download. Your book text is never uploaded anywhere.';
-    body.appendChild(note);
-  }
-
-  const footer = document.createElement('div');
-  footer.className = 'modal-footer';
-  const cancelBtn = makeButton('Cancel', 'btn modal-secondary-btn', () => {
-    closeNeuralConfirmModal();
-  });
-  const confirmBtn = makeButton('Download & Enable', 'btn btn-primary', () => {
-    markNeuralDownloadConfirmed();
-    closeNeuralConfirmModal();
-    onConfirm();
-  });
-  footer.append(cancelBtn, confirmBtn);
-
-  dialog.append(header, body, footer);
-  backdrop.appendChild(dialog);
-  document.body.appendChild(backdrop);
-}
-
-function requestNeuralModelAccess(onProceed: () => void): void {
-  if (getNeuralState().status !== 'idle' || neuralDownloadConfirmed) {
-    onProceed();
-    return;
-  }
-  openNeuralConfirmModal(onProceed);
 }
 
 function configureBookFileInput(input: HTMLInputElement): void {
@@ -535,7 +466,7 @@ function formatCutoffLabel(): string {
     return 'No language pack';
   }
   if (isNeuralActive() && settings.bookPercent >= 100) {
-    return '100% · Neural AI';
+    return '100% · Reverse';
   }
   if (settings.bookPercent >= 100) {
     return `100% · all ${(TOTAL_VOCAB_COUNT / 1000).toFixed(1)}K`;
@@ -544,7 +475,7 @@ function formatCutoffLabel(): string {
     return '0% · English';
   }
   if (isNeuralActive()) {
-    return `${settings.bookPercent}% · Neural`;
+    return `${settings.bookPercent}% · Reverse`;
   }
   const rankLabel =
     activeRankCutoff >= 1000
@@ -676,36 +607,77 @@ function recomputePotential(): void {
   updateActiveRankCutoff();
 }
 
+function shouldShowNeuralBanner(): boolean {
+  if (!isNeuralActive()) return false;
+  const nState = getNeuralState();
+  return (
+    nState.status === 'loading' ||
+    nState.status === 'compiling' ||
+    nState.status === 'error' ||
+    neuralTranslating
+  );
+}
+
 function getNeuralBannerText(): string {
   const nState = getNeuralState();
   const langName = getActiveMeta()?.name ?? 'target';
   if (nState.status === 'loading') {
     const detail = nState.detail ? ` (${nState.detail})` : '';
-    return `Downloading ${langName} AI model… ${nState.progress}%${detail}`;
+    return `Downloading ${langName} offline model… ${nState.progress}%${detail}`;
   }
   if (nState.status === 'compiling') {
-    return `Compiling WASM model… (UI stays responsive; first run takes ~5–20s)`;
+    return `Preparing offline model… (first run takes ~5–20s)`;
   }
   if (nState.status === 'error') {
-    return `Neural AI unavailable: ${nState.error}`;
+    return `Offline model unavailable (${nState.error}) — using instant Diglot dictionary.`;
   }
   if (neuralTranslating) {
-    return `Translating this page… ${neuralChapterDone}/${neuralChapterTotal}`;
+    return `Translating page… ${neuralChapterDone}/${neuralChapterTotal}`;
   }
-  if (settings.bookPercent >= 100) {
-    return `Full Neural ${langName} with stress & word glosses — lower the slider to swap rare words to English.`;
-  }
-  if (settings.bookPercent <= 0) {
-    return `Showing original English — raise the slider or tap ${getActiveMeta()?.shortCode ?? 'L2'} to see Reverse Diglot.`;
-  }
-  return `Reverse Diglot (${settings.bookPercent}%) — fluent ${langName} grammar with rare words in English. Tap any word for details or EN for the full sentence.`;
+  return '';
 }
 
 function updateNeuralBannerOnly(): void {
-  const msgEl = document.getElementById('neural-banner-msg');
-  if (msgEl) {
-    msgEl.textContent = getNeuralBannerText();
+  const banner = document.getElementById('neural-status-banner');
+  const show = shouldShowNeuralBanner();
+  if (!banner) {
+    // Dynamically show banner if work starts after chapter rendered cleanly
+    if (show && currentBook) {
+      const inner = document.getElementById('paper-inner') || document.getElementById('paginated-columns');
+      const metaEl = inner?.querySelector('.chapter-meta');
+      if (inner && metaEl) {
+        const b = buildNeuralStatusBanner();
+        metaEl.insertAdjacentElement('afterend', b);
+      }
+    }
+    return;
   }
+  if (!show) {
+    banner.remove();
+    return;
+  }
+  const msgEl = document.getElementById('neural-banner-msg');
+  if (msgEl) msgEl.textContent = getNeuralBannerText();
+  const retryBtn = banner.querySelector<HTMLButtonElement>('[data-role="neural-retry"]');
+  if (retryBtn) {
+    retryBtn.style.display = getNeuralState().status === 'error' ? '' : 'none';
+  }
+}
+
+function buildNeuralStatusBanner(): HTMLElement {
+  const banner = document.createElement('div');
+  banner.id = 'neural-status-banner';
+  banner.className = 'neural-banner';
+  const msg = document.createElement('span');
+  msg.id = 'neural-banner-msg';
+  msg.textContent = getNeuralBannerText();
+  const retryBtn = makeButton('Retry', 'neural-banner-btn', () => {
+    triggerNeuralVisiblePage();
+  });
+  retryBtn.dataset.role = 'neural-retry';
+  retryBtn.style.display = getNeuralState().status === 'error' ? '' : 'none';
+  banner.append(msg, retryBtn);
+  return banner;
 }
 
 function bindGlossHoverAndClick(span: HTMLElement, showThisGloss: (pinned: boolean) => void): void {
@@ -838,15 +810,16 @@ function buildReverseFallbackSpan(
         matchedBase: tok.entry.target,
         inflected: tok.inflected,
         isPhrase: false,
-        isCustom: false,
+        isCustom: Boolean(tok.isCustom),
+        customEn: tok.customEn,
         isReverse: true,
         isFallbackEn: true,
         fallbackReason: tok.reason,
-        grammarNote: tok.reason === 'skipped' ? 'Skipped' : 'Above level',
+        grammarNote: tok.reason === 'skipped' ? 'Blacklisted' : 'Above level',
         glossText: tok.englishGloss,
         targetDisplay: targetText,
         translitDisplay: translitText,
-        posLabel: POS_LABELS[tok.entry.pos],
+        posLabel: tok.isCustom ? 'Custom' : POS_LABELS[tok.entry.pos],
         pinned,
       },
       tok.entry.target
@@ -1349,7 +1322,7 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
   if (info.isFallbackEn) {
     origEl.textContent =
       info.fallbackReason === 'skipped'
-        ? 'Shown in English (skipped by you)'
+        ? 'In your Blacklist (shown in English)'
         : 'Shown in English (above slider level)';
   } else if (info.isReverse) {
     const plainDisp = info.targetDisplay.replace(/\u0301/g, '').toLowerCase();
@@ -1413,30 +1386,55 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
     );
   }
 
-  if (info.isCustom) {
-    const removeKey = info.customEn ?? info.matchedBase;
+  if (info.isCustom && info.isFallbackEn) {
+    const targetKey = info.customEn ?? info.original;
     actions.appendChild(
       makeButton(
-        `${ICONS.x}<span>Remove</span>`,
+        `${ICONS.check}<span>Restore</span>`,
         'gloss-action-btn',
         () => {
-          customEntries = customEntries.filter(
-            (ce) => ce.en.toLowerCase() !== removeKey.toLowerCase()
+          customEntries = customEntries.map((ce) =>
+            ce.en.toLowerCase() === targetKey.toLowerCase()
+              ? { ...ce, blacklisted: false }
+              : ce
           );
           persistNow();
           recomputePotential();
           recomputeStats();
           hideGloss();
           renderApp();
-          showToast(`Removed custom entry “${removeKey}”`);
+          showToast(`Restored “${targetKey}” from Blacklist`);
         },
-        'Remove this custom translation from your dictionary'
+        `Restore “${targetKey}” back to ${activeMeta?.name ?? 'target language'}`
+      )
+    );
+  } else if (info.isCustom) {
+    const blKey = info.customEn ?? info.matchedBase;
+    actions.appendChild(
+      makeButton(
+        `${ICONS.ban}<span>Blacklist</span>`,
+        'gloss-action-btn',
+        () => {
+          customEntries = customEntries.map((ce) =>
+            ce.en.toLowerCase() === blKey.toLowerCase()
+              ? { ...ce, blacklisted: true }
+              : ce
+          );
+          persistNow();
+          recomputePotential();
+          recomputeStats();
+          hideGloss();
+          renderApp();
+          showToast(`Blacklisted “${blKey}” — kept in English`);
+        },
+        'Move to Blacklist and keep in English (also added to Flashcards)'
       )
     );
   } else if (info.isFallbackEn) {
+    const isBl = info.fallbackReason === 'skipped';
     actions.appendChild(
       makeButton(
-        `${ICONS.check}<span>Learn</span>`,
+        `${ICONS.check}<span>${isBl ? 'Restore' : 'Learn'}</span>`,
         'gloss-action-btn',
         () => {
           excludedRanks.delete(info.rank);
@@ -1445,7 +1443,11 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
           recomputeStats();
           hideGloss();
           renderApp();
-          showToast(`Pinned “${lemmaWord}” — kept in ${activeMeta?.name ?? 'target language'}`);
+          showToast(
+            isBl
+              ? `Restored “${lemmaWord}” from Blacklist`
+              : `Pinned “${lemmaWord}” — kept in ${activeMeta?.name ?? 'target language'}`
+          );
         },
         `Keep this word in ${activeMeta?.name ?? 'target language'} across the whole book`
       )
@@ -1453,7 +1455,7 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
   } else if (!info.isPhrase) {
     actions.appendChild(
       makeButton(
-        `${ICONS.check}<span>Skip</span>`,
+        `${ICONS.ban}<span>Blacklist</span>`,
         'gloss-action-btn',
         () => {
           excludedRanks.add(info.rank);
@@ -1462,9 +1464,9 @@ function openGloss(info: ActiveGloss, lemmaWord: string): void {
           recomputeStats();
           hideGloss();
           renderApp();
-          showToast(`Skipped “${lemmaWord}” — kept in English`);
+          showToast(`Blacklisted “${lemmaWord}” — kept in English`);
         },
-        'Keep this word in English across the whole book'
+        'Haven’t learned yet — move to Blacklist & keep in English'
       )
     );
   }
@@ -1521,7 +1523,11 @@ function getLocalTranslationDraft(englishText: string): string {
   return draft && draft.toLowerCase() !== englishText.trim().toLowerCase() ? draft : '';
 }
 
-function addOrUpdateCustomEntry(enPhrase: string, targetStress: string): void {
+function addOrUpdateCustomEntry(
+  enPhrase: string,
+  targetStress: string,
+  opts: { blacklisted?: boolean } = {}
+): void {
   const cleanEn = enPhrase.trim().replace(/\s+/g, ' ').toLowerCase();
   const cleanTarget = targetStress.trim().replace(/\s+/g, ' ');
   if (!cleanEn || !cleanTarget) return;
@@ -1532,6 +1538,7 @@ function addOrUpdateCustomEntry(enPhrase: string, targetStress: string): void {
     en: cleanEn,
     targetStress: cleanTarget,
     gloss: cleanEn,
+    blacklisted: Boolean(opts.blacklisted),
     createdAt: Date.now(),
   };
   if (existingIdx >= 0) {
@@ -1555,7 +1562,11 @@ function addOrUpdateCustomEntry(enPhrase: string, targetStress: string): void {
   } else {
     updateWelcomePreviewOnly();
   }
-  showToast(`Saved “${cleanEn}” → “${cleanTarget}”`);
+  showToast(
+    opts.blacklisted
+      ? `Blacklisted “${cleanEn}” — kept in English`
+      : `Saved “${cleanEn}” → “${cleanTarget}”`
+  );
 }
 
 function openSelectionCard(selInfo: ExtractedSelection): void {
@@ -1615,28 +1626,36 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   const existingCustom = customEntries.find(
     (c) => c.en.toLowerCase() === selInfo.originalText.toLowerCase()
   );
+  const matchingDictEntry = ENGLISH_TO_ENTRY.get(selInfo.originalText.trim().toLowerCase());
   input.value = existingCustom?.targetStress || localDraft;
 
   const statusLine = document.createElement('div');
   statusLine.className = 'selection-status';
-  if (existingCustom) {
-    statusLine.textContent = 'Already in your custom dictionary — edit to update.';
+  if (existingCustom?.blacklisted) {
+    statusLine.textContent = 'Currently blacklisted — save to restore into target language.';
+  } else if (existingCustom) {
+    statusLine.textContent = 'Already in your custom dictionary — edit to update or blacklist.';
   } else if (localDraft) {
-    statusLine.textContent = 'Instant dictionary draft (edit or refine with AI).';
+    statusLine.textContent = 'Instant draft — refining with offline model…';
+  } else if (activeMetaSel && isPackLoaded) {
+    statusLine.textContent =
+      getNeuralState().status === 'ready'
+        ? 'Translating…'
+        : `Loading ${activeMetaSel.name} offline model…`;
   } else {
-    statusLine.textContent = `Not in offline dict yet — tap AI Translate or type ${activeMetaSel?.name ?? 'a translation'}.`;
+    statusLine.textContent = 'Download a language pack to translate.';
   }
 
   const actions = document.createElement('div');
   actions.className = 'selection-actions';
 
   const addBtn = makeButton(
-    existingCustom ? 'Update Dict' : '+ Add to Dictionary',
+    existingCustom && !existingCustom.blacklisted ? 'Update Dict' : '+ Add to Dictionary',
     'selection-add-btn',
     () => {
       const val = input.value.trim();
       if (!val) return;
-      addOrUpdateCustomEntry(selInfo.originalText, val);
+      addOrUpdateCustomEntry(selInfo.originalText, val, { blacklisted: false });
       hideSelectionCard();
       window.getSelection()?.removeAllRanges();
     }
@@ -1649,7 +1668,7 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   input.addEventListener('keydown', (ev) => {
     if (ev.key === 'Enter' && input.value.trim()) {
       ev.preventDefault();
-      addOrUpdateCustomEntry(selInfo.originalText, input.value.trim());
+      addOrUpdateCustomEntry(selInfo.originalText, input.value.trim(), { blacklisted: false });
       hideSelectionCard();
       window.getSelection()?.removeAllRanges();
     } else if (ev.key === 'Escape') {
@@ -1657,49 +1676,47 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
     }
   });
 
-  const runAiTranslate = (): void => {
-    statusLine.textContent =
-      getNeuralState().status === 'ready'
-        ? 'Translating with Neural AI…'
-        : 'Loading Neural AI model (~110 MB cached once)…';
-    aiBtn.disabled = true;
-    void translateSnippetNeural(selInfo.originalText)
-      .then((ru) => {
-        if (reqId !== activeSelectionReqId) return;
-        if (ru) {
-          input.value = ru;
-          addBtn.disabled = false;
-          statusLine.textContent = 'Translated with Neural AI — ready to add!';
-        } else {
-          statusLine.textContent = 'No translation returned.';
-        }
-      })
-      .catch((err) => {
-        if (reqId !== activeSelectionReqId) return;
-        statusLine.textContent = err instanceof Error ? err.message : 'AI translation failed.';
-      })
-      .finally(() => {
-        if (reqId === activeSelectionReqId) aiBtn.disabled = false;
-      });
-  };
+  actions.append(addBtn);
 
-  const aiBtn = makeButton(
-    `${ICONS.sparkles}<span>AI</span>`,
-    `gloss-action-btn ${!activeMetaSel || !isPackLoaded ? 'is-dimmed' : ''}`,
-    () => {
-      if (!activeMetaSel || !isPackLoaded) {
-        showToast('Download a language pack first');
-        return;
-      }
-      requestNeuralModelAccess(runAiTranslate);
-    },
-    activeMetaSel && isPackLoaded
-      ? 'Translate this selection with on-device Neural AI'
-      : 'Download a language pack first to use Neural AI'
-  );
-  aiBtn.style.flex = '0 0 auto';
-
-  actions.append(addBtn, aiBtn);
+  if (activeMetaSel && isPackLoaded) {
+    const canBlacklist = Boolean(
+      selInfo.hadRussian || existingCustom || matchingDictEntry
+    );
+    if (canBlacklist) {
+      const blBtn = makeButton(
+        `${ICONS.ban}<span>Blacklist</span>`,
+        'gloss-action-btn',
+        () => {
+          if (existingCustom) {
+            existingCustom.blacklisted = true;
+            persistNow();
+            recomputePotential();
+            recomputeStats();
+            if (currentBook) rerenderReaderContentOnly();
+            else updateWelcomePreviewOnly();
+            showToast(`Blacklisted “${existingCustom.en}” — kept in English`);
+          } else if (matchingDictEntry && !selInfo.originalText.includes(' ')) {
+            excludedRanks.add(matchingDictEntry.rank);
+            includedRanks.delete(matchingDictEntry.rank);
+            persistNow();
+            recomputeStats();
+            if (currentBook) rerenderReaderContentOnly();
+            else updateWelcomePreviewOnly();
+            showToast(`Blacklisted “${matchingDictEntry.target}” — kept in English`);
+          } else {
+            const targetHint =
+              input.value.trim() || localDraft || selInfo.displayText || selInfo.originalText;
+            addOrUpdateCustomEntry(selInfo.originalText, targetHint, { blacklisted: true });
+          }
+          hideSelectionCard();
+          window.getSelection()?.removeAllRanges();
+        },
+        'Keep this word or phrase in English (move to Blacklist & Flashcards)'
+      );
+      blBtn.style.flex = '0 0 auto';
+      actions.appendChild(blBtn);
+    }
+  }
 
   if (canSpeak() && activeMetaSel) {
     const spkBtn = makeButton(ICONS.volume, 'gloss-action-btn', () => {
@@ -1745,9 +1762,27 @@ function openSelectionCard(selInfo: ExtractedSelection): void {
   card.style.left = `${leftPos}px`;
   card.style.top = `${topPos}px`;
 
-  // Auto-upgrade with Neural AI instantaneously if the worker model is already loaded & warm
-  if (!existingCustom && activeMetaSel && isPackLoaded && getNeuralState().status === 'ready') {
-    runAiTranslate();
+  // Always auto-translate via the language pack's bundled on-device model (no separate AI button)
+  if (!existingCustom && activeMetaSel && isPackLoaded) {
+    void translateSnippetNeural(selInfo.originalText)
+      .then((translated) => {
+        if (reqId !== activeSelectionReqId) return;
+        if (translated) {
+          input.value = translated;
+          addBtn.disabled = false;
+          statusLine.textContent = 'Ready to add to your dictionary.';
+        } else {
+          statusLine.textContent = localDraft
+            ? 'Dictionary draft ready.'
+            : `Type ${activeMetaSel.name} translation above.`;
+        }
+      })
+      .catch(() => {
+        if (reqId !== activeSelectionReqId) return;
+        statusLine.textContent = localDraft
+          ? 'Using dictionary draft (offline model unavailable).'
+          : `Offline model unavailable — type ${activeMetaSel.name} translation.`;
+      });
   }
 }
 
@@ -1963,7 +1998,7 @@ function renderTopbar(): HTMLElement {
   dd.className = 'dropdown';
   dd.appendChild(
     makeButton(
-      `<span class="btn-label-mobile-hide">Samples</span>${ICONS.chevronDown}`,
+      `<span class="btn-label-mobile-hide">Books</span>${ICONS.chevronDown}`,
       `btn ${samplesMenuOpen ? 'btn-active' : ''}`,
       (ev) => {
         ev.stopPropagation();
@@ -1971,18 +2006,60 @@ function renderTopbar(): HTMLElement {
         settingsOpen = false;
         renderApp();
       },
-      'Open a built-in public-domain sample book'
+      'Switch book from your library or public-domain samples'
     )
   );
 
   if (samplesMenuOpen) {
     const menu = document.createElement('div');
-    menu.className = 'dropdown-menu';
+    menu.className = 'dropdown-menu dropdown-menu-scrollable';
     menu.addEventListener('click', (ev) => ev.stopPropagation());
+
+    if (savedLibrary.length > 0) {
+      const libHeader = document.createElement('div');
+      libHeader.className = 'dropdown-section-label';
+      libHeader.textContent = `Your Library (${savedLibrary.length})`;
+      menu.appendChild(libHeader);
+
+      for (const libItem of savedLibrary) {
+        const isCurrent = currentBook?.id === libItem.id;
+        const item = document.createElement('button');
+        item.type = 'button';
+        item.className = `dropdown-item ${isCurrent ? 'is-current' : ''}`;
+        const t = document.createElement('span');
+        t.className = 'dropdown-item-title';
+        t.textContent = libItem.title;
+        const prog = persisted.progressByBook[libItem.id];
+        const chIdx = prog ? Math.min(libItem.chapterCount - 1, Math.max(0, prog.chapterIndex)) : 0;
+        const sub = document.createElement('span');
+        sub.className = 'dropdown-item-sub';
+        sub.textContent = `${libItem.author} · ${libItem.format.toUpperCase()} · Ch ${chIdx + 1}/${libItem.chapterCount}`;
+        item.append(t, sub);
+        item.addEventListener('click', () => {
+          samplesMenuOpen = false;
+          void loadBookFromLibrary(libItem.id).then((book) => {
+            if (book) openBook(book, true, { persistToLibrary: false });
+            else showToast('Could not read saved book from browser storage.');
+          });
+        });
+        menu.appendChild(item);
+      }
+
+      const sep = document.createElement('div');
+      sep.className = 'dropdown-divider';
+      menu.appendChild(sep);
+    }
+
+    const sampleHeader = document.createElement('div');
+    sampleHeader.className = 'dropdown-section-label';
+    sampleHeader.textContent = 'Public-Domain Samples';
+    menu.appendChild(sampleHeader);
+
     for (const s of SAMPLE_BOOKS) {
+      const isCurrent = currentBook?.metadata.title === s.title;
       const item = document.createElement('button');
       item.type = 'button';
-      item.className = 'dropdown-item';
+      item.className = `dropdown-item ${isCurrent ? 'is-current' : ''}`;
       const t = document.createElement('span');
       t.className = 'dropdown-item-title';
       t.textContent = s.title;
@@ -2164,118 +2241,27 @@ function renderControlbar(): HTMLElement {
 
   toggleGroup.appendChild(
     makeButton(
-      `Phrases`,
-      `chip-toggle ${hasActivePack && settings.usePhrases ? 'active' : ''} ${!hasActivePack ? 'is-dimmed' : ''}`,
-      () => {
-        if (!hasActivePack) {
-          showToast('Download a language pack first');
-          return;
-        }
-        settings.usePhrases = !settings.usePhrases;
-        persistNow();
-        recomputePotential();
-        recomputeStats();
-        renderApp();
-      },
-      hasActivePack
-        ? 'Translate multi-word phrases, contractions, and grammatical agreement'
-        : 'Download a language pack first'
-    )
-  );
-
-  if (metaCtrl?.hasStress) {
-    toggleGroup.appendChild(
-      makeButton(
-        `Stress`,
-        `chip-toggle ${settings.showStress ? 'active' : ''}`,
-        () => {
-          settings.showStress = !settings.showStress;
-          persistNow();
-          renderApp();
-        },
-        'Toggle vowel stress marks (S)'
-      )
-    );
-  }
-
-  if (metaCtrl?.hasTranslit) {
-    const trLabels: Record<TranslitMode, string> = {
-      off: 'Translit: Off',
-      hover: 'Translit: Hover',
-      inline: 'Translit: Inline',
-    };
-    toggleGroup.appendChild(
-      makeButton(
-        trLabels[settings.translitMode],
-        `chip-toggle ${settings.translitMode === 'inline' ? 'active' : ''}`,
-        () => {
-          const order: TranslitMode[] = ['hover', 'inline', 'off'];
-          settings.translitMode = order[(order.indexOf(settings.translitMode) + 1) % order.length];
-          persistNow();
-          renderApp();
-          if (settings.layout === 'page' && currentBook) {
-            requestAnimationFrame(() => measurePagination(true));
-          }
-        },
-        'Cycle transliteration mode (T)'
-      )
-    );
-  }
-
-  const glLabels: Record<InlineGlossMode, string> = {
-    off: 'Gloss: Hover',
-    first: 'Gloss: 1st Seen',
-    always: 'Gloss: Always',
-  };
-  toggleGroup.appendChild(
-    makeButton(
-      glLabels[settings.inlineGlossMode],
-      `chip-toggle ${settings.inlineGlossMode !== 'off' ? 'active' : ''}`,
-      () => {
-        const order: InlineGlossMode[] = ['off', 'first', 'always'];
-        settings.inlineGlossMode =
-          order[(order.indexOf(settings.inlineGlossMode) + 1) % order.length];
-        persistNow();
-        renderApp();
-        if (settings.layout === 'page' && currentBook) {
-          requestAnimationFrame(() => measurePagination(true));
-        }
-      },
-      'Cycle inline English glosses (G)'
-    )
-  );
-
-  toggleGroup.appendChild(
-    makeButton(
-      `${ICONS.sparkles}<span>Neural AI</span>`,
-      `chip-toggle ${neuralActive ? 'active' : ''} ${!hasActivePack ? 'is-dimmed' : ''}`,
+      `<span>${neuralActive ? 'Reverse Diglot' : 'Diglot'}</span>`,
+      `chip-toggle mode-toggle-btn ${neuralActive ? 'active' : ''} ${!hasActivePack ? 'is-dimmed' : ''}`,
       () => {
         if (!hasActivePack || !metaCtrl) {
           showToast('Download a language pack first');
           return;
         }
+        settings.neuralMode = !settings.neuralMode;
+        persistNow();
+        recomputeStats();
+        renderApp();
         if (settings.neuralMode) {
-          settings.neuralMode = false;
-          persistNow();
-          recomputeStats();
-          renderApp();
+          if (currentBook) scheduleNeuralVisiblePage(120);
+        } else {
           cancelNeuralTranslation();
           neuralTranslating = false;
-          return;
         }
-        requestNeuralModelAccess(() => {
-          settings.neuralMode = true;
-          persistNow();
-          recomputeStats();
-          renderApp();
-          if (currentBook) {
-            scheduleNeuralVisiblePage(120);
-          }
-        });
       },
-      hasActivePack && metaCtrl
-        ? `Toggle Neural AI Reverse Diglot (${metaCtrl.neuralModel}, ~110 MB cached once)`
-        : 'Download a language pack first to use Neural AI'
+      hasActivePack
+        ? 'Toggle between Diglot (English base) and Reverse Diglot (fluent target grammar with rare words in English)'
+        : 'Download a language pack first'
     )
   );
 
@@ -2324,14 +2310,14 @@ function renderLanguagePackSection(compact = false): HTMLElement {
     nameEl.textContent = `${pack.name} (${pack.nativeName})`;
     const badge = document.createElement('span');
     badge.className = 'library-format-tag';
-    badge.textContent = active ? 'ACTIVE' : installed ? 'INSTALLED' : pack.approxPackSize;
+    badge.textContent = active ? 'ACTIVE' : installed ? 'INSTALLED' : pack.approxTotalSize;
     titleRow.append(nameEl, badge);
     info.appendChild(titleRow);
 
     if (!compact) {
       const sub = document.createElement('div');
       sub.className = 'lang-pack-sub';
-      sub.textContent = `${pack.entrySummary} · ${pack.licenseLabel}`;
+      sub.textContent = `${pack.entrySummary} · ${pack.licenseLabel} (Wi-Fi recommended)`;
       info.appendChild(sub);
     }
 
@@ -2343,6 +2329,13 @@ function renderLanguagePackSection(compact = false): HTMLElement {
     }
 
     if (dl?.downloading) {
+      if (dl.phase) {
+        const phEl = document.createElement('div');
+        phEl.className = 'lang-pack-sub';
+        phEl.id = `pack-phase-${pack.id}`;
+        phEl.textContent = dl.phase;
+        info.appendChild(phEl);
+      }
       const progWrap = document.createElement('div');
       progWrap.className = 'lang-progress-wrap';
       const track = document.createElement('div');
@@ -2369,7 +2362,7 @@ function renderLanguagePackSection(compact = false): HTMLElement {
     } else if (!installed) {
       actions.appendChild(
         makeButton(
-          `Download (${pack.approxPackSize})`,
+          `Download (${pack.approxTotalSize})`,
           'btn btn-primary',
           () => void handleDownloadPack(pack.id)
         )
@@ -2657,7 +2650,7 @@ function buildChapterContent(inner: HTMLElement): void {
   const activeMetaHdr = getActiveMeta();
   metaRight.textContent = isNeuralActive()
     ? settings.bookPercent >= 100
-      ? `${ch.wordCount.toLocaleString()} words · Neural AI`
+      ? `${ch.wordCount.toLocaleString()} words · Reverse Diglot`
       : settings.bookPercent <= 0
         ? `${ch.wordCount.toLocaleString()} words · English only`
         : `${ch.wordCount.toLocaleString()} words · ${settings.bookPercent}% Reverse Diglot`
@@ -2672,53 +2665,14 @@ function buildChapterContent(inner: HTMLElement): void {
     const banner = document.createElement('div');
     banner.className = 'neural-banner';
     const msg = document.createElement('span');
-    msg.textContent = 'No language pack installed yet. Pick Spanish or Russian to start weaving words into this book.';
+    msg.textContent = 'No language pack installed yet. Pick Spanish or Russian to start reading.';
     const btn = makeButton('Choose language pack', 'neural-banner-btn', () => {
       returnToLibrary();
     });
     banner.append(msg, btn);
     inner.appendChild(banner);
-  } else if (settings.neuralMode) {
-    const banner = document.createElement('div');
-    banner.className = 'neural-banner';
-    const msg = document.createElement('span');
-    msg.id = 'neural-banner-msg';
-    msg.textContent = getNeuralBannerText();
-
-    const btnRow = document.createElement('div');
-    btnRow.style.display = 'flex';
-    btnRow.style.gap = '6px';
-    btnRow.style.flexWrap = 'wrap';
-
-    const retranslateBtn = makeButton('Translate page', 'neural-banner-btn', () => {
-      triggerNeuralVisiblePage();
-    });
-
-    const backBtn = makeButton('Back to Diglot', 'neural-banner-btn', () => {
-      settings.neuralMode = false;
-      cancelNeuralTranslation();
-      neuralTranslating = false;
-      persistNow();
-      renderApp();
-    });
-    btnRow.append(retranslateBtn, backBtn);
-    banner.append(msg, btnRow);
-    inner.appendChild(banner);
-  } else if (settings.bookPercent >= 100) {
-    const banner = document.createElement('div');
-    banner.className = 'neural-banner';
-    const msg = document.createElement('span');
-    msg.textContent = `Dictionary max reached (${chCov.toFixed(1)}% of chapter using ${TOTAL_VOCAB_COUNT.toLocaleString()} words + phrases). Want full fluent ${activeMetaHdr.name} on the visible page?`;
-    const btn = makeButton('Translate page (Neural AI)', 'neural-banner-btn', () => {
-      requestNeuralModelAccess(() => {
-        settings.neuralMode = true;
-        persistNow();
-        renderApp();
-        scheduleNeuralVisiblePage(120);
-      });
-    });
-    banner.append(msg, btn);
-    inner.appendChild(banner);
+  } else if (shouldShowNeuralBanner()) {
+    inner.appendChild(buildNeuralStatusBanner());
   }
 
   let activeList: HTMLUListElement | null = null;
@@ -2939,7 +2893,10 @@ function renderVocabDrawer(): HTMLElement {
     addStat(`${settings.bookPercent}%`, 'Slider Target');
     addStat(`${TOTAL_VOCAB_COUNT.toLocaleString()}`, 'Dict Size');
   }
-  addStat(`${excludedRanks.size}`, 'Skipped / Hidden');
+  const blacklistedCustomCount = customEntries.filter((c) => c.blacklisted).length;
+  const activeCustomCount = customEntries.length - blacklistedCustomCount;
+  const totalBlacklistCount = excludedRanks.size + blacklistedCustomCount;
+  addStat(`${totalBlacklistCount}`, 'Blacklisted');
   addStat(`${activeRankCutoff.toLocaleString()}`, 'Rank Cutoff');
   body.appendChild(statsGrid);
 
@@ -2948,8 +2905,8 @@ function renderVocabDrawer(): HTMLElement {
   const tabDefs: [VocabTab, string][] = [
     ['book', 'In Book'],
     ['all', 'All'],
-    ['hidden', `Skip (${excludedRanks.size})`],
-    ['custom', `Mine (${customEntries.length})`],
+    ['hidden', `Blacklist (${totalBlacklistCount})`],
+    ['custom', `Custom (${activeCustomCount})`],
   ];
   for (const [id, label] of tabDefs) {
     tabs.appendChild(
@@ -3059,12 +3016,74 @@ function renderVocabDrawer(): HTMLElement {
   return drawer;
 }
 
+function openFlashcardsFromUi(): void {
+  settingsOpen = false;
+  samplesMenuOpen = false;
+  activeDrawer = 'none';
+  renderApp();
+
+  const meta = getActiveMeta();
+  const deck = buildFlashcardDeck({
+    dict: ACTIVE_DICT,
+    excludedRanks,
+    includedRanks,
+    customEntries,
+    potentialCountsByRank,
+    cumulativeCoverage,
+    bookPercent: settings.bookPercent,
+    hasBook: Boolean(currentBook),
+  });
+
+  openFlashcardsModal({
+    deck,
+    meta: isPackLoaded ? meta : null,
+    showStress: settings.showStress,
+    onMarkLearned: (card: FlashcardItem) => {
+      if (card.kind === 'custom' && card.customId) {
+        customEntries = customEntries.map((c) =>
+          c.id === card.customId ? { ...c, blacklisted: false } : c
+        );
+        persistNow();
+        recomputePotential();
+        recomputeStats();
+      } else if (card.rank !== undefined) {
+        excludedRanks.delete(card.rank);
+        if (card.rank > activeRankCutoff || card.source === 'next5') {
+          includedRanks.add(card.rank);
+        }
+        persistNow();
+        recomputeStats();
+      }
+      if (currentBook) rerenderReaderContentOnly();
+      else updateWelcomePreviewOnly();
+    },
+    onMarkStillLearning: (card: FlashcardItem) => {
+      if (card.kind === 'custom' && card.customId) {
+        customEntries = customEntries.map((c) =>
+          c.id === card.customId ? { ...c, blacklisted: true } : c
+        );
+        persistNow();
+        recomputePotential();
+        recomputeStats();
+      } else if (card.rank !== undefined) {
+        excludedRanks.add(card.rank);
+        includedRanks.delete(card.rank);
+        persistNow();
+        recomputeStats();
+      }
+      if (currentBook) rerenderReaderContentOnly();
+      else updateWelcomePreviewOnly();
+    },
+  });
+}
+
 function renderVocabListOnly(container: HTMLElement): void {
   container.innerHTML = '';
+  const activeMetaV = getActiveMeta();
 
   if (vocabTab === 'custom') {
-    const activeMetaV = getActiveMeta();
     const filtered = customEntries.filter((e) => {
+      if (e.blacklisted) return false;
       if (!vocabSearch) return true;
       return (
         e.en.toLowerCase().includes(vocabSearch) ||
@@ -3111,6 +3130,22 @@ function renderVocabListOnly(container: HTMLElement): void {
         spk.style.padding = '0 6px';
         right.appendChild(spk);
       }
+      const bl = makeButton(
+        'Blacklist',
+        'tiny-toggle off',
+        () => {
+          customEntries = customEntries.map((x) =>
+            x.id === ce.id ? { ...x, blacklisted: true } : x
+          );
+          persistNow();
+          recomputePotential();
+          recomputeStats();
+          if (currentBook) rerenderReaderContentOnly();
+          else updateWelcomePreviewOnly();
+          renderVocabListOnly(container);
+        },
+        'Move to Blacklist and keep in English'
+      );
       const del = makeButton('Remove', 'tiny-toggle off', () => {
         customEntries = customEntries.filter((x) => x.id !== ce.id);
         persistNow();
@@ -3120,11 +3155,88 @@ function renderVocabListOnly(container: HTMLElement): void {
         else updateWelcomePreviewOnly();
         renderVocabListOnly(container);
       });
-      right.appendChild(del);
+      right.append(bl, del);
       row.append(main, right);
       container.appendChild(row);
     }
     return;
+  }
+
+  if (vocabTab === 'hidden') {
+    if (isPackLoaded) {
+      container.appendChild(
+        makeButton(
+          `${ICONS.flashcards}<span>Study Flashcards (Blacklist + next 5%)</span>`,
+          'btn btn-primary',
+          () => openFlashcardsFromUi()
+        )
+      );
+    }
+
+    const blCustom = customEntries.filter((e) => {
+      if (!e.blacklisted) return false;
+      if (!vocabSearch) return true;
+      return (
+        e.en.toLowerCase().includes(vocabSearch) ||
+        e.targetStress.toLowerCase().includes(vocabSearch)
+      );
+    });
+    for (const ce of blCustom) {
+      const row = document.createElement('div');
+      row.className = 'vocab-row inactive';
+      const main = document.createElement('div');
+      main.className = 'vocab-row-main';
+      const top = document.createElement('div');
+      top.className = 'vocab-row-top';
+      const ru = document.createElement('span');
+      ru.className = 'vocab-row-ru';
+      ru.textContent =
+        activeMetaV?.hasStress && settings.showStress
+          ? ce.targetStress
+          : ce.targetStress.replace(/\u0301/g, '');
+      const rk = document.createElement('span');
+      rk.className = 'vocab-row-rank';
+      rk.textContent = 'Custom · Blacklisted';
+      top.append(ru, rk);
+      const gl = document.createElement('div');
+      gl.className = 'vocab-row-gloss';
+      gl.textContent = ce.en;
+      main.append(top, gl);
+
+      const right = document.createElement('div');
+      right.className = 'vocab-row-right';
+      if (canSpeak() && activeMetaV) {
+        const spk = makeButton(ICONS.volume, 'tiny-toggle', () => speakText(ce.targetStress, activeMetaV.ttsLang), 'Pronounce');
+        spk.style.padding = '0 6px';
+        right.appendChild(spk);
+      }
+      right.appendChild(
+        makeButton('Restore', 'tiny-toggle on', () => {
+          customEntries = customEntries.map((x) =>
+            x.id === ce.id ? { ...x, blacklisted: false } : x
+          );
+          persistNow();
+          recomputePotential();
+          recomputeStats();
+          if (currentBook) rerenderReaderContentOnly();
+          else updateWelcomePreviewOnly();
+          renderVocabListOnly(container);
+        })
+      );
+      right.appendChild(
+        makeButton('Delete', 'tiny-toggle off', () => {
+          customEntries = customEntries.filter((x) => x.id !== ce.id);
+          persistNow();
+          recomputePotential();
+          recomputeStats();
+          if (currentBook) rerenderReaderContentOnly();
+          else updateWelcomePreviewOnly();
+          renderVocabListOnly(container);
+        })
+      );
+      row.append(main, right);
+      container.appendChild(row);
+    }
   }
 
   const activeMetaList = getActiveMeta();
@@ -3158,15 +3270,18 @@ function renderVocabListOnly(container: HTMLElement): void {
   }
 
   if (rows.length === 0) {
+    if (vocabTab === 'hidden' && customEntries.some((c) => c.blacklisted)) {
+      return;
+    }
     const empty = document.createElement('div');
     empty.style.fontSize = '12.5px';
     empty.style.color = 'var(--text-muted)';
     empty.style.textAlign = 'center';
     empty.style.padding = '20px 8px';
     empty.textContent = !isPackLoaded
-      ? 'No language pack installed yet. Download Spanish or Russian from the home screen or Settings.'
+      ? 'No language pack installed yet. Download Spanish or Russian from the home screen or Options.'
       : vocabTab === 'hidden'
-        ? 'No skipped words yet. Tap any translated word in the reader to skip it.'
+        ? 'Blacklist is empty. Tap or select any translation in the reader and choose Blacklist to move it back to English.'
         : vocabTab === 'book' && !currentBook
           ? 'Open a book or sample to inspect matched vocabulary.'
           : 'No matching words found.';
@@ -3216,7 +3331,8 @@ function renderVocabListOnly(container: HTMLElement): void {
       right.appendChild(spk);
     }
 
-    const tgl = makeButton(active ? 'On' : 'Off', `tiny-toggle ${active ? 'on' : 'off'}`, () => {
+    const toggleLabel = vocabTab === 'hidden' ? 'Restore' : active ? 'On' : 'Off';
+    const tgl = makeButton(toggleLabel, `tiny-toggle ${active || vocabTab === 'hidden' ? 'on' : 'off'}`, () => {
       if (active) {
         excludedRanks.add(e.rank);
         includedRanks.delete(e.rank);
@@ -3258,7 +3374,102 @@ function renderSettingsPopover(): HTMLElement {
   pop.className = 'settings-popover';
   pop.addEventListener('click', (ev) => ev.stopPropagation());
 
+  // Flashcards shortcut (Blacklist + next +5% difficulty words in the book)
+  const metaOpt = getActiveMeta();
+  if (metaOpt && isPackLoaded) {
+    const deckPreview = buildFlashcardDeck({
+      dict: ACTIVE_DICT,
+      excludedRanks,
+      includedRanks,
+      customEntries,
+      potentialCountsByRank,
+      cumulativeCoverage,
+      bookPercent: settings.bookPercent,
+      hasBook: Boolean(currentBook),
+    });
+    const fcBtn = makeButton(
+      `${ICONS.flashcards}<span>Flashcards · ${deckPreview.blacklistCount} blacklist + ${deckPreview.next5Count} next 5%</span>`,
+      'btn btn-primary flashcards-entry-btn',
+      () => openFlashcardsFromUi(),
+      'Study words from your Blacklist plus the next 5% up in difficulty'
+    );
+    pop.appendChild(fcBtn);
+  }
+
   pop.appendChild(renderLanguagePackSection(true));
+
+  if (metaOpt && isPackLoaded) {
+    const aidsBlock = document.createElement('div');
+    aidsBlock.className = 'setting-block';
+    aidsBlock.innerHTML = `<div class="setting-label"><span>Reading Aids</span></div>`;
+    const aidsRow = document.createElement('div');
+    aidsRow.className = 'toggle-group';
+
+    if (metaOpt.hasStress) {
+      aidsRow.appendChild(
+        makeButton(
+          'Stress',
+          `chip-toggle ${settings.showStress ? 'active' : ''}`,
+          () => {
+            settings.showStress = !settings.showStress;
+            persistNow();
+            renderApp();
+          },
+          'Toggle vowel stress marks (S)'
+        )
+      );
+    }
+
+    if (metaOpt.hasTranslit) {
+      const trLabels: Record<TranslitMode, string> = {
+        off: 'Translit: Off',
+        hover: 'Translit: Hover',
+        inline: 'Translit: Inline',
+      };
+      aidsRow.appendChild(
+        makeButton(
+          trLabels[settings.translitMode],
+          `chip-toggle ${settings.translitMode === 'inline' ? 'active' : ''}`,
+          () => {
+            const order: TranslitMode[] = ['hover', 'inline', 'off'];
+            settings.translitMode = order[(order.indexOf(settings.translitMode) + 1) % order.length];
+            persistNow();
+            renderApp();
+            if (settings.layout === 'page' && currentBook) {
+              requestAnimationFrame(() => measurePagination(true));
+            }
+          },
+          'Cycle transliteration mode (T)'
+        )
+      );
+    }
+
+    const glLabels: Record<InlineGlossMode, string> = {
+      off: 'Gloss: Hover',
+      first: 'Gloss: 1st Seen',
+      always: 'Gloss: Always',
+    };
+    aidsRow.appendChild(
+      makeButton(
+        glLabels[settings.inlineGlossMode],
+        `chip-toggle ${settings.inlineGlossMode !== 'off' ? 'active' : ''}`,
+        () => {
+          const order: InlineGlossMode[] = ['off', 'first', 'always'];
+          settings.inlineGlossMode =
+            order[(order.indexOf(settings.inlineGlossMode) + 1) % order.length];
+          persistNow();
+          renderApp();
+          if (settings.layout === 'page' && currentBook) {
+            requestAnimationFrame(() => measurePagination(true));
+          }
+        },
+        'Cycle inline English glosses (G)'
+      )
+    );
+
+    aidsBlock.appendChild(aidsRow);
+    pop.appendChild(aidsBlock);
+  }
 
   const themeBlock = document.createElement('div');
   themeBlock.className = 'setting-block';
@@ -3689,8 +3900,8 @@ document.addEventListener('keydown', (ev) => {
   }
 
   if (ev.key === 'Escape') {
-    if (isNeuralConfirmModalOpen()) {
-      closeNeuralConfirmModal();
+    if (isFlashcardsModalOpen()) {
+      closeFlashcardsModal();
       return;
     }
     if (isCreditsModalOpen()) {
@@ -3819,8 +4030,8 @@ registerBackButtonHandler(() => {
     closeFeedbackModal();
     return true;
   }
-  if (isNeuralConfirmModalOpen()) {
-    closeNeuralConfirmModal();
+  if (isFlashcardsModalOpen()) {
+    closeFlashcardsModal();
     return true;
   }
   if (isCreditsModalOpen()) {

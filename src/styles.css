@@ -2426,3 +2426,257 @@ button {
   justify-content: flex-end;
   gap: 8px;
 }
+
+/* ---------- Book Selector Dropdown (Library + Samples) ---------- */
+.dropdown-menu-scrollable {
+  max-height: min(70vh, 420px);
+  overflow-y: auto;
+  min-width: 270px;
+}
+
+.dropdown-section-label {
+  padding: 6px 10px 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.dropdown-divider {
+  height: 1px;
+  margin: 5px 6px;
+  background: var(--border-subtle);
+}
+
+.dropdown-item.is-current {
+  background: var(--accent-soft);
+  border-color: rgba(240, 157, 44, 0.35);
+}
+
+.dropdown-item.is-current .dropdown-item-title {
+  color: var(--accent);
+}
+
+/* ---------- Mode Toggle (Diglot / Reverse Diglot) ---------- */
+.mode-toggle-btn {
+  padding: 0 12px;
+  font-weight: 700;
+}
+
+.mode-toggle-btn.active {
+  background: rgba(20, 184, 166, 0.16);
+  border-color: rgba(20, 184, 166, 0.52);
+  color: #5eead4;
+}
+
+:root[data-theme='ivory'] .mode-toggle-btn.active,
+:root[data-theme='white'] .mode-toggle-btn.active,
+:root[data-theme='sepia'] .mode-toggle-btn.active {
+  background: rgba(20, 184, 166, 0.14);
+  border-color: rgba(15, 118, 110, 0.42);
+  color: #0f766e;
+}
+
+/* ---------- Flashcards Modal & Entry ---------- */
+.flashcards-entry-btn {
+  width: 100%;
+  justify-content: center;
+  margin-bottom: 4px;
+  font-size: 12.5px;
+}
+
+.flashcard-modal {
+  width: min(500px, 100%);
+}
+
+.flashcard-body {
+  gap: 12px;
+}
+
+.flashcard-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.flashcard-filter-btn {
+  border: 1px solid var(--modal-border);
+  background: var(--modal-btn-bg);
+  color: var(--modal-muted);
+  border-radius: 999px;
+  padding: 5px 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease;
+}
+
+.flashcard-filter-btn.active {
+  background: var(--accent-soft);
+  border-color: rgba(240, 157, 44, 0.5);
+  color: var(--accent);
+}
+
+.flashcard-progress-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: var(--modal-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.flashcard-surface {
+  min-height: 220px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--modal-border);
+  background: var(--modal-surface);
+  padding: 16px 18px 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  user-select: none;
+  transition: border-color 0.14s ease, box-shadow 0.14s ease;
+}
+
+.flashcard-surface:hover,
+.flashcard-surface:focus-visible {
+  border-color: rgba(240, 157, 44, 0.55);
+  outline: none;
+}
+
+.flashcard-surface.is-flipped {
+  border-color: rgba(20, 184, 166, 0.55);
+}
+
+.flashcard-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.flashcard-card-top-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.flashcard-source-badge {
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.flashcard-source-badge.is-blacklist {
+  background: rgba(248, 113, 113, 0.16);
+  color: #f87171;
+  border: 1px solid rgba(248, 113, 113, 0.4);
+}
+
+.flashcard-source-badge.is-next5 {
+  background: rgba(20, 184, 166, 0.15);
+  color: #2dd4bf;
+  border: 1px solid rgba(20, 184, 166, 0.4);
+}
+
+.flashcard-mini-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 999px;
+  border: 1px solid var(--modal-border);
+  background: var(--modal-btn-bg);
+  color: var(--modal-ink);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.flashcard-mini-btn:hover {
+  background: var(--modal-btn-hover);
+}
+
+.flashcard-center {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+  padding: 18px 8px 6px;
+}
+
+.flashcard-word {
+  font-family: var(--font-book);
+  font-size: clamp(26px, 6vw, 34px);
+  font-weight: 700;
+  line-height: 1.2;
+  color: var(--modal-ink);
+  word-break: break-word;
+}
+
+.flashcard-translit {
+  font-size: 13.5px;
+  color: var(--modal-muted);
+  letter-spacing: 0.01em;
+}
+
+.flashcard-divider {
+  width: 56px;
+  height: 1px;
+  background: var(--modal-border);
+  margin: 4px 0;
+}
+
+.flashcard-answer {
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--modal-ink);
+  line-height: 1.35;
+}
+
+.flashcard-meta {
+  font-size: 12px;
+  color: var(--modal-muted);
+}
+
+.flashcard-tap-hint {
+  margin-top: 10px;
+  font-size: 12px;
+  color: var(--modal-muted);
+  opacity: 0.85;
+}
+
+.flashcard-empty {
+  padding: 34px 16px;
+  text-align: center;
+  font-size: 13.5px;
+  line-height: 1.55;
+  color: var(--modal-muted);
+}
+
+.flashcard-footer {
+  justify-content: space-between;
+  flex-wrap: wrap;
+}
+
+.flashcard-nav-group,
+.flashcard-study-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.vocab-row-right {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}

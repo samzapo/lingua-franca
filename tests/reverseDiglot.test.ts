@@ -218,6 +218,37 @@ describe('reverseWeaveNeuralText (Russian)', () => {
     expect(inv?.targetStressDisplay).toBe('телеско́п');
   });
 
+  it('returns blacklisted custom entries back to English in Reverse Diglot', () => {
+    installLanguagePackRows('ru', RU_TEST_ROWS);
+    invalidateReverseIndex();
+
+    const tokens = reverseWeaveNeuralText(
+      'Я вижу телескоп.',
+      'I see the telescope.',
+      makeOpts({
+        lang: 'ru',
+        wordLimit: 100,
+        customEntries: [
+          {
+            id: 'c_bl',
+            en: 'telescope',
+            targetStress: 'телеско́п',
+            gloss: 'telescope',
+            blacklisted: true,
+          },
+        ],
+      })
+    );
+    const inv = tokens.find(
+      (t): t is Extract<ReverseToken, { kind: 'fallback-en' }> =>
+        t.kind === 'fallback-en' && t.surface === 'телескоп'
+    );
+    expect(inv).toBeDefined();
+    expect(inv?.isCustom).toBe(true);
+    expect(inv?.reason).toBe('skipped');
+    expect(inv?.englishDisplay).toBe('telescope');
+  });
+
   it('leaves unmatched capitalized proper nouns untouched as plain text', () => {
     installLanguagePackRows('ru', RU_TEST_ROWS);
     invalidateReverseIndex();

@@ -42,6 +42,10 @@ const snippetPending = new Map<
   number,
   { resolve: (text: string) => void; reject: (err: Error) => void }
 >();
+const preloadWaiters = new Map<
+  string,
+  { resolve: () => void; reject: (err: Error) => void }[]
+>();
 
 /** Cache keyed by `${model}::${sourceText}` -> translated text */
 const translationCache = new Map<string, string>();
@@ -116,12 +120,18 @@ function ensureWorker(): Worker {
     }
 
     if (msg.type === 'model-ready') {
+      const readyModel = msg.model ?? currentModel;
       if (msg.model) loadedModel = msg.model;
       if (!msg.model || msg.model === currentModel) {
         status = 'ready';
         loadProgress = 100;
         loadDetail = '';
         notify();
+      }
+      const waiters = preloadWaiters.get(readyModel);
+      if (waiters) {
+        preloadWaiters.delete(readyModel);
+        for (const w of waiters) w.resolve();
       }
       return;
     }
@@ -177,13 +187,22 @@ function ensureWorker(): Worker {
     }
 
     if (msg.type === 'error') {
-      status = 'error';
-      errorText = msg.message || 'Neural translation failed.';
-      notify();
+      const errModel = msg.model ?? currentModel;
+      if (!msg.model || msg.model === currentModel) {
+        status = 'error';
+        errorText = msg.message || 'Neural translation failed.';
+        notify();
+      }
+      const waiters = preloadWaiters.get(errModel);
+      if (waiters) {
+        preloadWaiters.delete(errModel);
+        const err = new Error(msg.message || 'Model download failed.');
+        for (const w of waiters) w.reject(err);
+      }
       if (jobCallbacks && (msg.jobId === undefined || msg.jobId === jobCallbacks.jobId)) {
         const cb = jobCallbacks.onError;
         jobCallbacks = null;
-        cb(errorText);
+        cb(msg.message || 'Neural translation failed.');
       }
     }
   };
@@ -194,6 +213,11 @@ function ensureWorker(): Worker {
     worker = null;
     loadedModel = '';
     notify();
+    const crashedErr = new Error(errorText);
+    for (const waiters of preloadWaiters.values()) {
+      for (const w of waiters) w.reject(crashedErr);
+    }
+    preloadWaiters.clear();
     if (jobCallbacks) {
       const cb = jobCallbacks.onError;
       jobCallbacks = null;
@@ -209,6 +233,37 @@ export function cancelNeuralTranslation(): void {
     worker.postMessage({ type: 'cancel', jobId: currentJobId });
   }
   jobCallbacks = null;
+}
+
+export function preloadNeuralModel(model = currentModel): Promise<void> {
+  if (!model) {
+    return Promise.reject(new Error('No language pack selected.'));
+  }
+  if (loadedModel === model && status === 'ready') {
+    return Promise.resolve();
+  }
+  if (typeof Worker === 'undefined') {
+    return Promise.reject(new Error('Web Workers are not supported in this browser.'));
+  }
+  if (loadedModel !== model || status === 'idle' || status === 'error') {
+    if (model === currentModel) {
+      status = 'loading';
+      loadProgress = 0;
+      loadDetail = 'Starting download…';
+      errorText = '';
+      notify();
+    }
+  }
+  const w = ensureWorker();
+  return new Promise<void>((resolve, reject) => {
+    const existing = preloadWaiters.get(model);
+    if (existing) {
+      existing.push({ resolve, reject });
+    } else {
+      preloadWaiters.set(model, [{ resolve, reject }]);
+      w.postMessage({ type: 'preload', model });
+    }
+  });
 }
 
 export function translateSnippetNeural(text: string, model = currentModel): Promise<string> {

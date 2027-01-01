@@ -7,26 +7,24 @@ Open a DRM-free `.epub`, `.mobi`, `.prc`, `.azw`, `.html`, or `.txt` file locall
 ## Highlights
 
 - **Opt-in language packs (starts empty, cached offline):**
-  - **Spanish (`es`, ~0.3 MB gzip):** **11,580 entries** (**10,950 with conjugations, gender & plurals**), derived from Kaikki / English Wiktionary (`CC BY-SA 4.0`).
-  - **Russian (`ru`, ~1.1 MB gzip):** **21,028 entries** (**19,451 with conjugations, noun cases, adjectives & `U+0301` stress marks**), derived from OpenRussian (`CC BY-SA 4.0`).
-  - Download only what you need; packs are cached in **IndexedDB** for full offline use and can be removed anytime.
+  - **Spanish (`es`, ~110 MB total):** **11,580 entries** (**10,950 with conjugations, gender & plurals**), derived from Kaikki / English Wiktionary (`CC BY-SA 4.0`), plus the bundled offline translation model (`Xenova/opus-mt-en-es`).
+  - **Russian (`ru`, ~111 MB total):** **21,028 entries** (**19,451 with conjugations, noun cases, adjectives & `U+0301` stress marks**), derived from OpenRussian (`CC BY-SA 4.0`), plus the bundled offline translation model (`Xenova/opus-mt-en-ru`).
+  - Download only what you need; dictionaries and models are cached locally for full offline use and can be removed anytime.
 - **Pure client-side ebook reader:** Parses EPUB 2 & EPUB 3 ZIP archives (`container.xml`, `.opf`, `toc.ncx` & `nav.xhtml` chapter titles, Store/Deflate via native `DecompressionStream`), DRM-free PalmDOC LZ77 and uncompressed MOBI ebooks (UTF-8 and Windows-1252, EXTH metadata, chapter detection, inline emphasis), plus `.html` and `.txt` files.
-- **0% → 100% book coverage slider:** Dynamically computes the exact frequency rank cutoff for the active book so `25%`, `50%`, `70%`, `85%`, and `100%` translate smoothly across the full active dictionary.
-- **Whole-phrase, contraction & grammar agreement engine:**
-  - Spanish & Russian multi-word phrases/idioms, contractions (`I'm`, `I've`, `don't`, `didn't`, `can't`, `won't`, etc.), clock times, prepositional contractions/cases (`al`, `del`, `en la ciudad`, `в го́роде`, `с друзья́ми`), verb conjugations, and gender/number agreement.
-- **Interactive gloss cards & vocabulary drawer:** Hover or tap any translated word or phrase for gloss, grammar badge, rank, occurrence count, **Listen** (`es-ES` / `ru-RU` via native Android TTS or Web Speech API), **Peek EN**, and **Skip**.
-- **Select-to-translate & personal custom dictionary:** Highlight any word or phrase in the reader (including mixed-language selections — original English is recovered automatically) for an instant draft or one-tap Neural AI translation, saved per language.
+- **Simplified reading bar:** Adjust a single **0% → 100%** slider with one toggle button switching between **Diglot** (instant dictionary weaving into English) and **Reverse Diglot** (fluent target-language grammar with rare words kept in English). Reading aids (**Stress**, **Translit**, **Inline Gloss**) live neatly inside **Options (`Aa`)**.
+- **Books dropdown with personal library:** Quickly switch between books saved on your device and public-domain samples directly from the top bar **Books** menu.
+- **Interactive gloss cards, Blacklist & custom dictionary:** Tap any translated word or phrase for gloss, grammar badge, **Listen** (`es-ES` / `ru-RU`), **Peek EN**, or **Blacklist** (move it back to English until learned). Highlight any text in the reader to auto-translate it, add it to your custom dictionary, or blacklist it directly.
+- **Flashcards (Blacklist + next 5%):** Open **Flashcards** from **Options (`Aa`)** or the **Blacklist** tab to drill words you've blacklisted alongside the next `+5%` difficulty band from the current book.
 - **Comfortable reading modes:** Continuous Scroll or Page Turn spread, 4 themes (Ivory / White / Sepia / Dark Night), highlight styles (Tint / Underline / Plain), inline `<ruby>` transliteration (for Cyrillic packs), inline English glosses, and typography controls.
-- **Full on-device persistence:** Imported books and samples are stored in **IndexedDB** with progress bars; settings, skipped/pinned words, and custom dictionaries are persisted independently per language.
+- **Full on-device persistence:** Imported books and samples are stored in **IndexedDB** with progress bars; settings, blacklisted/pinned words, and custom dictionaries are persisted independently per language.
 
-## On-Device Neural AI & Reverse Diglot
+## On-Device Translation & Reverse Diglot
 
-An opt-in **Neural AI** toggle provides fluent full-sentence translation with **Reverse Diglot** level filtering:
+Each language pack bundles an on-device Helsinki-NLP OPUS-MT quantized translation model (`Xenova/opus-mt-en-es` for Spanish, `Xenova/opus-mt-en-ru` for Russian) cached once on download:
 
-- Uses `@huggingface/transformers` with quantized Helsinki-NLP OPUS-MT conversions (`Xenova/opus-mt-en-es` for Spanish, `Xenova/opus-mt-en-ru` for Russian).
-- **Reverse Diglot (0%–100% slider):** Annotates every word in the fluent Neural translation using the installed language pack in memory (zero extra download), restoring Russian stress marks, transliteration, frequency rank, and word-level gloss cards. At `< 100%`, rare words above the slider cutoff swap back to English inside the target-language grammar (tap a fallback word to **Show** target or **Learn**/pin it; tap **EN** on any paragraph to peek at the original English). Dragging the slider re-weaves cached Neural pages instantaneously.
-- **One-time ~110 MB download:** Model weights are downloaded directly from the Hugging Face CDN **only when you turn Neural AI on** and cached locally on your device.
-- **Non-blocking Web Worker:** Runs ONNX Runtime WASM compilation and greedy decoding (`num_beams: 1`) off the main thread, translating only the visible page on demand.
+- **Reverse Diglot (default when a pack is active):** Annotates every word in the fluent full-sentence translation using the installed language pack in memory, restoring Russian stress marks, transliteration, frequency rank, and word-level gloss cards. At `< 100%`, rare words above the slider cutoff (or in your Blacklist) swap back to English inside the target-language grammar (tap **EN** on any paragraph to peek at the original English). Dragging the slider re-weaves cached pages instantaneously.
+- **Diglot mode:** Toggle the single **Diglot / Reverse Diglot** button anytime for instant dictionary weaving into English prose.
+- **Non-blocking Web Worker:** Runs ONNX Runtime WASM compilation and greedy decoding (`num_beams: 1`) off the main thread, translating only the visible page on demand and falling back gracefully to dictionary weaving if offline.
 
 ## On-Device Privacy
 

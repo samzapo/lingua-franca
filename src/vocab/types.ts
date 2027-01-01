@@ -142,6 +142,8 @@ export interface CustomWeaveEntry {
   en: string;
   targetStress: string;
   gloss?: string;
+  /** When true, keep this word/phrase in the native language (English) and include in Blacklist/Flashcards */
+  blacklisted?: boolean;
 }
 
 export interface WeaveOptions {

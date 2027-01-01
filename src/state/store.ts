@@ -43,6 +43,7 @@ export interface CustomDictEntry {
   en: string;
   targetStress: string;
   gloss?: string;
+  blacklisted?: boolean;
   createdAt: number;
 }
 
@@ -88,6 +89,7 @@ interface LegacyCustomEntry {
   ruStress?: string;
   targetStress?: string;
   gloss?: string;
+  blacklisted?: boolean;
   createdAt: number;
 }
 
@@ -113,6 +115,7 @@ function normalizeCustomEntry(e: LegacyCustomEntry): CustomDictEntry | null {
     en: e.en,
     targetStress: ts,
     gloss: typeof e.gloss === 'string' ? e.gloss : undefined,
+    blacklisted: Boolean(e.blacklisted),
     createdAt: typeof e.createdAt === 'number' ? e.createdAt : Date.now(),
   };
 }
@@ -162,8 +165,8 @@ export function normalizePersistedState(
       ...DEFAULT_SETTINGS,
       ...rawSettings,
       activeLanguage,
-      // Never allow Neural AI to stay armed without an active language pack
-      neuralMode: activeLanguage !== null ? Boolean(rawSettings.neuralMode) : false,
+      // Default to Reverse Diglot when a language pack is active; never arm without a pack
+      neuralMode: activeLanguage !== null ? (rawSettings.neuralMode ?? true) : false,
     },
     excludedRanksByLang,
     includedRanksByLang,

@@ -63,6 +63,8 @@ export type ReverseToken =
       /** Full gloss string shown inside the card */
       englishGloss: string;
       entry: VocabEntry;
+      isCustom?: boolean;
+      customEn?: string;
       inflected: boolean;
       reason: 'above-level' | 'skipped';
     };
@@ -849,7 +851,7 @@ export function reverseWeaveNeuralText(
     const folded = normalizeFolded(lang, surface);
     const customHit = customByTarget.get(folded);
 
-    // 1. User custom dictionary entries always stay in the target language
+    // 1. User custom dictionary entries (highest priority — either always kept, or forced back to English if blacklisted)
     if (customHit) {
       const targetStressRaw =
         lang === 'ru' && customHit.targetStress && normalizeFolded(lang, customHit.targetStress) === folded
@@ -857,6 +859,24 @@ export function reverseWeaveNeuralText(
           : surface;
       const targetPlain = stripCombiningStress(targetStressRaw);
       const syn = makeSyntheticVocab(targetStressRaw, customHit.gloss || customHit.en, 'adv', 0, lang);
+      if (customHit.blacklisted) {
+        tokens.push({
+          kind: 'fallback-en',
+          surface,
+          targetStressDisplay: targetStressRaw,
+          targetDisplay: targetPlain,
+          translitDisplay: lang === 'ru' ? transliterateRussian(targetStressRaw, true) : '',
+          translitPlainDisplay: lang === 'ru' ? transliterateRussian(targetStressRaw, false) : '',
+          englishDisplay: matchCase(surface, customHit.en),
+          englishGloss: customHit.gloss || customHit.en,
+          entry: syn,
+          isCustom: true,
+          customEn: customHit.en,
+          inflected: false,
+          reason: 'skipped',
+        });
+        continue;
+      }
       tokens.push({
         kind: 'kept',
         surface,

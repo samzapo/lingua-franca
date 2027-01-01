@@ -13,6 +13,7 @@ export interface LanguagePackMeta {
   neuralModel: string;
   approxPackSize: string;
   approxNeuralSize: string;
+  approxTotalSize: string;
   entrySummary: string;
   licenseLabel: string;
   sourceLabel: string;
@@ -40,7 +41,8 @@ export const LANGUAGE_PACKS: readonly LanguagePackMeta[] = [
     neuralModel: 'Xenova/opus-mt-en-es',
     approxPackSize: '~0.3 MB',
     approxNeuralSize: '~110 MB',
-    entrySummary: '11,580 entries with conjugations, gender & plurals',
+    approxTotalSize: '~110 MB',
+    entrySummary: '11,580 entries with conjugations, gender, plurals & offline translation model',
     licenseLabel: 'CC BY-SA 4.0',
     sourceLabel: 'Wiktionary / Kaikki & FrequencyWords',
     packPath: 'packs/es.json',
@@ -59,7 +61,8 @@ export const LANGUAGE_PACKS: readonly LanguagePackMeta[] = [
     neuralModel: 'Xenova/opus-mt-en-ru',
     approxPackSize: '~1.1 MB',
     approxNeuralSize: '~110 MB',
-    entrySummary: '21,028 entries with stress marks, cases & conjugations',
+    approxTotalSize: '~111 MB',
+    entrySummary: '21,028 entries with stress marks, cases, conjugations & offline translation model',
     licenseLabel: 'CC BY-SA 4.0',
     sourceLabel: 'OpenRussian & FrequencyWords',
     packPath: 'packs/ru.json',

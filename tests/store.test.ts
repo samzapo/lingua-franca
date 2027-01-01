@@ -87,4 +87,30 @@ describe('Persisted state normalization', () => {
     expect(state.customEntriesByLang.es?.[0].targetStress).toBe('maravillas');
     expect(state.customEntriesByLang.ru?.[0].targetStress).toBe('зазерка́лье');
   });
+
+  it('defaults neuralMode to true (Reverse Diglot) when activeLanguage is set and field omitted, while preserving explicit false', () => {
+    const defaultReverse = normalizePersistedState({
+      settings: { activeLanguage: 'ru' },
+    });
+    expect(defaultReverse.settings.neuralMode).toBe(true);
+
+    const explicitDiglot = normalizePersistedState({
+      settings: { activeLanguage: 'ru', neuralMode: false },
+    });
+    expect(explicitDiglot.settings.neuralMode).toBe(false);
+  });
+
+  it('preserves blacklisted flag on custom dictionary entries', () => {
+    const state = normalizePersistedState({
+      settings: { activeLanguage: 'ru' },
+      customEntriesByLang: {
+        ru: [
+          { id: 'c1', en: 'teacup', targetStress: 'ча́шка', blacklisted: true, createdAt: 10 },
+          { id: 'c2', en: 'pocketwatch', targetStress: 'часы́', createdAt: 11 },
+        ],
+      },
+    });
+    expect(state.customEntriesByLang.ru?.[0].blacklisted).toBe(true);
+    expect(state.customEntriesByLang.ru?.[1].blacklisted).toBe(false);
+  });
 });
