@@ -1,7 +1,7 @@
 {
   "name": "mixlingual",
   "private": true,
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Progressive diglot ebook reader (.epub/.mobi) with opt-in downloadable language packs (Spanish & Russian) and zero backend required.",
   "type": "module",
   "scripts": {

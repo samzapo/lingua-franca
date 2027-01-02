@@ -395,7 +395,7 @@ function showFeedbackModal(defaultKind: 'bug' | 'feature' = 'bug'): void {
   openFeedbackModal({
     defaultKind,
     getContext: () => ({
-      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.3.1',
+      appVersion: typeof __APP_VERSION__ === 'string' ? __APP_VERSION__ : '0.3.2',
       buildId: typeof __APP_BUILD_ID__ === 'string' ? __APP_BUILD_ID__ : 'dev',
       platform: isAndroidNative() ? 'android-capacitor' : 'web',
       activeLanguage: settings.activeLanguage,
